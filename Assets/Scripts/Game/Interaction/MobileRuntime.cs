@@ -314,13 +314,13 @@ namespace DLS.Game
 			CloseSystemKeyboard(false);
 			// The desktop preview types with the real keyboard.
 			if (!TouchScreenKeyboard.isSupported) return;
-			bool multiline = MobileInputBridge.RequestedMode == MobileKeyboardMode.Code;
+			bool multiline = MobileInputBridge.RequestedMode is MobileKeyboardMode.Code or MobileKeyboardMode.Paragraph;
 			systemKeyboard = TouchScreenKeyboard.Open(
 				MobileInputBridge.RequestedText,
 				TouchScreenKeyboardType.Default,
 				false,
 				multiline,
-				false,
+				MobileInputBridge.RequestedMode == MobileKeyboardMode.Password,
 				false,
 				string.Empty);
 

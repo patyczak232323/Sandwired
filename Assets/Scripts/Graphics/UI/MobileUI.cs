@@ -279,6 +279,12 @@ namespace DLS.Graphics
 			}
 			lastMenu = menu;
 
+			if (PictureMode.Active && menu == UIDrawer.MenuType.None)
+			{
+				PictureMode.Draw();
+				return;
+			}
+
 			if (menu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup)
 			{
 				// Show the short guide the first time a project is opened.

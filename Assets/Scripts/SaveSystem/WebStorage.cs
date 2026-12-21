@@ -20,8 +20,12 @@ namespace DLS.SaveSystem
 		static extern void SandwiredSyncFS();
 #endif
 
+		// Counts the saves, on every platform: the cloud waits for them.
+		public static int Changes { get; private set; }
+
 		public static void MarkDirty()
 		{
+			Changes++;
 			if (!dirty) dirtySince = Time.unscaledTime;
 			dirty = true;
 		}

@@ -245,7 +245,7 @@ namespace DLS.SaveSystem
 			return new ChipLibrary(loadedChips, globalChips, builtinChips);
 		}
 
-		static ChipDescription NormalizeChipDescription(ChipDescription chipDesc, string path)
+		internal static ChipDescription NormalizeChipDescription(ChipDescription chipDesc, string path)
 		{
 			if (chipDesc == null || string.IsNullOrWhiteSpace(chipDesc.Name))
 			{

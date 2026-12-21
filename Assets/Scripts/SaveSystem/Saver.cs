@@ -50,6 +50,7 @@ namespace DLS.SaveSystem
 		{
 			WebStorage.MarkDirty();
 			SaveUtils.CopyDirectory(SavePaths.GetProjectPath(nameOriginal), SavePaths.GetProjectPath(nameDuplicate), true);
+			CloudLink.Remove(nameDuplicate); // the copy is a project of its own
 			ProjectDescription descNew = Loader.LoadProjectDescription(nameDuplicate);
 			descNew.ProjectName = nameDuplicate;
 			SaveProjectDescription(descNew);
@@ -209,6 +210,7 @@ namespace DLS.SaveSystem
 		{
 			WebStorage.MarkDirty();
 			string projectPath = SavePaths.GetProjectPath(projectName);
+			CloudLink.OnProjectDeleted(projectName);
 
 			if (backupInDeletedFolder)
 			{

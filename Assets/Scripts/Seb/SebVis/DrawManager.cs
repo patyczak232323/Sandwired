@@ -17,6 +17,7 @@ namespace Seb.Vis
 
 		// Drawing helpers
 		static Drawer<ShapeData> shapeDrawer;
+		static Drawer<TextureDrawData> textureDrawer;
 		static Drawer<TextDrawData> textDrawer;
 
 		static FontData[] defaultFontsData;
@@ -88,9 +89,10 @@ namespace Seb.Vis
 
 			for (int i = 0; i < layers.Count; i++)
 			{
-				//Debug.Log($"Frame {Time.frameCount} Layer {i} Draw shapes then text");
+				//Debug.Log($"Frame {Time.frameCount} Layer {i} Draw shapes, then pictures, then text");
 				if (cachedDraws.Count > 0) DrawCachedForLayer(cmd, i);
 				shapeDrawer.DrawNextLayer(cmd);
+				textureDrawer.DrawNextLayer(cmd);
 				textDrawer.DrawNextLayer(cmd);
 			}
 
@@ -149,8 +151,10 @@ namespace Seb.Vis
 		{
 			isInitSinceCleanup = false;
 			ReleaseDrawer(shapeDrawer);
+			ReleaseDrawer(textureDrawer);
 			ReleaseDrawer(textDrawer);
 			shapeDrawer = null;
+			textureDrawer = null;
 			textDrawer = null;
 			layers.Clear();
 			cachedDraws.Clear();
@@ -215,6 +219,7 @@ namespace Seb.Vis
 			static void CreateShapeDrawers()
 			{
 				shapeDrawer = new ShapeDrawer(quadMesh, Shader.Find("Vis/Draw"));
+				textureDrawer = new TextureDrawer(quadMesh, Shader.Find("Vis/DrawTexture"));
 				textDrawer = new TextDrawManager();
 			}
 		}

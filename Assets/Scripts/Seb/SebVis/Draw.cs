@@ -9,14 +9,15 @@ namespace Seb.Vis
 	// (Partial) Draw class: contains the public drawing functions
 	public static partial class Draw
 	{
-		// Start a new layer. Within each layer, shapes are drawn first, followed by text.
-		// So, if shapes need to appear on top of some text, a new layer must be started.
+		// Start a new layer. Within each layer, shapes are drawn first, followed by pictures and
+		// then text. So, if shapes need to appear on top of some text, a new layer must be started.
 		public static void StartLayer(Vector2 offset, float scale, bool useScreenSpace)
 		{
 			if (!isInitSinceCleanup) Init();
 
 			LayerInfo layerInfo = new(offset, scale, useScreenSpace);
 			shapeDrawer.StartNewLayer(layerInfo);
+			textureDrawer.StartNewLayer(layerInfo);
 			textDrawer.StartNewLayer(layerInfo);
 			layers.Push(layerInfo);
 		}
@@ -44,6 +45,13 @@ namespace Seb.Vis
 
 		public static (Vector2 min, Vector2 max) GetActiveMaskMinMax() => (activeMaskMin, activeMaskMax);
 		// ------ Core Draw Functions ------
+
+		// A picture; uv is the part of it to show (0 to 1).
+		public static void Picture(Texture texture, Vector2 centre, Vector2 size, Rect uv, Color tint)
+		{
+			if (texture == null || size.x == 0 || size.y == 0 || tint.a == 0 || shapeSink == ShapeSink.Capture) return;
+			textureDrawer.AddToLayer(new TextureDrawData(texture, centre, size, uv, tint, activeMaskMin, activeMaskMax));
+		}
 
 		public static void Text(FontType font, string text, float fontSize, Vector2 pos, Anchor anchor, Color col, float lineSpacing = 1)
 		{

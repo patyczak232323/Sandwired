@@ -23,7 +23,8 @@ namespace DLS.Graphics
 			ProjectName,
 			DeleteProject,
 			Settings,
-			About
+			About,
+			Cloud
 		}
 
 		enum ProjectNameMode
@@ -55,6 +56,7 @@ namespace DLS.Graphics
 
 			Rect safe = MobileUI.SafeRectUI;
 			DrawHeader(safe);
+			if (MainMenu.ProjectsChanged && !IsEditingProject) RefreshAfterSync();
 
 			switch (screen)
 			{
@@ -64,7 +66,30 @@ namespace DLS.Graphics
 				case ScreenKind.DeleteProject: DrawDeleteProject(safe); break;
 				case ScreenKind.Settings: DrawMobileSettings(safe); break;
 				case ScreenKind.About: DrawAbout(safe); break;
+				case ScreenKind.Cloud: DrawCloud(safe); break;
 			}
+		}
+
+		public static bool IsEditingProject => screen is ScreenKind.ProjectActions or ScreenKind.ProjectName or ScreenKind.DeleteProject;
+
+		public static void ShowCloud()
+		{
+			status = string.Empty;
+			screen = ScreenKind.Cloud;
+		}
+
+		static void DrawCloud(Rect safe)
+		{
+			const float pad = 1.4f;
+			float top = safe.yMax - 6.4f - 0.8f;
+			float bottom = Mathf.Min(MobileUI.KeyboardAwareSafeRectUI.yMin, top - 10) + 0.8f;
+			CloudScreens.Draw(Rect.MinMaxRect(safe.xMin + pad, bottom, safe.xMax - pad, top), true);
+		}
+
+		static void RefreshAfterSync()
+		{
+			MainMenu.ProjectsChanged = false;
+			RefreshProjects();
 		}
 
 		static void DrawHeader(Rect safe)
@@ -129,22 +154,35 @@ namespace DLS.Graphics
 
 			// ---- Left: actions ----
 			float y = top;
-			if (MobileTheme.Button("NEW PROJECT", MobileTheme.Primary, new Vector2(x, y), new Vector2(leftWidth, 7f), true, Anchor.TopLeft))
+			if (MobileTheme.Button("NEW PROJECT", MobileTheme.Primary, new Vector2(x, y), new Vector2(leftWidth, 6f), true, Anchor.TopLeft))
 			{
 				OpenProjectNameScreen(ProjectNameMode.New);
 			}
-			y -= 7f + 0.8f;
+			y -= 6f + 0.6f;
 
 			float half = (leftWidth - 0.6f) / 2;
-			if (MobileTheme.Button("SETTINGS", MobileTheme.Neutral, new Vector2(x, y), new Vector2(half, 5f), true, Anchor.TopLeft))
+			const float buttonHeight = 4.5f;
+			if (MobileTheme.Button("GALLERY", MobileTheme.Neutral, new Vector2(x, y), new Vector2(half, buttonHeight), true, Anchor.TopLeft))
+			{
+				CloudScreens.OpenGallery();
+				ShowCloud();
+			}
+			if (MobileTheme.Button("CLOUD", MobileTheme.Neutral, new Vector2(x + half + 0.6f, y), new Vector2(half, buttonHeight), true, Anchor.TopLeft))
+			{
+				CloudScreens.OpenAccount();
+				ShowCloud();
+			}
+			y -= buttonHeight + 0.6f;
+
+			if (MobileTheme.Button("SETTINGS", MobileTheme.Neutral, new Vector2(x, y), new Vector2(half, buttonHeight), true, Anchor.TopLeft))
 			{
 				screen = ScreenKind.Settings;
 			}
-			if (MobileTheme.Button("ABOUT", MobileTheme.Neutral, new Vector2(x + half + 0.6f, y), new Vector2(half, 5f), true, Anchor.TopLeft))
+			if (MobileTheme.Button("ABOUT", MobileTheme.Neutral, new Vector2(x + half + 0.6f, y), new Vector2(half, buttonHeight), true, Anchor.TopLeft))
 			{
 				screen = ScreenKind.About;
 			}
-			y -= 5f + 1.6f;
+			y -= buttonHeight + 1.4f;
 
 			if (portrait)
 			{
@@ -170,7 +208,7 @@ namespace DLS.Graphics
 			foreach (string tip in tips)
 			{
 				UI.DrawText(tip, theme.FontRegular, theme.FontSizeRegular * 0.6f, new Vector2(x, y), Anchor.TextCentreLeft, MobileTheme.DimTextCol);
-				y -= 2f;
+				y -= tip.Length == 0 ? 0.8f : 1.75f;
 			}
 
 			if (MobileTheme.Button("QUIT", MobileTheme.Quiet, new Vector2(x, bottom), new Vector2(half, 4.4f), true, Anchor.BottomLeft))
@@ -287,6 +325,15 @@ namespace DLS.Graphics
 			if (MobileTheme.Button("DUPLICATE", MobileTheme.Neutral, new Vector2(x, y), new Vector2(width, h), compatible, Anchor.TopLeft))
 			{
 				OpenProjectNameScreen(ProjectNameMode.Duplicate);
+				return;
+			}
+			y -= h + gap;
+
+			bool canShare = compatible && !MainMenu.IsExample(SelectedProjectName);
+			if (MobileTheme.Button("SHARE", MobileTheme.Neutral, new Vector2(x, y), new Vector2(width, h), canShare, Anchor.TopLeft))
+			{
+				CloudScreens.OpenShare(SelectedProjectName);
+				ShowCloud();
 				return;
 			}
 			y -= h + gap;
@@ -687,7 +734,7 @@ namespace DLS.Graphics
 			{
 				projects = Loader.LoadAllProjectDescriptions();
 				projectWarnings = projects.Select(p => Loader.BuiltinNameConflictMessage(Loader.FindBuiltinNameConflicts(p))).ToArray();
-				projectSummaries = projects.Select(p => ProjectSummary.Describe(p, DateTime.Now)).ToArray();
+				projectSummaries = projects.Select(MainMenu.Summary).ToArray();
 				if (selectedProjectIndex >= projects.Length) selectedProjectIndex = -1;
 				status = string.Empty;
 			}
@@ -726,6 +773,7 @@ namespace DLS.Graphics
 		{
 			MobileInputBridge.DismissKeyboard();
 			status = string.Empty;
+			if (screen == ScreenKind.Cloud && CloudScreens.GoBack()) return;
 
 			if (screen == ScreenKind.DeleteProject ||
 			    (screen == ScreenKind.ProjectName && projectNameMode != ProjectNameMode.New))

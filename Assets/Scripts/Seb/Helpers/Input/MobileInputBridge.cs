@@ -5,7 +5,9 @@ namespace Seb.Helpers.InputHandling
 	public enum MobileKeyboardMode
 	{
 		Text,
-		Code
+		Code,
+		Paragraph,
+		Password
 	}
 
 	/// <summary>
