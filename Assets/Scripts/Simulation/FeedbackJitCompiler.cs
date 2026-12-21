@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using DLS.Description;
 using DLS.Game;
 
@@ -533,6 +535,12 @@ namespace DLS.Simulation
 		// Runs Program with similar gates side by side once it has settled; null when the chip
 		// has too few of them.
 		public readonly LaneProgram Lanes;
+		// Does what the gates would do, without them. Null until PrepareShortcut is done, and
+		// after that when the chip is not suited for it.
+		public StateShortcut Shortcut => shortcut;
+		volatile StateShortcut shortcut;
+		volatile bool shortcutPrepared;
+		bool shortcutRequested;
 
 		public CompiledFeedbackProgram(
 			GateProgram program,
@@ -555,6 +563,38 @@ namespace DLS.Simulation
 			PrimitiveNodeCount = primitiveNodeCount;
 			PrimitiveOutputCount = primitiveOutputCount;
 			CompileMilliseconds = compileMilliseconds;
+		}
+
+		// Gets Shortcut ready, which takes a fraction of a second for a RAM: on another thread,
+		// so the circuit runs on, unless wait is set. Returns whether that is done.
+		public bool PrepareShortcut(bool wait)
+		{
+			if (!shortcutRequested)
+			{
+				shortcutRequested = true;
+				void Prepare()
+				{
+					try
+					{
+						shortcut = StateShortcut.TryCreate(Program, ScratchCount, InputCount, outputSlots, outputConstants);
+					}
+					catch (Exception)
+					{
+						// The gates do it, as ever.
+					}
+					shortcutPrepared = true;
+				}
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+				Prepare();
+#else
+				if (wait) Prepare();
+				else Task.Run(Prepare);
+#endif
+			}
+
+			while (wait && !shortcutPrepared) Thread.Sleep(1);
+			return shortcutPrepared;
 		}
 
 		public void RunSweep(uint[] current, uint[] next)
@@ -633,6 +673,16 @@ namespace DLS.Simulation
 		// and their slots are stale until lanes.Unpack. Null: every gate lives in its slot.
 		readonly LaneProgram lanes;
 		bool packed;
+		// While shortcut is set, the chip's memory is in shortcutState, and current and the
+		// words are stale until WriteGates. The gates run first, and again after a change that
+		// the shortcut cannot do: longer each time if that happens often.
+		const int FirstGateSettles = 32;
+		const int MaxGateSettles = 4096;
+		StateShortcut.State shortcutState;
+		bool shortcut;
+		int gateSettles;
+		int gateSettlesWanted = FirstGateSettles;
+		int shortcutSteps;
 
 		public bool Ready { get; private set; }
 		public bool Disabled => disabled;
@@ -640,6 +690,7 @@ namespace DLS.Simulation
 		public int PrimitiveNodeCount => program.PrimitiveNodeCount;
 		public double CompileMilliseconds => program.CompileMilliseconds;
 		public int LastSweepCount { get; private set; }
+		internal bool UsesShortcut => shortcut;
 
 		public CompiledFeedbackExecutor(CompiledFeedbackProgram program, SimPin[] primitiveOutputPins, bool fullSweeps = false)
 		{
@@ -668,6 +719,7 @@ namespace DLS.Simulation
 			hasStableInputSnapshot = false;
 			settled = false;
 			packed = false;
+			shortcut = false;
 			Ready = true;
 		}
 
@@ -679,7 +731,8 @@ namespace DLS.Simulation
 		public void MaterializeState()
 		{
 			if (!Ready) return;
-			if (packed) lanes.Unpack(current);
+			if (shortcut) program.Shortcut.WriteGates(shortcutState, current);
+			else if (packed) lanes.Unpack(current);
 
 			int slot = program.InputCount;
 			for (int i = 0; i < primitiveOutputPins.Length && slot < current.Length; i++, slot++)
@@ -692,9 +745,38 @@ namespace DLS.Simulation
 		{
 			MaterializeState();
 			disabled = true;
+			shortcut = false;
 			hasStableInputSnapshot = false;
 			RuntimeActive = false;
 			Ready = false;
+		}
+
+		// Lets the shortcut take over the settled chip, if it can.
+		internal void TryUseShortcut(bool wait = false)
+		{
+			gateSettles = 0;
+			if (!program.PrepareShortcut(wait)) return;
+			if (program.Shortcut == null)
+			{
+				gateSettlesWanted = int.MaxValue;
+				return;
+			}
+
+			if (packed) lanes.Unpack(current);
+			shortcutState = program.Shortcut.TakeOver(shortcutState, current, lastStableInputs, outputs);
+			shortcut = true;
+			shortcutSteps = 0;
+		}
+
+		// Goes on with the gates, from where the shortcut left them.
+		void LeaveShortcut()
+		{
+			program.Shortcut.WriteGates(shortcutState, current);
+			shortcut = false;
+			packed = false;
+			settled = true;
+			gateSettles = 0;
+			gateSettlesWanted = shortcutSteps > gateSettlesWanted * 16 ? 1 : Math.Min(gateSettlesWanted * 2, MaxGateSettles);
 		}
 
 		// Settles gates that keep oscillating, by letting each see the new outputs of the gates
@@ -743,6 +825,19 @@ namespace DLS.Simulation
 				// previously converged region cannot change while all boundary inputs
 				// remain identical.
 				if (unchanged) return true;
+
+				if (shortcut)
+				{
+					if (StateShortcut.Enabled && program.Shortcut.TryStep(shortcutState, chip.InputPins, outputs))
+					{
+						for (int i = 0; i < inputCount; i++) lastStableInputs[i] = chip.InputPins[i].State;
+						shortcutSteps++;
+						LastSweepCount = sweepCount = 1;
+						return true;
+					}
+
+					LeaveShortcut();
+				}
 			}
 
 			// As many as a signal needs to pass through every gate of a small chip. In a large one
@@ -839,6 +934,7 @@ namespace DLS.Simulation
 			{
 				for (int i = 0; i < inputCount; i++) lastStableInputs[i] = chip.InputPins[i].State;
 				hasStableInputSnapshot = true;
+				if (settled && ++gateSettles >= gateSettlesWanted && StateShortcut.Enabled) TryUseShortcut();
 			}
 			else
 			{

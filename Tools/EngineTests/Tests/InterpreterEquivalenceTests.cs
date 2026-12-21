@@ -24,12 +24,18 @@ namespace DLS.Tests
 		// Each comparison compiles the native program with the interpreter off, then the
 		// interpreted one; afterwards the path the whole run uses is restored (EngineSetup).
 		[SetUp]
-		public void SetUp() => UseInterpreter(false);
+		public void SetUp()
+		{
+			UseInterpreter(false);
+			// The gates themselves are compared here, sweep by sweep.
+			StateShortcut.Enabled = false;
+		}
 
 		[TearDown]
 		public void TearDown()
 		{
 			UseInterpreter(EngineSetup.InterpreterForced);
+			StateShortcut.Enabled = true;
 			SandwiredEngine.Reset();
 		}
 

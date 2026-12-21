@@ -35,7 +35,7 @@ namespace DLS.Tests
 		}
 
 		// Power-on is random on purpose (which side of a latch wins); give every run the same luck.
-		static void SeedPowerOn()
+		internal static void SeedPowerOn()
 		{
 			var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
 			object impl = typeof(System.Random).GetField("_impl", flags).GetValue(Simulator.rng);

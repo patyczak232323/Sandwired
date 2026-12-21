@@ -120,6 +120,14 @@ namespace DLS.Simulation
 			DeterministicSimulator.EnsureInitialized(root, inputPins, audioState);
 		}
 
+		// Whether closed chips with memory run without simulating each of their gates
+		// (StateShortcut). The results are the same; only the speed differs.
+		public static bool SkipHiddenGates
+		{
+			get => StateShortcut.Enabled;
+			set => StateShortcut.Enabled = value;
+		}
+
 		public static void NotifyPortNumbersChanged() => DeterministicSimulator.PortNumbersChanged = true;
 
 		public static void SetInspectionChip(SimChip chip) =>
