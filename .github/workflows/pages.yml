@@ -79,8 +79,17 @@ jobs:
             echo "Latest release: $tag"
             rm _site/play/soon.html
 
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern Sandwired-WebGL.zip --dir webgl
-            unzip -q webgl/Sandwired-WebGL.zip -d webgl/unpacked
+            # The asset was renamed once (JANGS-WebGL.zip -> Sandwired-WebGL.zip) and the hardcoded
+            # name then broke this workflow; pick the WebGL zip by suffix instead.
+            asset="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '[.assets[].name | select(endswith("WebGL.zip"))] | sort_by(if . == "Sandwired-WebGL.zip" then 0 else 1 end) | .[0] // empty')"
+            if [ -z "$asset" ]; then
+              echo "::error::No WebGL zip in the release $tag. Assets: $(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '[.assets[].name] | join(", ")')"
+              exit 1
+            fi
+            echo "Browser build asset: $asset"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --dir webgl
+            unzip -q "webgl/$asset" -d webgl/unpacked
 
             # The zip holds <name>/Build/<name>.*; play/index.html loads them as __BUILD_NAME__.*.
             loader="$(find webgl/unpacked -type f -name '*.loader.js' -print -quit)"
