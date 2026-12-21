@@ -534,14 +534,24 @@ namespace Seb.Vis.UI
 					}
 					const float outlineWidth = 0.05f;
 					Draw.QuadOutline(ss.centre, ss.size, outlineWidth * scale, theme.focusBorderCol);
+					bool newLine = kind == InputKind.Paragraph && KeyboardPressed();
 					foreach (char c in InputHelper.InputStringThisFrame)
 					{
+						// Enter is among the characters, so a line ends where it was pressed even
+						// if more was typed in the same frame.
+						if (c is '\n' or '\r' && kind == InputKind.Paragraph)
+						{
+							state.TryInsertText("\n", validation);
+							newLine = false;
+							continue;
+						}
+
 						bool invalidChar = char.IsControl(c) || char.IsSurrogate(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.PrivateUse;
 						if (invalidChar) continue;
 						state.TryInsertText(c + "", validation);
 					}
 
-					if (kind == InputKind.Paragraph && KeyboardPressed()) state.TryInsertText("\n", validation);
+					if (newLine) state.TryInsertText("\n", validation);
 
 					// Paste from clipboard
 					if (InputHelper.CtrlIsHeld && InputHelper.IsKeyDownThisFrame(KeyCode.V))

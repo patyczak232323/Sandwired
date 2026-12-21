@@ -393,7 +393,8 @@ namespace DLS.Game
 				string name;
 				try
 				{
-					name = bundle.SaveAsNew(item.Title, null, null);
+					bundle.Project.LastSaveTime = DateTime.Now; // new here, so among the latest in the list
+					name = bundle.SaveAsNew(item.Title);
 				}
 				catch (Exception e)
 				{

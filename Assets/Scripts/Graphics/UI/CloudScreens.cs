@@ -232,7 +232,7 @@ namespace DLS.Graphics
 		static float pageWidth;
 		static bool layoutPass;
 
-		static float Zoom => touch ? 1.2f : DesktopTheme.TextZoom;
+		static float Zoom => touch ? 1.5f : DesktopTheme.TextZoom;
 		static float ButtonHeight => touch ? 4.4f : 2.7f;
 		static float ColumnWidth => Mathf.Min(pageWidth, touch ? 64 : 52);
 
@@ -670,7 +670,7 @@ namespace DLS.Graphics
 				if (warnAboutPort)
 				{
 					Paragraph("This project has a PORT chip: while it runs, other programs on this computer can connect to it. Open it only if you trust the author.", 0.54f, SandwiredUI.Gold, textWidth);
-					y -= 0.4f;
+					y -= 0.7f;
 				}
 
 				if (Press(warnAboutPort ? "OPEN ANYWAY" : "OPEN A COPY", Primary, left, textWidth, free))
@@ -941,15 +941,16 @@ namespace DLS.Graphics
 
 			UI.DrawRoundedPanel(new Vector2(left, y), new Vector2(width, ButtonHeight + 1.6f), MobileTheme.PanelCol, Anchor.TopLeft, 0.45f);
 			float centre = y - ButtonHeight / 2 - 0.8f;
-			Quote(Cloud.Account.Nick, new Vector2(left + 1.2f, centre + 0.85f), 0.8f, Color.white, Anchor.TextCentreLeft, true);
+			Quote(Cloud.Account.Nick, new Vector2(left + 1.2f, centre + (touch ? 1.15f : 0.85f)), 0.8f, Color.white, Anchor.TextCentreLeft, true);
 			(string status, Color col) = sync.Current switch
 			{
 				CloudSync.State.Working => ("Saving your projects...", SandwiredUI.SecondaryText),
 				CloudSync.State.Offline or CloudSync.State.Failed => (sync.Error, SandwiredUI.Gold),
+				_ when ownProjects.All(p => !p.saved) => ("No project is saved in the cloud yet.", SandwiredUI.SecondaryText),
 				_ => ("Everything is saved.", SandwiredUI.RunningText)
 			};
 			float syncWidth = touch ? 14 : 11;
-			Say(MobileTheme.Fit(status, width - syncWidth - 4, 0.5f * Zoom), new Vector2(left + 1.2f, centre - 1f), 0.5f, col);
+			Say(MobileTheme.Fit(status, width - syncWidth - 4, 0.5f * Zoom), new Vector2(left + 1.2f, centre - (touch ? 1.25f : 1)), 0.5f, col);
 			if (PressAt("SYNC NOW", Neutral, new Vector2(left + width - syncWidth - 0.8f, y - 0.8f), new Vector2(syncWidth, ButtonHeight), !sync.Busy)) sync.Start();
 			y -= ButtonHeight + 2.6f;
 

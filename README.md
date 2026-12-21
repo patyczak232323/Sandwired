@@ -36,6 +36,7 @@ Sandwired lets you start with a single NAND gate, wire gates into your own chips
 - 🎮 **Or on the graphics card (experimental).** Through Vulkan, on NVIDIA, AMD or Intel, nothing to install: Settings > Simulation. It still simulates every gate; AUTO measures which is faster for your circuit.
 - 🎯 **Same result every time.** All gates in a step switch together, so a circuit never depends on the order gates happen to be visited in. Latches, counters and CPUs behave predictably.
 - 🔌 **Talk to real programs.** A PORT chip exchanges bytes with programs on your computer over TCP, and a ROM can load its program from a file and reload it when the file changes.
+- ☁️ **Share what you build.** A gallery of other people's projects with pictures and descriptions, links that open a project in the browser, and your projects saved in the cloud on every device you use. All optional, no e-mail needed. [How it works](Docs/cloud.md).
 - 🕹️ **Screen, keys and sound.** A 64×64 colour screen, keyboard inputs and a buzzer: enough to write games for hardware you built.
 - 🐞 **Debugging tools.** Truth tables, breakpoints on pins, waveforms, replay and diagnostics for circuits that won't settle.
 - 📤 **Export** to Verilog, SVG and PNG.

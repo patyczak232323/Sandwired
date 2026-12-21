@@ -669,6 +669,7 @@ USE THE USUAL ONE = Użyj domyślnego
 The server's address, starting with https:// and ending with / = Adres serwera, zaczyna się od https:// i kończy na /
 Saving your projects... = Zapisuję projekty...
 Everything is saved. = Wszystko jest zapisane.
+No project is saved in the cloud yet. = Żaden projekt nie jest jeszcze zapisywany w chmurze.
 SYNC NOW = Synchronizuj
 PROJECTS SAVED IN THE CLOUD = Projekty zapisywane w chmurze
 Projects turned on here are saved in the cloud after every change and appear on your other computers. = Włączone projekty zapisują się w chmurze po każdej zmianie i pojawiają na innych twoich komputerach.
