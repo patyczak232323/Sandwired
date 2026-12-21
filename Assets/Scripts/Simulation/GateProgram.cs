@@ -250,6 +250,19 @@ namespace DLS.Simulation
 			return new[] { a, b };
 		}
 
+		// What an operation reads (slots, or constants if negative) and its argument, for
+		// StateShortcut. An operation of one operand leaves b unused; see IsMerge for merges.
+		internal void OperandsOf(int operation, out int a, out int b, out int argument)
+		{
+			int pc = operationStart[operation];
+			bool inRun = operationInRun[operation];
+			a = inRun ? code[pc] : code[pc + 2];
+			b = inRun ? code[pc + 1] : code[pc + 3];
+			argument = inRun ? 0 : code[pc + 4];
+		}
+
+		internal uint ConstantOf(int operand) => constants[~operand];
+
 		public void Run(uint[] read, uint[] write)
 		{
 			int[] code = this.code;

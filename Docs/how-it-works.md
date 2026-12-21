@@ -39,11 +39,26 @@ A circuit that has just been built has no history, so a latch made of two NANDs 
 
 ## Accelerators
 
-Three accelerators replace whole custom chips once they are proven equivalent. Each one is chosen per chip, falls back to the gate-level engine when it does not apply, and is checked against it by the tests.
+Three accelerators replace whole custom chips once they are proven equivalent, and a fourth speeds up the last of them (next section). Each one is chosen per chip, falls back to the gate-level engine when it does not apply, and is checked against it by the tests.
 
 - **FULL LUT** (`CombinationalChipCache`). A pure combinational chip (no state, no feedback, one driver per net) with at most 24 input bits gets a lookup table of all its outputs, built on a background thread (in parallel chunks of 4096 entries for big tables). Evaluating the chip is then one array read. Tables are saved per project in `Cache/FullLUT/*.dlscache`, keyed by a SHA-256 fingerprint of the chip's logic including every nested chip, so a table is reused across sessions and thrown away as soon as anything inside changes.
 - **Combinational JIT** (`CombinationalJitCompiler`). Chips that pass the same analysis are also flattened into a list of primitive operations over slots of a `uint[]`, sorted topologically and emitted as IL with `DynamicMethod` (256 operations per method), which the runtime compiles to machine code. One evaluation is one straight-line function call. It runs the chip whenever no table is ready: while one is being built, and for good when the chip has too many inputs or the table would be too big.
 - **Feedback JIT** (`FeedbackJitCompiler`). Chips with loops (latches, registers, counters, up to 1024 primitives) are flattened the same way, but run as **sweeps**: each sweep reads the previous state array and writes the next one, exactly like a delta cycle evaluates every gate at once, and sweeps repeat until nothing changes. They run on the `GateProgram` interpreter below on every platform, desktop included, because it **settles** them by evaluating only what changes: generated code that evaluated every gate in every sweep was about half as fast on Snake and Core8. If the inputs did not change since the last converged state, the chip is not evaluated at all. A program that does not converge within `max(256, primitives + 64)` sweeps is switched off for that chip and the gate-level engine takes over.
+
+## Closed chips with memory: the state shortcut
+
+Most of the gates in a RAM only carry signals to the few latches that matter. While nobody looks inside such a chip, `StateShortcut` updates those latches directly. It has no model of a RAM, a register or a counter: it **works out what the chip does from the chip's own gates**.
+
+- The gates are run sweep by sweep, with the same delays as in the feedback JIT, but on **formulas** instead of on zeros and ones. The inputs that steer the chip (clock, address, write) have their real values; the data inputs and the contents of the latches are variables. When the gates come to rest, every latch and every output is a formula in those variables, such as "this latch takes data bit 3".
+- The formulas are reduced ordered binary decision diagrams, so equal functions are the same number and nothing is approximated. The result holds for every value of the variables, with all glitches and races of the gates included.
+- Such a **transition** depends on the steering inputs before and after a change. It is worked out when it first happens and kept, so the second time the chip does a handful of word moves instead of switching hundreds of gates. Which inputs steer and which are data is found by trying: an input is data if treating it as a variable does not make the transitions bigger.
+- A RAM would need a transition for every pair of addresses. So a change of the address alone is tried once with the address as a variable too. Mostly that proves that no latch changes, whatever the addresses, and then all that is needed is what the chip shows at the new address.
+- A change that does not work out (the gates do not come to rest, or the formulas get too big) is left to the gates, and so is a chip with a ROM in it. Working out transitions may take at most a tenth of the time.
+- Every other gate follows from the latches and the inputs. When a chip is opened, probed or saved in a replay, all its gates get exactly the values they would have had, and an opened chip runs on its gates.
+
+On the example projects this made the Computer about 6 times and the Clock about 2 times faster. **Skip gates in closed chips** in the simulation diagnostics turns it off, to compare.
+
+It is checked by running the same chip both ways, side by side, and comparing the outputs and every gate inside after each change: every chip with memory of the example projects, and hundreds of circuits of randomly wired NANDs, with races and oscillations nobody would build. The whole Computer is also compared step by step, while its RAM is opened and closed.
 
 ## Android and the browser: the gate program interpreter
 

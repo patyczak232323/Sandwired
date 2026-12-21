@@ -38,6 +38,7 @@ namespace DLS.Graphics
 
 		static readonly string[] OffOn = { "OFF", "ON" };
 		static readonly UIHandle ID_Profiler = new("SIM_DIAG_Profiler");
+		static readonly UIHandle ID_Shortcut = new("SIM_DIAG_Shortcut");
 		static readonly UIHandle ID_Waveform = new("SIM_DIAG_Waveform");
 		static readonly UIHandle ID_MobileScroll = new("SIM_DIAG_MobileScroll");
 		static readonly UI.ScrollViewDrawContentFunc drawMobileContent = DrawMobileContent;
@@ -46,6 +47,7 @@ namespace DLS.Graphics
 		public static void OnMenuOpened()
 		{
 			UI.GetWheelSelectorState(ID_Profiler).index = SimulationProfiler.Enabled ? 1 : 0;
+			UI.GetWheelSelectorState(ID_Shortcut).index = SandwiredEngine.SkipHiddenGates ? 1 : 0;
 			UI.GetWheelSelectorState(ID_Waveform).index = SimulationWaveformRecorder.Enabled ? 1 : 0;
 		}
 
@@ -254,7 +256,7 @@ namespace DLS.Graphics
 		{
 			DrawSectionHeader(theme, ref pos, "PERFORMANCE", leftColumnWidth, accent);
 
-			const float bodyHeight = 9.35f;
+			const float bodyHeight = 11.7f;
 			UI.DrawPanel(pos, new Vector2(leftColumnWidth, bodyHeight), bodyCol, Anchor.TopLeft);
 			Bounds2D body = UI.PrevBounds;
 
@@ -268,6 +270,10 @@ namespace DLS.Graphics
 				"Hot-chip profiler",
 				ID_Profiler);
 			SimulationProfiler.Enabled = profilerMode == 1;
+
+			// To compare: the results are the same either way.
+			controlPos += Vector2.down * 2.35f;
+			SandwiredEngine.SkipHiddenGates = DrawCompactToggle(theme, controlPos, innerWidth, "Skip gates in closed chips", ID_Shortcut) == 1;
 
 			Vector2 buttonsPos = controlPos + Vector2.down * 2.65f;
 			int benchmarkButton = MenuHelper.DrawButtonPair(
@@ -331,7 +337,7 @@ namespace DLS.Graphics
 		{
 			DrawSectionHeader(theme, ref pos, "HOT CHIPS", leftColumnWidth, accent);
 
-			const float bodyHeight = 8.9f;
+			const float bodyHeight = 7.35f;
 			UI.DrawPanel(pos, new Vector2(leftColumnWidth, bodyHeight), bodyCol, Anchor.TopLeft);
 			Bounds2D body = UI.PrevBounds;
 
