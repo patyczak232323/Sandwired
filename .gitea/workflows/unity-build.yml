@@ -1,0 +1,107 @@
+name: Unity build
+
+# Test builds of the game, started by hand: Actions > Unity build > Run workflow, on any branch.
+# Nothing is published; each platform ends up as an artifact of the run for 14 days. Official
+# releases are still made on GitHub.
+#
+# Windows is built with Mono here, because Unity makes a Windows IL2CPP player only on Windows.
+# The simulation is slower in it than in the released Windows version.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform"
+        type: choice
+        options: [Linux, Windows, WebGL, Android, All]
+        default: Linux
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: sandwired
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      # One at a time: every container is the same machine to Unity's licence server, and each
+      # build returns the licence when it ends.
+      max-parallel: 1
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'All' && '["Linux","Windows","WebGL","Android"]' || format('["{0}"]', inputs.platform)) }}
+    container:
+      # The version must be the one in ProjectSettings/ProjectVersion.txt (build.sh checks it).
+      image: unityci/editor:ubuntu-6000.0.46f1-${{ fromJSON('{"Linux":"linux-il2cpp","Windows":"windows-mono","WebGL":"webgl","Android":"android"}')[matrix.platform] }}-3
+      volumes:
+        - sandwired-unity-${{ matrix.platform }}:/project
+
+    steps:
+      - name: Check the secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEYALIAS_NAME: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          ANDROID_KEYALIAS_PASS: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+        run: |
+          names="UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD"
+          # Every APK is signed with the Sandwired release key, so one installs over another.
+          if [ "${{ matrix.platform }}" = Android ]; then
+            names="$names ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASS ANDROID_KEYALIAS_NAME ANDROID_KEYALIAS_PASS"
+          fi
+          missing=0
+          for name in $names; do
+            if [ -z "$(printenv "$name")" ]; then echo "::error::Missing secret $name. Add it in Settings > Actions > Secrets."; missing=1; fi
+          done
+          exit "$missing"
+
+      # Not actions/checkout: it drops the /git part of this server's address. The token goes
+      # through the environment, so it does not show up in the process list. The full history,
+      # because the Android version code counts its commits.
+      - name: Checkout repository
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.extraHeader
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ github.token }}"
+        run: |
+          git init -q -b work .
+          git fetch -q "${{ github.server_url }}/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --oneline
+
+      - name: Build
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ matrix.platform == 'Android' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          ANDROID_KEYSTORE_PASS: ${{ matrix.platform == 'Android' && secrets.ANDROID_KEYSTORE_PASS || '' }}
+          ANDROID_KEYALIAS_NAME: ${{ matrix.platform == 'Android' && secrets.ANDROID_KEYALIAS_NAME || '' }}
+          ANDROID_KEYALIAS_PASS: ${{ matrix.platform == 'Android' && secrets.ANDROID_KEYALIAS_PASS || '' }}
+        run: |
+          set -euo pipefail
+          build=Tools/GiteaRunner/unity/build.sh
+          case "${{ matrix.platform }}" in
+            Linux) "$build" StandaloneLinux64 Sandwired-Linux/Sandwired
+              # An artifact is a zip without file modes; tar keeps the executable bit.
+              tar -C build -czf Sandwired-Linux.tar.gz Sandwired-Linux && rm -r build/* && mv Sandwired-Linux.tar.gz build/ ;;
+            Windows) "$build" StandaloneWindows64 Sandwired.exe ;;
+            WebGL) "$build" WebGL web && mv build/web/* build/ && rmdir build/web ;;
+            Android) "$build" Android Sandwired-Android-arm64.apk ;;
+          esac
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sandwired-${{ matrix.platform }}
+          path: build
+          if-no-files-found: error
+          retention-days: 14

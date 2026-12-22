@@ -1,0 +1,73 @@
+name: Engine tests
+
+# The Gitea copy of .github/workflows/engine-tests.yml. Builds the simulation engine and the
+# save system with plain .NET (no Unity) and runs Tools/EngineTests on every pushed branch.
+# The container image comes from Tools/GiteaRunner/ci.
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "Assets/Scripts/**"
+      - "Assets/Resources/**"
+      - "Tools/EngineTests/**"
+      - "Tools/GiteaRunner/ci/**"
+      - ".gitea/workflows/engine-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engine-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: sandwired
+    timeout-minutes: 40
+    container:
+      image: sandwired-ci:1
+      volumes:
+        - sandwired-nuget:/root/.nuget/packages
+
+    steps:
+      # Not actions/checkout: it drops the /git part of this server's address. The token goes
+      # through the environment, so it does not show up in the process list.
+      - name: Checkout repository
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: http.extraHeader
+          GIT_CONFIG_VALUE_0: "Authorization: token ${{ github.token }}"
+        run: |
+          git init -q -b work .
+          git fetch -q --depth=1 "${{ github.server_url }}/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --oneline
+
+      - name: Build
+        run: dotnet build Tools/EngineTests -nologo
+
+      - name: Tests
+        run: dotnet test Tools/EngineTests --no-build -nologo --filter "Category!=Benchmark"
+
+      # The same tests with every gate program interpreted, the way IL2CPP builds (Android,
+      # WebGL) run them because they cannot generate code at run time.
+      - name: Tests on the interpreter (IL2CPP path)
+        env:
+          SANDWIRED_FORCE_INTERPRETER: "1"
+        run: dotnet test Tools/EngineTests --no-build -nologo --filter "Category!=Benchmark"
+
+      # The GPU engine on lavapipe, a Vulkan driver that runs on the processor.
+      - name: GPU engine tests
+        env:
+          SANDWIRED_GPU_ANY_DEVICE: "1"
+          SANDWIRED_GPU_REQUIRED: "1"
+        run: dotnet test Tools/EngineTests --no-build -nologo --filter "FullyQualifiedName~GpuSimulatorTests"
+
+      # In their own process: building large lookup tables in the background would otherwise
+      # slow the tests down and the timings would mean less.
+      - name: Benchmarks
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        run: dotnet test Tools/EngineTests --no-build -nologo --filter "Category=Benchmark" --logger "console;verbosity=normal"
