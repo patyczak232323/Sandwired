@@ -424,6 +424,7 @@ FRAME / DELTA = Krok / fala
 WORK = Praca
 ACCELERATION = Przyspieszenie
 Hot-chip profiler = Pomiar układów
+Skip gates in closed chips = Pomijaj bramki w zamkniętych układach
 START BENCH = Zmierz
 CANCEL BENCH = Przerwij
 RESET STATS = Wyzeruj
