@@ -166,7 +166,19 @@ namespace Seb.Helpers
 			return InputSource.IsMouseUpThisFrame(button);
 		}
 
-		public static void CopyToClipboard(string s) => GUIUtility.systemCopyBuffer = s;
+#if UNITY_WEBGL && !UNITY_EDITOR
+		[System.Runtime.InteropServices.DllImport("__Internal")]
+		static extern void SandwiredCopyText(string text);
+#endif
+
+		public static void CopyToClipboard(string s)
+		{
+			GUIUtility.systemCopyBuffer = s;
+#if UNITY_WEBGL && !UNITY_EDITOR
+			SandwiredCopyText(s);
+#endif
+		}
+
 		public static string GetClipboardContents() => GUIUtility.systemCopyBuffer;
 
 		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

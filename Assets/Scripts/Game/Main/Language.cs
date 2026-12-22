@@ -124,6 +124,8 @@ namespace DLS.Game
 		static readonly (Regex pattern, Func<Match, string> make)[] patterns =
 		{
 			Pattern(@"^(\d+) chips?(.*)$", m => Count(m, "układ", "układy", "układów") + Rest(m.Groups[2].Value)),
+			Pattern(@"^(\d+) likes?$", m => Count(m, "polubienie", "polubienia", "polubień")),
+			Pattern(@"^opened (\d+)$", m => "otwarcia: " + m.Groups[1].Value),
 			Pattern(@"^(\d+) in, (\d+) out$", m => $"wejść: {m.Groups[1].Value}, wyjść: {m.Groups[2].Value}"),
 			Pattern(@"^(\d+) parts$", m => Count(m, "część", "części", "części")),
 			Pattern(@"^(\d+) pins$", m => Count(m, "pin", "piny", "pinów")),
@@ -282,7 +284,7 @@ namespace DLS.Game
 		// The part of a project's summary about when it was saved.
 		static string Rest(string text)
 		{
-			text = text.Replace("saved today", "zapisany dziś").Replace("saved yesterday", "zapisany wczoraj").Replace("saved ", "zapisany ");
+			text = text.Replace("in the cloud", "w chmurze").Replace("saved today", "zapisany dziś").Replace("saved yesterday", "zapisany wczoraj").Replace("saved ", "zapisany ");
 			for (int i = 0; i < englishMonths.Length; i++) text = text.Replace(" " + englishMonths[i], " " + polishMonths[i]);
 			return text;
 		}

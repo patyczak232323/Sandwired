@@ -425,9 +425,11 @@ namespace Seb.Vis.UI
 			}
 		}
 
-		public static void DrawText(string text, FontType font, float fontSize, Vector2 pos, Anchor anchor, Color col)
+		public static void DrawText(string text, FontType font, float fontSize, Vector2 pos, Anchor anchor, Color col) => DrawTextAsIs(Translate(text), font, fontSize, pos, anchor, col);
+
+		// For what people wrote, which is never translated.
+		public static void DrawTextAsIs(string text, FontType font, float fontSize, Vector2 pos, Anchor anchor, Color col)
 		{
-			text = Translate(text);
 			if (IsRendering)
 			{
 				Draw.Text(font, text, fontSize * scale, UIToScreenSpace(pos), anchor, col);
@@ -441,16 +443,33 @@ namespace Seb.Vis.UI
 
 		public static Vector2 CalculateTextSize(ReadOnlySpan<char> text, float fontSize, FontType font) => Draw.CalculateTextBoundsSize(text, fontSize, font);
 
-		public static InputFieldState InputField(UIHandle id, InputFieldTheme theme, Vector2 pos, Vector2 size, string defaultText, Anchor anchor, float textPad, Func<string, bool> validation = null, bool forceFocus = false)
+		public enum InputKind
+		{
+			Line,
+			Password, // shown as dots, and never copied to the clipboard
+			Paragraph // wraps, and Enter starts a new line
+		}
+
+		public static InputFieldState InputField(UIHandle id, InputFieldTheme theme, Vector2 pos, Vector2 size, string defaultText, Anchor anchor, float textPad, Func<string, bool> validation = null, bool forceFocus = false, InputKind kind = InputKind.Line)
 		{
 			InputFieldState state = GetInputFieldState(id);
 
 			Vector2 centre = CalculateCentre(pos, size, anchor);
 			(Vector2 centre, Vector2 size) ss = UIToScreenSpace(centre, size);
+			float lineHeight = theme.fontSize * 1.5f;
+			int visibleLines = Mathf.Max(1, Mathf.FloorToInt((size.y - textPad) / lineHeight));
+			List<(int start, int end)> lines = null; // of a paragraph
+			MobileKeyboardMode keyboardMode = kind switch
+			{
+				InputKind.Password => MobileKeyboardMode.Password,
+				InputKind.Paragraph => MobileKeyboardMode.Paragraph,
+				_ => MobileKeyboardMode.Text
+			};
 
 			if (IsRendering)
 			{
 				Vector2 textCentreLeft_ss = ss.centre + Vector2.right * (-ss.size.x / 2 + textPad * scale);
+				if (kind == InputKind.Paragraph) lines = WrapField(state.text);
 				Draw.Quad(ss.centre, ss.size, theme.bgCol);
 
 				// Focus input
@@ -466,7 +485,7 @@ namespace Seb.Vis.UI
 					if (IsTouchTap(ss.centre, MobileInputBridge.ExpandTouchHitSize(ss.size)) && mouseInBounds)
 					{
 						state.SetFocus(true);
-						state.SetCursorIndex(CharIndexBeforeMouse(textCentreLeft_ss.x), false);
+						state.SetCursorIndex(CharIndexBeforeMouse(textCentreLeft_ss.x, lines), false);
 						OpenMobileKeyboard();
 					}
 				}
@@ -478,7 +497,7 @@ namespace Seb.Vis.UI
 					// Set caret pos based on pointer position and explicitly open the Android keyboard.
 					if (mouseInBounds)
 					{
-						state.SetCursorIndex(CharIndexBeforeMouse(textCentreLeft_ss.x), InputHelper.ShiftIsHeld);
+						state.SetCursorIndex(CharIndexBeforeMouse(textCentreLeft_ss.x, lines), InputHelper.ShiftIsHeld);
 						OpenMobileKeyboard();
 					}
 				}
@@ -486,7 +505,7 @@ namespace Seb.Vis.UI
 				// Hold-drag left mouse to select
 				if (state.focused && InputHelper.IsMouseHeld(MouseButton.Left) && state.isMouseDownInBounds)
 				{
-					state.SetCursorIndex(CharIndexBeforeMouse(textCentreLeft_ss.x), true);
+					state.SetCursorIndex(CharIndexBeforeMouse(textCentreLeft_ss.x, lines), true);
 				}
 
 				if (forceFocus && !state.focused)
@@ -498,7 +517,7 @@ namespace Seb.Vis.UI
 				// Draw focus outline and update text
 				if (state.focused)
 				{
-					MobileInputBridge.NotifyTextFocus(state, MobileKeyboardMode.Text);
+					MobileInputBridge.NotifyTextFocus(state, keyboardMode);
 					if (MobileInputBridge.TryConsumeKeyboardState(
 						state,
 						ref state.mobileKeyboardRevision,
@@ -515,17 +534,30 @@ namespace Seb.Vis.UI
 					}
 					const float outlineWidth = 0.05f;
 					Draw.QuadOutline(ss.centre, ss.size, outlineWidth * scale, theme.focusBorderCol);
+					bool newLine = kind == InputKind.Paragraph && KeyboardPressed();
 					foreach (char c in InputHelper.InputStringThisFrame)
 					{
+						// Enter is among the characters, so a line ends where it was pressed even
+						// if more was typed in the same frame.
+						if (c is '\n' or '\r' && kind == InputKind.Paragraph)
+						{
+							state.TryInsertText("\n", validation);
+							newLine = false;
+							continue;
+						}
+
 						bool invalidChar = char.IsControl(c) || char.IsSurrogate(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.PrivateUse;
 						if (invalidChar) continue;
 						state.TryInsertText(c + "", validation);
 					}
 
+					if (newLine) state.TryInsertText("\n", validation);
+
 					// Paste from clipboard
 					if (InputHelper.CtrlIsHeld && InputHelper.IsKeyDownThisFrame(KeyCode.V))
 					{
-						state.TryInsertText(InputHelper.GetClipboardContents(), validation);
+						string pasted = (InputHelper.GetClipboardContents() ?? string.Empty).Replace("\r\n", "\n").Replace('\t', ' ');
+						state.TryInsertText(kind == InputKind.Paragraph ? pasted : pasted.Trim('\n').Replace('\n', ' '), validation);
 					}
 
 					if (state.text.Length > 0)
@@ -553,7 +585,9 @@ namespace Seb.Vis.UI
 						bool jumpToStart = InputHelper.IsKeyDownThisFrame(KeyCode.UpArrow) || InputHelper.IsKeyDownThisFrame(KeyCode.PageUp) || InputHelper.IsKeyDownThisFrame(KeyCode.Home) || (jumpToPrevWordStart && InputHelper.AltIsHeld);
 						bool jumpToEnd = InputHelper.IsKeyDownThisFrame(KeyCode.DownArrow) || InputHelper.IsKeyDownThisFrame(KeyCode.PageDown) || InputHelper.IsKeyDownThisFrame(KeyCode.End) || (jumpToNextWordEnd && InputHelper.AltIsHeld);
 
-						if (jumpToStart) state.SetCursorIndex(0, select);
+						if (lines != null && InputHelper.IsKeyDownThisFrame(KeyCode.UpArrow)) MoveLine(-1, select);
+						else if (lines != null && InputHelper.IsKeyDownThisFrame(KeyCode.DownArrow)) MoveLine(1, select);
+						else if (jumpToStart) state.SetCursorIndex(0, select);
 						else if (jumpToEnd) state.SetCursorIndex(state.text.Length, select);
 						else if (jumpToNextWordEnd) state.SetCursorIndex(state.NextWordEndIndex(), select);
 						else if (jumpToPrevWordStart) state.SetCursorIndex(state.PrevWordIndex(), select);
@@ -564,7 +598,7 @@ namespace Seb.Vis.UI
 						bool cutTriggered = InputHelper.CtrlIsHeld && InputHelper.IsKeyDownThisFrame(KeyCode.X);
 
 						// Copy selected text (or all text if nothing selected)
-						if (copyTriggered || cutTriggered)
+						if ((copyTriggered || cutTriggered) && kind != InputKind.Password)
 						{
 							string copyText = state.text;
 							if (state.isSelecting) copyText = state.text.AsSpan(state.SelectionMinIndex, state.SelectionMaxIndex - state.SelectionMinIndex).ToString();
@@ -583,11 +617,12 @@ namespace Seb.Vis.UI
 				}
 
 				// Draw text
-				using (CreateMaskScope(centre, size))
+				if (kind == InputKind.Paragraph) DrawParagraph();
+				else using (CreateMaskScope(centre, size))
 				{
 					float fontSize_ss = theme.fontSize * scale;
 					bool showDefaultText = string.IsNullOrEmpty(state.text) || !Application.isPlaying;
-					string displayString = showDefaultText ? Translate(defaultText) : state.text;
+					string displayString = showDefaultText ? Translate(defaultText) : kind == InputKind.Password ? new string('\u2022', state.text.Length) : state.text;
 
 					Color textCol = showDefaultText ? theme.defaultTextCol : theme.textCol;
 					Draw.Text(theme.font, displayString, fontSize_ss, textCentreLeft_ss, Anchor.TextCentreLeft, textCol);
@@ -634,7 +669,7 @@ namespace Seb.Vis.UI
 			{
 				MobileInputBridge.RequestKeyboard(
 					state,
-					MobileKeyboardMode.Text,
+					keyboardMode,
 					state.text,
 					state.SelectionMinIndex,
 					state.SelectionMaxIndex - state.SelectionMinIndex);
@@ -662,8 +697,110 @@ namespace Seb.Vis.UI
 				return initialDelayOver && canRepeat;
 			}
 
-			int CharIndexBeforeMouse(float textLeft)
+			// ---- A field of several lines ----
+
+			// Where each line of the text starts and ends, broken between words.
+			List<(int start, int end)> WrapField(string text)
 			{
+				float room = size.x - textPad * 2;
+				List<(int, int)> found = new();
+				int start = 0;
+				int space = -1; // the last place to break this line at
+				for (int i = 0; i < text.Length; i++)
+				{
+					if (text[i] == '\n')
+					{
+						found.Add((start, i));
+						start = i + 1;
+						space = -1;
+						continue;
+					}
+
+					if (text[i] == ' ') space = i;
+					if (i == start || Draw.CalculateTextBoundsSize(text.AsSpan(start, i + 1 - start), theme.fontSize, theme.font).x <= room) continue;
+					int end = space > start ? space + 1 : i;
+					found.Add((start, end));
+					start = end;
+					space = -1;
+				}
+
+				found.Add((start, text.Length));
+				return found;
+			}
+
+			int LineOfCursor()
+			{
+				for (int i = lines.Count - 1; i > 0; i--)
+				{
+					if (state.cursorBeforeCharIndex >= lines[i].start) return i;
+				}
+
+				return 0;
+			}
+
+			// The first line shown: the cursor's line is always in sight.
+			int FirstLine() => Mathf.Clamp(LineOfCursor() - visibleLines + 1, 0, Mathf.Max(0, lines.Count - visibleLines));
+
+			void MoveLine(int step, bool select)
+			{
+				int line = LineOfCursor();
+				int target = line + step;
+				if (target < 0) state.SetCursorIndex(0, select);
+				else if (target >= lines.Count) state.SetCursorIndex(state.text.Length, select);
+				else state.SetCursorIndex(Mathf.Min(lines[target].start + state.cursorBeforeCharIndex - lines[line].start, LastInLine(target)), select);
+			}
+
+			// The cursor after a broken line's last character belongs to the next line.
+			int LastInLine(int line) => line + 1 < lines.Count && lines[line + 1].start == lines[line].end ? Mathf.Max(lines[line].start, lines[line].end - 1) : lines[line].end;
+
+			Vector2 LineLeft_ss(int row) => ss.centre + new Vector2(-ss.size.x / 2 + textPad * scale, ss.size.y / 2 - (textPad * 0.5f + lineHeight * (row + 0.5f)) * scale);
+
+			float WidthTo(int line, int index) => Draw.CalculateTextBoundsSize(state.text.AsSpan(lines[line].start, Mathf.Clamp(index - lines[line].start, 0, lines[line].end - lines[line].start)), theme.fontSize, theme.font).x;
+
+			void DrawParagraph()
+			{
+				lines = WrapField(state.text); // the text may have changed in this frame
+				using (CreateMaskScope(centre, size))
+				{
+					if (state.text.Length == 0)
+					{
+						Draw.Text(theme.font, Translate(defaultText), theme.fontSize * scale, LineLeft_ss(0), Anchor.TextCentreLeft, theme.defaultTextCol);
+					}
+
+					int first = FirstLine();
+					for (int row = 0; row < visibleLines && first + row < lines.Count; row++)
+					{
+						int line = first + row;
+						(int start, int end) = lines[line];
+						Vector2 left = LineLeft_ss(row);
+						if (state.isSelecting && state.SelectionMaxIndex > start && state.SelectionMinIndex <= end)
+						{
+							float from = WidthTo(line, state.SelectionMinIndex);
+							float to = WidthTo(line, state.SelectionMaxIndex) + (state.SelectionMaxIndex > end ? 0.3f : 0);
+							Draw.Quad(left + Vector2.right * ((from + to) / 2 * scale), new Vector2(to - from, lineHeight) * scale, new Color(0.2f, 0.6f, 1, 0.5f));
+						}
+
+						if (end > start) Draw.Text(theme.font, state.text.Substring(start, end - start), theme.fontSize * scale, left, Anchor.TextCentreLeft, theme.textCol);
+					}
+
+					if (!state.focused || (int)((Time.time - state.lastInputTime) / 0.5f) % 2 != 0) return;
+					int cursorLine = LineOfCursor();
+					Vector2 caret = LineLeft_ss(cursorLine - first) + Vector2.right * ((WidthTo(cursorLine, state.cursorBeforeCharIndex) + 0.05f) * scale);
+					Draw.Quad(caret, new Vector2(0.125f, 1.2f) * (theme.fontSize * scale), theme.textCol);
+				}
+			}
+
+			int CharIndexBeforeMouse(float textLeft, List<(int start, int end)> wrapped)
+			{
+				if (wrapped != null)
+				{
+					float down = (ss.centre.y + ss.size.y / 2 - InputHelper.MousePos.y) / scale - textPad * 0.5f;
+					int line = Mathf.Clamp(FirstLine() + Mathf.FloorToInt(down / lineHeight), 0, wrapped.Count - 1);
+					float width = WidthTo(line, wrapped[line].end) * scale;
+					float across = Mathf.InverseLerp(textLeft, textLeft + width, InputHelper.MousePos.x);
+					return Mathf.Min(wrapped[line].start + Mathf.RoundToInt(across * (wrapped[line].end - wrapped[line].start)), LastInLine(line));
+				}
+
 				//  (note: currently assumes monospaced)
 				float textBoundsWidth = Draw.CalculateTextBoundsSize(state.text, theme.fontSize, theme.font).x;
 				float textRight = textLeft + textBoundsWidth * scale;
@@ -725,6 +862,22 @@ namespace Seb.Vis.UI
 			{
 				(Vector2 centre, Vector2 size) ss = UIToScreenSpace(centre, size);
 				Draw.RoundedQuad(ss.centre, ss.size, radius * scale, col);
+			}
+
+			OnFinishedDrawingUIElement(centre, size);
+		}
+
+		// A picture that fills the given area; what does not fit its shape is cut off evenly.
+		public static void DrawPicture(Texture texture, Vector2 pos, Vector2 size, Anchor anchor = Anchor.Centre)
+		{
+			Vector2 centre = CalculateCentre(pos, size, anchor);
+
+			if (IsRendering && texture != null)
+			{
+				float across = size.x / size.y * texture.height / texture.width; // the visible part of its width
+				Vector2 part = across <= 1 ? new Vector2(across, 1) : new Vector2(1, 1 / across);
+				(Vector2 centre, Vector2 size) ss = UIToScreenSpace(centre, size);
+				Draw.Picture(texture, ss.centre, ss.size, new Rect((Vector2.one - part) / 2, part), Color.white);
 			}
 
 			OnFinishedDrawingUIElement(centre, size);

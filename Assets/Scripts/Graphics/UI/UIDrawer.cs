@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DLS.Game;
 using Seb.Vis.UI;
 
@@ -39,9 +40,10 @@ namespace DLS.Graphics
 		{
 			NotifyIfActiveMenuChanged();
 			ExportMenu.Update();
+			if (PictureMode.HidesInterface) return;
 
 			// Tab and Enter work in menus; in the editor, and where those keys mean something else, they do not.
-			bool usesKeysItself = ActiveMenu is MenuType.RomEdit or MenuType.CommandPalette or MenuType.Search || MainMenu.IsCapturingShortcut;
+			bool usesKeysItself = ActiveMenu is MenuType.RomEdit or MenuType.CommandPalette or MenuType.Search || MainMenu.IsCapturingShortcut || ActiveMenu is MenuType.MainMenu && CloudScreens.IsWriting;
 			bool navigate = !MobileUI.IsActive && InInputBlockingMenu() && !usesKeysItself;
 			UI.UpdateKeyboardNavigation(navigate, ActiveMenu is not MenuType.SimulationDiagnostics);
 			UI.TouchScrolling = MobileUI.IsActive;
@@ -79,6 +81,11 @@ namespace DLS.Graphics
 		{
 			MenuType menuToDraw = ActiveMenu; // cache state in case it changes while drawing/updating the menus
 			DesktopLayout.Animate(project);
+			if (PictureMode.Active && menuToDraw == MenuType.None)
+			{
+				PictureMode.Draw();
+				return;
+			}
 
 			// The editor's bars and side panels; full-screen tools cover them.
 			bool drawEditorChrome = menuToDraw is not MenuType.ChipCustomization and not MenuType.SimulationDiagnostics;
@@ -155,6 +162,17 @@ namespace DLS.Graphics
 				{
 					MainMenu.OnMenuOpened();
 					if (MobileUI.IsActive) MobileUI.OnMainMenuOpened();
+					Cloud.OnMenuOpened();
+					if (PictureMode.Finish(out string shared, out List<string> pictures))
+					{
+						CloudScreens.ReturnFromPictures(shared, pictures);
+						ShowCloud();
+					}
+					else if (Cloud.CodeInAddress() is string code)
+					{
+						CloudScreens.OpenCode(code);
+						ShowCloud();
+					}
 				}
 				else if (ActiveMenu == MenuType.RebindKeyChip) RebindKeyChipMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.RomEdit) RomEditMenu.OnMenuOpened();
@@ -174,6 +192,12 @@ namespace DLS.Graphics
 
 				activeMenuOld = ActiveMenu;
 			}
+		}
+
+		static void ShowCloud()
+		{
+			if (MobileUI.IsActive) MobileMainMenu.ShowCloud();
+			else MainMenu.ShowCloud();
 		}
 
 		public static void ToggleBottomPopupMenu()
@@ -200,6 +224,8 @@ namespace DLS.Graphics
 			DesktopPartsPanel.Reset();
 			DesktopLayout.ResetAnimation();
 			MobileUI.Reset();
+			PictureMode.Reset();
+			CloudScreens.Reset();
 		}
 	}
 }

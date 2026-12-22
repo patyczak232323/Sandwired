@@ -32,6 +32,7 @@ namespace DLS.Game
 			SavePaths.EnsureDirectoryExists(SavePaths.ProjectsPath);
 			SaveAndApplyAppSettings(Loader.LoadAppSettings());
 			InstallBundledProjects();
+			Cloud.Init();
 			if (!ActiveAppSettings.DisableUpdateCheck) AppUpdater.Check();
 			Main.audioState = audioState;
 			SpeedTest.StartFromCommandLine();
@@ -129,6 +130,7 @@ namespace DLS.Game
 
 			UIDrawer.Draw();
 
+			Cloud.Update();
 			AppUpdater.Update();
 			SpeedTest.UpdateCommandLine();
 			HandleGlobalInput();

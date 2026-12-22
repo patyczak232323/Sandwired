@@ -76,12 +76,13 @@ namespace DLS.Graphics
 				{
 					shortcutCaptureIndex = -1;
 				}
-				else
+				else if (activeMenuScreen != MenuScreen.Cloud || !CloudScreens.GoBack())
 				{
 					BackToMain();
 				}
 			}
 
+			if (ProjectsChanged && activePopup == PopupKind.None) RefreshLoadedProjects();
 			UI.DrawFullscreenPanel(SandwiredUI.Screen);
 
 			using (UI.BeginDisabledScope(activePopup != PopupKind.None))
@@ -102,6 +103,9 @@ namespace DLS.Graphics
 					case MenuScreen.About:
 						DrawAboutScreen();
 						break;
+					case MenuScreen.Cloud:
+						DrawCloudScreen();
+						break;
 				}
 			}
 
@@ -120,6 +124,23 @@ namespace DLS.Graphics
 					DrawNamePopup();
 					break;
 			}
+		}
+
+		// The cloud saved or changed projects here; the list is read again when it can be.
+		public static bool ProjectsChanged;
+
+		// The player is naming or deleting a project, on the desktop or on a phone.
+		public static bool IsPopupOpen => UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu && (MobileUI.IsActive ? MobileMainMenu.IsEditingProject : activePopup != PopupKind.None);
+
+		public static void ShowCloud() => activeMenuScreen = MenuScreen.Cloud;
+
+		static void DrawCloudScreen()
+		{
+			DrawScreenTitle(CloudScreens.Title, CloudScreens.Subtitle);
+			Vector2 backSize = new(11, 2.9f);
+			if (CloudScreens.CanGoBack && DesktopTheme.IconButton("BACK", MobileIcon.Back, DesktopTheme.Neutral, new Vector2(ContentLeft + ContentWidth - backSize.x, ContentTop), backSize)) CloudScreens.GoBack();
+			const float bottom = 1.5f;
+			CloudScreens.Draw(new Rect(ContentLeft, bottom, ContentWidth, ContentTop - 5.2f - bottom), false);
 		}
 
 		public static void OnMenuOpened()
@@ -155,6 +176,19 @@ namespace DLS.Graphics
 
 			float y = UI.Height - 11;
 			if (SidebarItem("PROJECTS", activeMenuScreen == MenuScreen.Main, ref y)) BackToMain();
+			bool cloud = activeMenuScreen == MenuScreen.Cloud;
+			if (SidebarItem("GALLERY", cloud && CloudScreens.InGallery, ref y))
+			{
+				CloudScreens.OpenGallery();
+				ShowCloud();
+			}
+
+			if (SidebarItem("CLOUD", cloud && CloudScreens.InAccount, ref y))
+			{
+				CloudScreens.OpenAccount();
+				ShowCloud();
+			}
+
 			if (SidebarItem("SETTINGS", activeMenuScreen == MenuScreen.Settings, ref y)) OpenSettings();
 			if (SidebarItem("SHORTCUTS", activeMenuScreen == MenuScreen.KeyBindings, ref y)) OpenKeyBindings();
 			if (SidebarItem("ABOUT", activeMenuScreen == MenuScreen.About, ref y)) activeMenuScreen = MenuScreen.About;
@@ -258,7 +292,7 @@ namespace DLS.Graphics
 
 		// ---- Projects ----
 
-		static ScrollViewTheme CardScrollTheme
+		public static ScrollViewTheme CardScrollTheme
 		{
 			get
 			{
@@ -346,7 +380,7 @@ namespace DLS.Graphics
 			}
 		}
 
-		static bool IsExample(string projectName) => Array.Exists(examples, example => example.name == projectName);
+		public static bool IsExample(string projectName) => Array.Exists(examples, example => example.name == projectName);
 
 		static readonly (string label, PopupKind popup)[] projectActions =
 		{
@@ -354,6 +388,10 @@ namespace DLS.Graphics
 			("COPY", PopupKind.NamePopup_DuplicateProject),
 			("DELETE", PopupKind.DeleteConfirmation)
 		};
+
+		// The examples are everyone's already; the player's own projects can be shared.
+		const string ShareLabel = "SHARE";
+		static readonly (string label, PopupKind popup)[] ownProjectActions = projectActions.Prepend((ShareLabel, PopupKind.None)).ToArray();
 
 		const float ProjectRowHeight = 4.3f;
 		const float ProjectRowPad = 1.2f;
@@ -367,19 +405,27 @@ namespace DLS.Graphics
 
 			const float gap = 0.4f;
 			Vector2 buttonSize = new(7.4f, 2.1f);
-			float actionsWidth = projectActions.Length * (buttonSize.x + gap) - gap;
+			(string label, PopupKind popup)[] rowActions = IsExample(allProjectNames[i]) ? projectActions : ownProjectActions;
+			float actionsWidth = rowActions.Length * (buttonSize.x + gap) - gap;
 			Bounds2D row = Bounds2D.CreateFromTopLeftAndSize(topLeft, new Vector2(width, ProjectRowHeight));
 			Bounds2D actions = new(new Vector2(row.Right - ProjectRowPad - actionsWidth, row.Bottom), row.TopRight);
 			bool overActions = !isLayoutPass && UI.MouseInsideBounds(actions);
 			bool pressed = DrawRow(topLeft, width - actionsWidth, allProjectNames[i], hasWarning ? warning : about, hasWarning, compatible, overActions, width);
 
 			ButtonTheme theme = MobileTheme.WithFontScale(DesktopTheme.Neutral, 0.9f);
-			for (int b = 0; b < projectActions.Length; b++)
+			for (int b = 0; b < rowActions.Length; b++)
 			{
-				(string label, PopupKind popup) = projectActions[b];
+				(string label, PopupKind popup) = rowActions[b];
 				Vector2 pos = new(actions.Left + b * (buttonSize.x + gap), row.Centre.y);
 				if (UI.Button(label, theme, pos, buttonSize, compatible || popup == PopupKind.DeleteConfirmation, false, false, Anchor.CentreLeft))
 				{
+					if (label == ShareLabel)
+					{
+						CloudScreens.OpenShare(allProjectNames[i]);
+						ShowCloud();
+						continue;
+					}
+
 					selectedProjectIndex = i;
 					activePopup = popup;
 				}
@@ -421,13 +467,16 @@ namespace DLS.Graphics
 
 		static void RefreshLoadedProjects()
 		{
+			ProjectsChanged = false;
 			allProjectDescriptions = Loader.LoadAllProjectDescriptions();
 			allProjectNames = allProjectDescriptions.Select(d => d.ProjectName).ToArray();
 			projectCompatibilities = allProjectDescriptions.Select(d => CanOpenProject(d)).ToArray();
 			projectWarnings = allProjectDescriptions.Select(d => Loader.BuiltinNameConflictMessage(Loader.FindBuiltinNameConflicts(d))).ToArray();
-			projectSummaries = allProjectDescriptions.Select(d => ProjectSummary.Describe(d, DateTime.Now)).ToArray();
+			projectSummaries = allProjectDescriptions.Select(Summary).ToArray();
 			projectOrder = Enumerable.Range(0, allProjectDescriptions.Length).OrderByDescending(i => LastUsed(allProjectDescriptions[i])).ToArray();
 		}
+
+		public static string Summary(ProjectDescription project) => ProjectSummary.Describe(project, DateTime.Now) + (Cloud.IsSaved(project.ProjectName) ? "  \u2022  in the cloud" : string.Empty);
 
 		static (bool canOpen, string failureReason) CanOpenProject(ProjectDescription projectDescription)
 		{
@@ -931,7 +980,8 @@ namespace DLS.Graphics
 			Main,
 			Settings,
 			KeyBindings,
-			About
+			About,
+			Cloud
 		}
 
 		enum PopupKind
