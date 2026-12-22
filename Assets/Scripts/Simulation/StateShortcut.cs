@@ -105,8 +105,9 @@ namespace DLS.Simulation
 		ulong addressBits;
 		const ulong QuietData = 1UL << 63;
 		readonly Dictionary<ulong, bool> quiet = new();
-		// The outputs at rest, by the steering bits.
-		readonly Dictionary<ulong, Transition> reads = new();
+		// The outputs at rest, by the steering bits (and QuietData), for changes that leave the
+		// latches alone; LeftToGates for those that do not always.
+		readonly TransitionTable reads = new();
 
 		readonly Bdd formulas = new();
 		// Variables: the inputs now and before, then the latches. Steering inputs are variables
@@ -117,12 +118,18 @@ namespace DLS.Simulation
 		int[] variableBefore;
 		int firstLatchVariable;
 
-		readonly Dictionary<ulong, Transition> transitions = new();
+		// By the steering bits now and before.
+		readonly TransitionTable transitions = new();
+		// The code of all kept transitions: twice the length of each, plus 1 if it can be done in
+		// place, then what Transition.Code says. Starts at 1, as 0 stands for none.
+		int[] codes = new int[1024];
+		int codesEnd = 1;
+		// Instead of a place in codes: the gates do this one.
+		const int LeftToGates = -1;
 		readonly DecisionNodes decisions = new();
 		readonly DecisionTrees trees = new();
 		// Formulas that are in decisions.
 		readonly Dictionary<int, int> placed = new();
-		int keptInts;
 		readonly Dictionary<ulong, int[]> resting = new();
 
 		// Working out transitions takes time, which must not exceed what they save.
@@ -146,15 +153,85 @@ namespace DLS.Simulation
 		// Words from OutputWords on are the outputs.
 		sealed class Transition
 		{
-			public int[] Code = Array.Empty<int>();
+			public int[] Code;
 			public int Cost;
-			// The gates do this one.
-			public bool LeftToGates;
-			// The data inputs that may change along with the steering inputs. It holds just as
-			// well if some of them do not: they are then the same before and after.
-			public ulong Data;
-			// Another one for the same steering inputs.
-			public Transition Next;
+			// Nothing reads a word that is written before.
+			public bool InPlace;
+		}
+
+		// Looked up at almost every change of a chip, so all it takes lies in one place.
+		sealed class TransitionTable
+		{
+			struct Entry
+			{
+				public ulong Key;
+				// The data inputs that may change along with the steering inputs. It holds just
+				// as well if some of them do not: they are then the same before and after.
+				public ulong Data;
+				// 0 where there is no entry.
+				public int Code;
+			}
+
+			const int FirstBits = 6;
+			Entry[] entries = new Entry[1 << FirstBits];
+			int bits = FirstBits;
+			public int Count { get; private set; }
+
+			// The upper bits of the product hang on all bits of the key.
+			int PlaceOf(ulong key) => (int)(unchecked(key * 0x9E3779B97F4A7C15UL) >> (64 - bits));
+
+			// Where the code for this change is, LeftToGates or 0.
+			[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+			public int Get(ulong key, ulong changedData)
+			{
+				Entry[] entries = this.entries;
+				for (int at = PlaceOf(key);; at = (at + 1) & (entries.Length - 1))
+				{
+					ref Entry entry = ref entries[at];
+					if (entry.Code == 0) return 0;
+					if (entry.Key == key && (entry.Code > 0 ? (changedData & ~entry.Data) == 0 : changedData == entry.Data)) return entry.Code;
+				}
+			}
+
+			// All data inputs of the entries with this key.
+			public ulong DataOf(ulong key)
+			{
+				ulong data = 0;
+				for (int at = PlaceOf(key); entries[at].Code != 0; at = (at + 1) & (entries.Length - 1))
+				{
+					if (entries[at].Key == key && entries[at].Code > 0) data |= entries[at].Data;
+				}
+				return data;
+			}
+
+			// There may be several with the same key.
+			public void Add(ulong key, ulong data, int code)
+			{
+				// At most half full, so that a search is short.
+				if (Count * 2 >= entries.Length)
+				{
+					Entry[] old = entries;
+					entries = new Entry[old.Length * 2];
+					bits++;
+					Count = 0;
+					foreach (Entry entry in old)
+					{
+						if (entry.Code != 0) Add(entry.Key, entry.Data, entry.Code);
+					}
+				}
+
+				int at = PlaceOf(key);
+				while (entries[at].Code != 0) at = (at + 1) & (entries.Length - 1);
+				entries[at] = new Entry { Key = key, Data = data, Code = code };
+				Count++;
+			}
+
+			public void Clear()
+			{
+				entries = new Entry[1 << FirstBits];
+				bits = FirstBits;
+				Count = 0;
+			}
 		}
 
 		const int OutputWords = 1 << 24;
@@ -532,7 +609,8 @@ namespace DLS.Simulation
 		// changesOnly, the outputs whatever is there.
 		Transition Translate(int[] rest, bool changesOnly)
 		{
-			SortedDictionary<int, List<(int bit, int formula)>> changes = new();
+			// The outputs first: nothing reads them.
+			SortedDictionary<int, List<(int bit, int formula)>> changes = new(Comparer<int>.Create((x, y) => y.CompareTo(x)));
 			void Change(int word, int bit, int formula)
 			{
 				if (!changes.TryGetValue(word, out List<(int, int)> list)) changes.Add(word, list = new List<(int, int)>());
@@ -571,8 +649,17 @@ namespace DLS.Simulation
 				Count(formulas.High(formula));
 			}
 
+			HashSet<int> written = new();
+			bool inPlace = true;
 			foreach (KeyValuePair<int, List<(int bit, int formula)>> change in changes)
 			{
+				if (inPlace && written.Count > 0)
+				{
+					HashSet<int> seen = new();
+					inPlace = !change.Value.Exists(c => Reads(c.formula, written, seen));
+				}
+				if (change.Key < OutputWords) written.Add(change.Key);
+
 				uint all = 0;
 				List<(int bit, int formula)> simple = new(), decided = new();
 				foreach ((int bit, int formula) in change.Value)
@@ -606,7 +693,14 @@ namespace DLS.Simulation
 				code[counts + 2] = places.Count;
 			}
 
-			return new Transition { Code = code.ToArray(), Cost = cost + counted.Count };
+			return new Transition { Code = code.ToArray(), Cost = cost + counted.Count, InPlace = inPlace };
+		}
+
+		// Whether a formula hangs on one of the words of a State.
+		bool Reads(int formula, HashSet<int> words, HashSet<int> seen)
+		{
+			if (formula < 2 || !seen.Add(formula)) return false;
+			return words.Contains(variableWord[formulas.VariableOf(formula)]) || Reads(formulas.Low(formula), words, seen) || Reads(formulas.High(formula), words, seen);
 		}
 
 		// A constant, or one variable as it is or flipped.
@@ -768,18 +862,14 @@ namespace DLS.Simulation
 			return inputs;
 		}
 
-		// The transition for a change of the inputs, worked out now. Null if there is no time.
-		// known are those for the same steering inputs, with other data inputs: this one gets
-		// theirs as well, so that there are soon no new ones for these steering inputs.
-		Transition WorkOut(ulong key, State state, ulong changedData, Transition known)
+		// The transition for a change of the inputs, worked out now. 0 if there is no time.
+		// Those for the same steering inputs have other data inputs: this one gets theirs as
+		// well, so that there are soon no new ones for these steering inputs.
+		int WorkOut(ulong key, State state, ulong changedData)
 		{
-			if (!HasTime()) return null;
+			if (!HasTime()) return 0;
 			working.Start();
-			ulong data = changedData;
-			for (Transition other = known; other != null; other = other.Next)
-			{
-				if (!other.LeftToGates) data |= other.Data;
-			}
+			ulong data = changedData | transitions.DataOf(key);
 
 			int[] rest = RestingState(state.Steering, InputsOf(state, true));
 			Transition transition = null;
@@ -790,44 +880,29 @@ namespace DLS.Simulation
 				data = changedData;
 			}
 
-			transition ??= new Transition { LeftToGates = true };
-			transition.Data = data;
 			working.Stop();
-			Keep(transitions, key, transition);
-			return transition;
-		}
-
-		// The transition of a list that does this change of the data inputs.
-		static Transition Find(Transition transition, ulong changedData)
-		{
-			while (transition != null && (transition.LeftToGates ? transition.Data != changedData : (changedData & ~transition.Data) != 0))
-			{
-				transition = transition.Next;
-			}
-			return transition;
+			return Keep(transitions, key, data, transition);
 		}
 
 		// The outputs for a change of the addresses (and data) that leaves the latches alone.
-		// Null if it does not always do that, or if there is no time to find out.
-		Transition ReadOnly(ulong steering, State state, bool dataChanges)
+		// LeftToGates if it does not always do that, 0 if there is no time to find out.
+		int ReadOnly(ulong steering, State state, bool dataChanges)
 		{
-			ulong key = (steering & ~addressBits) | (dataChanges ? QuietData : 0);
+			ulong place = steering | (dataChanges ? QuietData : 0);
+			int known = reads.Get(place, 0);
+			if (known != 0) return known;
+
+			ulong key = place & ~addressBits;
 			if (!quiet.TryGetValue(key, out bool isQuiet))
 			{
-				if (!HasTime()) return null;
+				if (!HasTime()) return 0;
 				working.Start();
 				isQuiet = IsQuiet(InputsOf(state, false), dataChanges);
 				working.Stop();
 				quiet.Add(key, isQuiet);
 			}
-			if (!isQuiet) return null;
-			if (!reads.TryGetValue(steering, out Transition read))
-			{
-				if (!HasTime()) return null;
-				read = WorkOutRead(steering, state) ?? new Transition { LeftToGates = true };
-				Keep(reads, steering, read);
-			}
-			return read.LeftToGates ? null : read;
+			if (isQuiet && !HasTime()) return 0;
+			return Keep(reads, place, 0, isQuiet ? WorkOutRead(steering, state) : null);
 		}
 
 		Transition WorkOutRead(ulong steering, State state)
@@ -845,17 +920,30 @@ namespace DLS.Simulation
 			return read;
 		}
 
-		void Keep(Dictionary<ulong, Transition> all, ulong key, Transition transition)
+		// Adds a transition, null if it is left to the gates, and returns where its code is.
+		int Keep(TransitionTable table, ulong key, ulong data, Transition transition)
 		{
-			if (keptInts + decisions.Size + trees.Size > MaxKeptInts)
+			const int entryInts = 12; // with the free ones
+			if (codesEnd + (transitions.Count + reads.Count) * entryInts + decisions.Size + trees.Size > MaxKeptInts)
 			{
 				Forget();
-				// Its decisions are gone too: it is worked out again when it is needed.
-				if (!transition.LeftToGates) return;
+				// Its decisions are gone too: it can be used now, but is worked out again when it
+				// is needed.
+				if (transition != null) return AddCode(transition);
 			}
-			keptInts += transition.Code.Length + 32;
-			all.TryGetValue(key, out transition.Next);
-			all[key] = transition;
+			int code = transition == null ? LeftToGates : AddCode(transition);
+			table.Add(key, data, code);
+			return code;
+		}
+
+		int AddCode(Transition transition)
+		{
+			int place = codesEnd;
+			codesEnd += 1 + transition.Code.Length;
+			if (codesEnd > codes.Length) Array.Resize(ref codes, Math.Max(codesEnd, codes.Length * 2));
+			codes[place] = transition.Code.Length * 2 + (transition.InPlace ? 1 : 0);
+			transition.Code.CopyTo(codes, place + 1);
+			return place;
 		}
 
 		void ForgetDecisions()
@@ -870,7 +958,7 @@ namespace DLS.Simulation
 			transitions.Clear();
 			reads.Clear();
 			ForgetDecisions();
-			keptInts = 0;
+			codesEnd = 1;
 		}
 
 		// ---- Running ----
@@ -941,44 +1029,46 @@ namespace DLS.Simulation
 		public bool TryStep(State state, SimPin[] pins, uint[] outputs)
 		{
 			uint[] words = state.Words;
-			ulong steering = 0, changedData = 0;
+			ulong steeringChange = 0, changedData = 0;
 			bool possible = true;
 			for (int i = 0; i < inputCount; i++)
 			{
 				uint now = pins[i].State;
 				uint before = words[1 + i];
 				words[1 + inputCount + i] = before;
+				if (now == before) continue;
 				words[1 + i] = now;
 				if (mustBeConnected[i] && (now >> PinBits) != 0) possible = false;
-				if (steers[i]) steering |= Gather(now, usedBits[i]) << steeringShift[i];
-				else if (((now ^ before) & usedBits[i]) != 0) changedData |= 1UL << dataFlag[i];
+				uint used = usedBits[i];
+				if (((now ^ before) & used) == 0) continue;
+				if (steers[i]) steeringChange |= Gather(now ^ before, used) << steeringShift[i];
+				else changedData |= 1UL << dataFlag[i];
 			}
 
-			if (!possible || steering != state.Steering || changedData != 0)
+			if (!possible || steeringChange != 0 || changedData != 0)
 			{
-				Transition transition = null;
-				ulong steeringChange = steering ^ state.Steering;
+				int code = possible ? 0 : LeftToGates;
+				ulong steering = state.Steering ^ steeringChange;
 				if (possible && steeringChange != 0 && (steeringChange & ~addressBits) == 0)
 				{
-					transition = ReadOnly(steering, state, changedData != 0);
+					code = ReadOnly(steering, state, changedData != 0);
 					// It is in the data before the change, which no longer matters.
-					if (transition != null) Array.Copy(words, 1, words, 1 + inputCount, inputCount);
+					if (code > 0) Array.Copy(words, 1, words, 1 + inputCount, inputCount);
+					else code = 0;
 				}
-				if (possible && transition == null)
+				if (code == 0)
 				{
-					// Spread out, as a dictionary takes the two halves of a number together: that
-					// would be the same for all changes of the same bits.
-					ulong key = unchecked((steering | (state.Steering << MaxSteeringBits)) * 0x9E3779B97F4A7C15UL);
-					transitions.TryGetValue(key, out Transition known);
-					transition = Find(known, changedData) ?? WorkOut(key, state, changedData, known);
+					ulong key = steering | (state.Steering << MaxSteeringBits);
+					code = transitions.Get(key, changedData);
+					if (code == 0) code = WorkOut(key, state, changedData);
 				}
-				if (transition == null || transition.LeftToGates)
+				if (code <= 0)
 				{
 					Array.Copy(words, 1 + inputCount, words, 1, inputCount);
 					return false;
 				}
 
-				Apply(transition, state);
+				Apply(code, state);
 				state.Steering = steering;
 			}
 
@@ -995,15 +1085,17 @@ namespace DLS.Simulation
 			return true;
 		}
 
-		void Apply(Transition transition, State state)
+		void Apply(int place, State state)
 		{
-			int[] code = transition.Code;
+			int[] code = codes;
+			bool inPlace = (code[place] & 1) != 0;
+			int start = place + 1, codeEnd = start + (code[place] >> 1);
 			int[] nodes = decisions.Nodes;
 			int[] trees = this.trees.Items;
 			uint[] words = state.Words;
 			uint[] staged = state.Staged;
-			// Everything is read before anything is written.
-			for (int at = 0, n = 0; at < code.Length; n++)
+			// Everything is read before it is written.
+			for (int at = start, n = 0; at < codeEnd; n++)
 			{
 				int word = code[at];
 				uint value = (word >= OutputWords ? state.Outputs[word - OutputWords] : words[word]) & unchecked((uint)code[at + 1]);
@@ -1024,21 +1116,24 @@ namespace DLS.Simulation
 				}
 				for (; places > 0; places--, at++)
 				{
-					int place = code[at];
-					while (trees[place] >= 0) place = trees[place + 2 + (int)((words[trees[place]] >> trees[place + 1]) & 1)];
-					int end = place + 1 + ~trees[place] * 4;
-					for (place++; place < end; place += 4)
+					int tree = code[at];
+					while (trees[tree] >= 0) tree = trees[tree + 2 + (int)((words[trees[tree]] >> trees[tree + 1]) & 1)];
+					int end = tree + 1 + ~trees[tree] * 4;
+					for (tree++; tree < end; tree += 4)
 					{
-						uint source = words[trees[place]];
-						int rotation = trees[place + 1];
+						uint source = words[trees[tree]];
+						int rotation = trees[tree + 1];
 						source = (source << rotation) | (source >> ((32 - rotation) & 31));
-						value |= (source ^ unchecked((uint)trees[place + 2])) & unchecked((uint)trees[place + 3]);
+						value |= (source ^ unchecked((uint)trees[tree + 2])) & unchecked((uint)trees[tree + 3]);
 					}
 				}
-				staged[n] = value;
+				if (!inPlace) staged[n] = value;
+				else if (word >= OutputWords) state.Outputs[word - OutputWords] = value;
+				else words[word] = value;
 			}
+			if (inPlace) return;
 
-			for (int at = 0, n = 0; at < code.Length; n++)
+			for (int at = start, n = 0; at < codeEnd; n++)
 			{
 				int word = code[at];
 				if (word >= OutputWords) state.Outputs[word - OutputWords] = staged[n];
