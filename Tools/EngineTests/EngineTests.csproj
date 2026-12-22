@@ -11,6 +11,8 @@
     <LangVersion>latest</LangVersion>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Whole computers run gate by gate here; without this the tests take several times longer. -->
+    <Optimize>true</Optimize>
     <NoWarn>CS0162;CS0168;CS0219;CS0414;CS0649;CS0169;CS8632;CS0067</NoWarn>
     <Src>$(MSBuildThisFileDirectory)../../Assets/Scripts</Src>
     <Tests>$(MSBuildThisFileDirectory)Tests</Tests>
