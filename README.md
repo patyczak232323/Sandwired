@@ -64,7 +64,7 @@ Four example projects are installed the first time you start Sandwired. They are
 | **Basics** | NOT, AND, OR, XOR and a multiplexer made of NAND gates, half and full adders, a 4-bit adder, latches, a D flip-flop, counters and a 7-segment decoder, with switches and a display to try them. |
 | **Clock** | A digital clock, HH:MM:SS on six digits, ticking once a second. H and M set it, R resets it. |
 | **Computer** | An 8-bit computer: ALU, registers, flags, a control unit made of gates, 64 bytes of RAM made of flip-flops, a program ROM, a 64×64 colour screen and a score display. It plays Snake; steer with W A S D. Its program is a text file in the project's `Programs` folder. |
-| **Z80** | A Z80 processor made of 9441 NAND gates that runs real Z80 machine code, including the prefixed instructions, both register sets, IX and IY, interrupts and HALT. Around it a computer with 4 KB of ROM, 256 bytes of RAM, keys and a 64×64 colour screen. The ROM takes the .hex or .bin file of any Z80 assembler. |
+| **Z80** | A Z80 processor made of 9441 NAND gates that runs real Z80 machine code, including the prefixed instructions, both register sets, IX and IY, interrupts and HALT. Around it a computer with 4 KB of ROM, 256 bytes of RAM, keys and a 64×64 colour screen, which walks through a maze in 3D (W A S D, F fires). The ROM takes the .hex or .bin file of any Z80 assembler. |
 
 | The Clock example | The start screen |
 |---|---|

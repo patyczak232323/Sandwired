@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using DLS.Description;
 using DLS.Game;
@@ -224,9 +225,21 @@ namespace DLS.Tests
 			public readonly TestCircuit Circuit;
 			public readonly SimChip Screen;
 
-			public Computer()
+			// With the program it comes with, or another one of its Programs folder
+			public Computer(string program = null)
 			{
 				(ChipLibrary library, List<ChipDescription> chips) = SavedChips.LoadProject("Z80");
+				if (program != null)
+				{
+					uint[] words = ProgramFile.Read(program, File.ReadAllBytes(Path.Combine(SavedChips.ProjectFolder("Z80"), "Programs", program)));
+					SubChipDescription[] parts = chips.Single(c => c.Name == "ROM 4K").SubChips;
+					for (int i = 0; i < parts.Length; i++)
+					{
+						if (parts[i].RomFile == null) continue;
+						parts[i].InternalData = Enumerable.Range(parts[i].RomFileStart, 256).Select(a => a < words.Length ? words[a] : 0).ToArray();
+					}
+				}
+
 				Circuit = new TestCircuit(chips.Single(c => c.Name == "COMPUTER"), library);
 				SandwiredEngine.StepsPerClockTransition = 1;
 				Screen = BundledProjectTests.Find(Circuit.Root, ChipType.DisplayRGB64);
@@ -246,7 +259,7 @@ namespace DLS.Tests
 		[Test]
 		public void TheComputerDrawsTheSquares()
 		{
-			Computer c = new();
+			Computer c = new("squares.txt");
 			for (int i = 0; i < 1000 && c.Pixel(63, 0) == 0; i++) c.Circuit.Step(1000);
 			Assert.AreNotEqual(0, c.Pixel(63, 0), "the last column should appear");
 			for (int y = 0; y < 64; y++)
@@ -254,6 +267,28 @@ namespace DLS.Tests
 			{
 				Assert.AreEqual(Colours[(x ^ y) >> 2 & 15], c.Pixel(x, y), $"dot {x}, {y}");
 			}
+		}
+
+		// maze.asm: the first picture of the walk. For each column the colour of its wall and half
+		// the wall's height, as an emulator of the Z80 draws it: an aqua wall on the left, far away
+		// a green one, and the red one of the edge on the right, coming nearer.
+		[Test]
+		public void TheComputerWalksThroughTheMaze()
+		{
+			const int sky = 0x01, floor = 0x15, middle = 37;
+			Computer c = new();
+			for (int i = 0; i < 1000 && c.Pixel(63, middle) is 0 or sky or floor; i++) c.Circuit.Step(1000);
+
+			(int colour, int columns)[] walls = { (0x14, 9), (0x0F, 15), (0x0A, 2), (0x05, 1), (0x08, 3), (0x20, 4), (0x10, 5), (0x20, 25) };
+			int[] colours = walls.SelectMany(w => Enumerable.Repeat(w.colour, w.columns)).ToArray();
+			CollectionAssert.AreEqual(colours, Enumerable.Range(0, 64).Select(x => c.Pixel(x, middle)));
+
+			int[] heights = Enumerable.Range(0, 64).Select(x => Enumerable.Range(middle, 27).Count(y => c.Pixel(x, y) != sky)).ToArray();
+			CollectionAssert.AreEqual(new[]
+			{
+				27, 27, 27, 27, 27, 27, 26, 25, 24, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 6, 2, 2, 2, 2, 2,
+				2, 2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 27, 27, 27, 27
+			}, heights);
 		}
 	}
 }
