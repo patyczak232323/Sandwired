@@ -32,6 +32,7 @@ namespace DLS.Simulation
 	// The memory is the values of the latches alone. Every other gate follows from them and the
 	// inputs, so when the chip is opened, WriteGates gives all gates the values they have.
 	[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+	[Il2CppEagerStaticClassConstruction]
 	internal sealed class StateShortcut
 	{
 		const uint DisconnectedState = 0xFFFF0000u;

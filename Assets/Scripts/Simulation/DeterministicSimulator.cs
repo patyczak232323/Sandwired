@@ -7,6 +7,7 @@ using Unity.IL2CPP.CompilerServices;
 
 namespace DLS.Simulation
 {
+	[Il2CppEagerStaticClassConstruction]
 	internal static class DeterministicSimulator
 	{
 		const int Address8BitMask = 0xFF;
@@ -70,6 +71,8 @@ namespace DLS.Simulation
 		static PinQueue targetQueue = new(0);
 		// allPins as an array for the propagation hot path.
 		static SimPin[] pins = Array.Empty<SimPin>();
+		// combinationalChips as an array, likewise.
+		static RuntimeChip[] runtimeChips = Array.Empty<RuntimeChip>();
 		// Plain NAND gates make up most of a circuit, so their pins are looked up once per
 		// topology instead of through chip.InputPins on every evaluation. Null for other chips.
 		static SimPin[] nandInputA = Array.Empty<SimPin>();
@@ -78,14 +81,15 @@ namespace DLS.Simulation
 		static bool[] queuedTargets = Array.Empty<bool>();
 		static int[] triggeringSourceByTarget = Array.Empty<int>();
 
-		static List<int> dirtyChips = new();
+		// Chips to evaluate, each at most once (dirtyChipFlags).
+		static IndexList dirtyChips = new();
 		static bool[] dirtyChipFlags = Array.Empty<bool>();
 		static int[] evaluationEpochByChip = Array.Empty<int>();
 		static ushort[] evaluationsInEpoch = Array.Empty<ushort>();
 		static int evaluationEpoch;
-		static List<int> evaluationBatch = new();
+		static IndexList evaluationBatch = new();
 		static readonly List<int> initializationOrder = new();
-		static readonly List<PendingPinState> pendingPinStates = new();
+		static readonly PendingPinStates pendingPinStates = new();
 		static DevPinInstance[] boundInputPins;
 		static DevPinInstance[] boundInputPinSnapshot = Array.Empty<DevPinInstance>();
 		static int[] boundInputPinIndices = Array.Empty<int>();
@@ -161,16 +165,56 @@ namespace DLS.Simulation
 			System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 		}
 
-		readonly struct PendingPinState
+		// The lists of the innermost loops. IL2CPP calls every List<T> accessor as a function and
+		// checks each index; these are compiled into the loop.
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+		sealed class IndexList
 		{
-			public readonly int PinIndex;
-			public readonly uint State;
+			int[] items = new int[64];
 
-			public PendingPinState(int pinIndex, uint state)
+			public int Count { get; private set; }
+
+			public int this[int index]
 			{
-				PinIndex = pinIndex;
-				State = state;
+				get => items[index];
+				set => items[index] = value;
 			}
+
+			public void Add(int value)
+			{
+				if (Count == items.Length) Array.Resize(ref items, Count * 2);
+				items[Count++] = value;
+			}
+
+			public void RemoveLast() => Count--;
+			public void Clear() => Count = 0;
+		}
+
+		// New states of output pins, applied together once every chip of a delta is evaluated.
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+		sealed class PendingPinStates
+		{
+			int[] pinIndices = new int[64];
+			uint[] states = new uint[64];
+
+			public int Count { get; private set; }
+
+			public int PinIndex(int index) => pinIndices[index];
+			public uint State(int index) => states[index];
+
+			public void Add(int pinIndex, uint state)
+			{
+				if (Count == pinIndices.Length)
+				{
+					Array.Resize(ref pinIndices, Count * 2);
+					Array.Resize(ref states, Count * 2);
+				}
+
+				pinIndices[Count] = pinIndex;
+				states[Count++] = state;
+			}
+
+			public void Clear() => Count = 0;
 		}
 
 		public static void EnsureInitialized(SimChip rootSimChip, DevPinInstance[] inputPins, SimAudio newAudioState)
@@ -415,6 +459,7 @@ namespace DLS.Simulation
 			evaluationsInEpoch = Array.Empty<ushort>();
 			evaluationEpoch = 0;
 			pins = Array.Empty<SimPin>();
+			runtimeChips = Array.Empty<RuntimeChip>();
 			nandInputA = Array.Empty<SimPin>();
 			nandInputB = Array.Empty<SimPin>();
 			nandOutputIndex = Array.Empty<int>();
@@ -601,6 +646,7 @@ namespace DLS.Simulation
 			}
 
 			pins = allPins.ToArray();
+			runtimeChips = combinationalChips.ToArray();
 			targetQueue = new PinQueue(allPins.Count);
 			nandInputA = new SimPin[combinationalChips.Count];
 			nandInputB = new SimPin[combinationalChips.Count];
@@ -618,10 +664,7 @@ namespace DLS.Simulation
 			dirtyChipFlags = new bool[combinationalChips.Count];
 			evaluationEpochByChip = new int[combinationalChips.Count];
 			evaluationsInEpoch = new ushort[combinationalChips.Count];
-			EnsureListCapacity(dirtyChips, combinationalChips.Count);
-			EnsureListCapacity(evaluationBatch, combinationalChips.Count);
 			EnsureListCapacity(initializationOrder, combinationalChips.Count);
-			EnsureListCapacity(pendingPinStates, allPins.Count);
 
 			for (int i = 0; i < combinationalChips.Count; i++) initializationOrder.Add(i);
 			initializationOrder.Sort((a, b) => string.CompareOrdinal(
@@ -688,6 +731,7 @@ namespace DLS.Simulation
 			evaluationsInEpoch = Array.Empty<ushort>();
 			evaluationEpoch = 0;
 			pins = Array.Empty<SimPin>();
+			runtimeChips = Array.Empty<RuntimeChip>();
 			nandInputA = Array.Empty<SimPin>();
 			nandInputB = Array.Empty<SimPin>();
 			nandOutputIndex = Array.Empty<int>();
@@ -1139,20 +1183,23 @@ namespace DLS.Simulation
 				bool profilerEnabled = SimulationProfiler.Enabled;
 				// The dirty list becomes this delta's batch and the emptied batch list collects
 				// the chips dirtied by it, so no chip indices are copied.
-				(evaluationBatch, dirtyChips) = (dirtyChips, evaluationBatch);
+				IndexList batch = dirtyChips;
+				dirtyChips = evaluationBatch;
+				evaluationBatch = batch;
 				dirtyChips.Clear();
-				for (int i = 0; i < evaluationBatch.Count; i++) dirtyChipFlags[evaluationBatch[i]] = false;
+				bool[] dirtyFlags = dirtyChipFlags;
+				for (int i = 0; i < batch.Count; i++) dirtyFlags[batch[i]] = false;
 
 				pendingPinStates.Clear();
 
-				for (int i = 0; i < evaluationBatch.Count; i++)
+				for (int i = 0; i < batch.Count; i++)
 				{
-					int chipIndex = evaluationBatch[i];
+					int chipIndex = batch[i];
 					if (!TryBeginChipEvaluation(chipIndex, currentEvaluationEpoch))
 					{
 						// Nothing of this delta was committed: evaluate all of it again.
 						pendingPinStates.Clear();
-						for (int k = 0; k < evaluationBatch.Count; k++) MarkDirty(evaluationBatch[k]);
+						for (int k = 0; k < batch.Count; k++) MarkDirty(batch[k]);
 						if (SettleOneAtATime()) return (true, deltaCycles);
 						TraceRepeatedEvaluation(chipIndex);
 						ClearWorkQueues();
@@ -1281,6 +1328,7 @@ namespace DLS.Simulation
 			return evaluationEpoch;
 		}
 
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		static bool TryBeginChipEvaluation(int chipIndex, int currentEvaluationEpoch)
 		{
 			if (evaluationEpochByChip[chipIndex] != currentEvaluationEpoch)
@@ -1297,11 +1345,14 @@ namespace DLS.Simulation
 		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		static void DrainTargetQueue()
 		{
-			while (targetQueue.Count > 0)
+			PinQueue queue = targetQueue;
+			bool[] queued = queuedTargets;
+			int[] triggeringSource = triggeringSourceByTarget;
+			while (queue.Count > 0)
 			{
-				int targetIndex = targetQueue.Dequeue();
-				queuedTargets[targetIndex] = false;
-				ResolveTargetPin(targetIndex, triggeringSourceByTarget[targetIndex]);
+				int targetIndex = queue.Dequeue();
+				queued[targetIndex] = false;
+				ResolveTargetPin(targetIndex, triggeringSource[targetIndex]);
 				LastTargetResolutions++;
 			}
 		}
@@ -1365,6 +1416,7 @@ namespace DLS.Simulation
 			}
 		}
 
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		static uint ResolveDrivenState(
 			int sourceStart,
 			int sourceEnd,
@@ -1417,9 +1469,12 @@ namespace DLS.Simulation
 			lowMask |= (ushort)((ushort)~bits & activeMask);
 		}
 
+		// The pins and the internal state of a built-in chip always have the size its type needs:
+		// SimChip creates both.
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		static void EvaluateCombinationalChip(int chipIndex)
 		{
-			RuntimeChip runtimeChip = combinationalChips[chipIndex];
+			RuntimeChip runtimeChip = runtimeChips[chipIndex];
 			SimChip chip = runtimeChip.Chip;
 			int outputStart = runtimeChip.OutputStart;
 
@@ -1430,12 +1485,12 @@ namespace DLS.Simulation
 				// path for chips that are intentionally not using a LUT.
 				if (chip.MemoCache != null && chip.MemoCache.Ready)
 				{
-					bool cacheHit = chip.MemoCache.Evaluate(chip, out uint[] cachedOutputs);
+					bool cacheHit = chip.MemoCache.Evaluate(chip, out uint[] cachedOutputs, out int firstOutput, out int count);
 					if (cacheHit) LastCacheHits++;
 					else LastCacheMisses++;
 
-					int count = Math.Min(cachedOutputs.Length, chip.OutputPins.Length);
-					for (int i = 0; i < count; i++) StageOutput(outputStart + i, cachedOutputs[i]);
+					count = Math.Min(count, chip.OutputPins.Length);
+					for (int i = 0; i < count; i++) StageOutput(outputStart + i, cachedOutputs[firstOutput + i]);
 					return;
 				}
 
@@ -1636,24 +1691,26 @@ namespace DLS.Simulation
 		static void StageOutput(int pinIndex, uint state)
 		{
 			if (pins[pinIndex].State == state) return;
-			pendingPinStates.Add(new PendingPinState(pinIndex, state));
+			pendingPinStates.Add(pinIndex, state);
 		}
 
 		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		static void CommitPendingOutputs()
 		{
-			for (int i = 0; i < pendingPinStates.Count; i++)
+			PendingPinStates pending = pendingPinStates;
+			for (int i = 0; i < pending.Count; i++)
 			{
-				PendingPinState pending = pendingPinStates[i];
-				SimPin pin = pins[pending.PinIndex];
-				if (pin.State == pending.State) continue;
+				int pinIndex = pending.PinIndex(i);
+				uint state = pending.State(i);
+				SimPin pin = pins[pinIndex];
+				if (pin.State == state) continue;
 
-				pin.State = pending.State;
+				pin.State = state;
 				stateChangeSerial++;
-				QueueFanout(pending.PinIndex);
+				QueueFanout(pinIndex);
 			}
 
-			pendingPinStates.Clear();
+			pending.Clear();
 		}
 
 		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
@@ -1661,12 +1718,18 @@ namespace DLS.Simulation
 		{
 			int targetStart = targetOffsetsBySource[sourceIndex];
 			int targetEnd = targetOffsetsBySource[sourceIndex + 1];
+			if (targetStart == targetEnd) return;
+
+			LastSignalPropagations += targetEnd - targetStart;
+			int[] targets = targetIndicesBySource;
+			bool[] isPassThrough = targetIsPassThrough;
+			bool[] queued = queuedTargets;
+			int[] triggeringSource = triggeringSourceByTarget;
 			for (int i = targetStart; i < targetEnd; i++)
 			{
-				int targetIndex = targetIndicesBySource[i];
-				LastSignalPropagations++;
+				int targetIndex = targets[i];
 
-				if (targetIsPassThrough[targetIndex] && passThroughDepth < MaxPassThroughDepth)
+				if (isPassThrough[targetIndex] && passThroughDepth < MaxPassThroughDepth)
 				{
 					LastTargetResolutions++;
 					passThroughDepth++;
@@ -1675,10 +1738,10 @@ namespace DLS.Simulation
 					continue;
 				}
 
-				triggeringSourceByTarget[targetIndex] = sourceIndex;
+				triggeringSource[targetIndex] = sourceIndex;
 
-				if (queuedTargets[targetIndex]) continue;
-				queuedTargets[targetIndex] = true;
+				if (queued[targetIndex]) continue;
+				queued[targetIndex] = true;
 				targetQueue.Enqueue(targetIndex);
 			}
 		}
@@ -1729,7 +1792,7 @@ namespace DLS.Simulation
 				int lastSlot = dirtyChips.Count - 1;
 				int chipIndex = dirtyChips[slot];
 				dirtyChips[slot] = dirtyChips[lastSlot];
-				dirtyChips.RemoveAt(lastSlot);
+				dirtyChips.RemoveLast();
 				dirtyChipFlags[chipIndex] = false;
 
 				pendingPinStates.Clear();

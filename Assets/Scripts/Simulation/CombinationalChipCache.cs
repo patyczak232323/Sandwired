@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using DLS.Description;
 using DLS.Game;
 using DLS.SaveSystem;
+using Unity.IL2CPP.CompilerServices;
 
 namespace DLS.Simulation
 {
@@ -570,7 +571,7 @@ namespace DLS.Simulation
 				? GetPersistentCachePath(description.Name, projectName)
 				: string.Empty;
 
-			CombinationalChipMemoCache cache = GetOrCreateCache(description, analysis, fingerprint, cachePath);
+			CombinationalChipMemoCache cache = GetOrCreateCache(description, library, analysis, fingerprint, cachePath);
 
 			// Attach the cache object immediately, but the deterministic engine only collapses
 			// this custom chip once cache.Ready becomes true. Until then the normal flattened
@@ -596,6 +597,7 @@ namespace DLS.Simulation
 
 		static CombinationalChipMemoCache GetOrCreateCache(
 			ChipDescription description,
+			ChipLibrary library,
 			ChipCacheAnalysis analysis,
 			byte[] fingerprint,
 			string cachePath)
@@ -611,7 +613,7 @@ namespace DLS.Simulation
 
 				if (cache == null)
 				{
-					cache = new CombinationalChipMemoCache(description, analysis, fingerprint, cachePath);
+					cache = new CombinationalChipMemoCache(description, analysis, fingerprint, cachePath, FindPassedOnInputs(description, library));
 					caches.Add(description, cache);
 				}
 			}
@@ -649,7 +651,7 @@ namespace DLS.Simulation
 
 			if (info.Valid) return;
 
-			CombinationalChipMemoCache cache = GetOrCreateCache(description, analysis, fingerprint, path);
+			CombinationalChipMemoCache cache = GetOrCreateCache(description, library, analysis, fingerprint, path);
 			if (cache.Ready || cache.Working) return;
 
 			CacheBuildSnapshot snapshot = CreateBuildSnapshot(description, library);
@@ -831,6 +833,72 @@ namespace DLS.Simulation
 			}
 
 			return visited != subChips.Length;
+		}
+
+		// Which inputs of a combinational chip reach one of its outputs without passing a NAND gate,
+		// so that a disconnected input can make that output disconnected too. Every other builtin
+		// chip counts as handing on all its inputs.
+		internal static bool[] FindPassedOnInputs(ChipDescription description, ChipLibrary library) =>
+			FindPassedOnInputs(description, library, new Dictionary<string, bool[]>(ChipDescription.NameComparer));
+
+		static bool[] FindPassedOnInputs(ChipDescription description, ChipLibrary library, Dictionary<string, bool[]> known)
+		{
+			PinDescription[] inputs = description.InputPins ?? Array.Empty<PinDescription>();
+			string name = description.Name ?? string.Empty;
+			if (known.TryGetValue(name, out bool[] passedOn)) return passedOn;
+
+			passedOn = new bool[inputs.Length];
+			if (description.ChipType != ChipType.Custom)
+			{
+				if (description.ChipType != ChipType.Nand) Array.Fill(passedOn, true);
+				known[name] = passedOn;
+				return passedOn;
+			}
+
+			Dictionary<int, ChipDescription> subChips = new();
+			foreach (SubChipDescription sub in description.SubChips ?? Array.Empty<SubChipDescription>())
+			{
+				subChips[sub.ID] = library.GetChipDescription(sub.Name);
+			}
+
+			// A wire names a pin of a subchip by its owner and pin, and a pin of this chip by the pin as owner.
+			// Several wires may drive the same pin.
+			Dictionary<(int owner, int pin), List<PinAddress>> sources = new();
+			foreach (WireDescription wire in description.Wires ?? Array.Empty<WireDescription>())
+			{
+				PinAddress target = wire.TargetPinAddress;
+				(int owner, int pin) key = (target.PinOwnerID, subChips.ContainsKey(target.PinOwnerID) ? target.PinID : 0);
+				if (!sources.TryGetValue(key, out List<PinAddress> drivers)) sources.Add(key, drivers = new List<PinAddress>());
+				drivers.Add(wire.SourcePinAddress);
+			}
+
+			// Back from the outputs
+			Stack<(int owner, int pin)> open = new();
+			HashSet<int> visited = new();
+			foreach (PinDescription output in description.OutputPins ?? Array.Empty<PinDescription>()) open.Push((output.ID, 0));
+			while (open.Count > 0)
+			{
+				if (!sources.TryGetValue(open.Pop(), out List<PinAddress> drivers)) continue;
+				foreach (PinAddress source in drivers)
+				{
+					if (!visited.Add(source.PinOwnerID)) continue;
+					if (subChips.TryGetValue(source.PinOwnerID, out ChipDescription sub))
+					{
+						bool[] passedOnBySub = FindPassedOnInputs(sub, library, known);
+						for (int i = 0; i < passedOnBySub.Length; i++)
+						{
+							if (passedOnBySub[i]) open.Push((source.PinOwnerID, sub.InputPins[i].ID));
+						}
+						continue;
+					}
+
+					int input = Array.FindIndex(inputs, pin => pin.ID == source.PinOwnerID);
+					if (input >= 0) passedOn[input] = true;
+				}
+			}
+
+			known[name] = passedOn;
+			return passedOn;
 		}
 
 		static bool IsPureBuiltin(ChipType type)
@@ -1128,6 +1196,7 @@ namespace DLS.Simulation
 		readonly int targetEntryCount;
 		readonly byte[] fingerprint;
 		readonly string persistentPath;
+		readonly bool[] passedOnInputs; // null: any input may be passed on
 
 		volatile uint[] lut;
 		int buildState; // 0 = idle, 1 = queued/building, 2 = ready, 3 = failed
@@ -1171,7 +1240,8 @@ namespace DLS.Simulation
 			ChipDescription description,
 			ChipCacheAnalysis analysis,
 			byte[] fingerprint,
-			string persistentPath)
+			string persistentPath,
+			bool[] passedOnInputs = null)
 		{
 			chipName = string.IsNullOrWhiteSpace(description?.Name) ? "<unnamed>" : description.Name;
 			this.fingerprint = fingerprint;
@@ -1183,6 +1253,7 @@ namespace DLS.Simulation
 			PinDescription[] inputs = description.InputPins ?? Array.Empty<PinDescription>();
 			inputWidths = new int[inputs.Length];
 			for (int i = 0; i < inputs.Length; i++) inputWidths[i] = (int)inputs[i].BitCount;
+			this.passedOnInputs = passedOnInputs;
 		}
 
 		public bool MatchesFingerprint(byte[] other) => CombinationalChipCacheManager.FingerprintsEqual(fingerprint, other);
@@ -1625,63 +1696,47 @@ namespace DLS.Simulation
 			}
 		}
 
-		public bool Evaluate(SimChip chip, out uint[] outputs)
+		// The outputs are count values from first on: in the LUT itself, or worked out for this one
+		// case and valid until the next call on this thread. True when the LUT had them.
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+		public bool Evaluate(SimChip chip, out uint[] outputs, out int first, out int count)
 		{
-			if (Ready && TryBuildBinaryKey(chip, out int key))
+			count = outputCount;
+			uint[] entries = lut;
+			if (entries != null && TryBuildBinaryKey(chip, out int key))
 			{
-				if (outputCount == 0)
-				{
-					outputs = Array.Empty<uint>();
-					return true;
-				}
-
-				if (threadOutputScratch == null || threadOutputScratch.Length < outputCount)
-				{
-					threadOutputScratch = new uint[outputCount];
-				}
-
-				int baseIndex = key * outputCount;
-				for (int i = 0; i < outputCount; i++)
-				{
-					threadOutputScratch[i] = lut[baseIndex + i];
-				}
-
-				outputs = threadOutputScratch;
+				outputs = entries;
+				first = key * outputCount;
 				return true;
 			}
 
-			// A tristated input is outside the binary LUT. Evaluate that single case normally.
-			if (outputCount == 0)
-			{
-				Simulator.EvaluatePureCombinationalForMemo(chip);
-				outputs = Array.Empty<uint>();
-				return false;
-			}
+			first = 0;
+			outputs = EvaluateGates(chip);
+			return false;
+		}
 
-			if (threadPreviousOutputs == null || threadPreviousOutputs.Length < outputCount)
-			{
-				threadPreviousOutputs = new uint[outputCount];
-			}
+		// A disconnected input that reaches an output is outside the binary LUT.
+		uint[] EvaluateGates(SimChip chip)
+		{
 			if (threadOutputScratch == null || threadOutputScratch.Length < outputCount)
 			{
 				threadOutputScratch = new uint[outputCount];
+				threadPreviousOutputs = new uint[outputCount];
 			}
 
-			for (int i = 0; i < outputCount; i++)
-			{
-				threadPreviousOutputs[i] = chip.OutputPins[i].State;
-			}
+			uint[] outputs = threadOutputScratch;
+			uint[] previousOutputs = threadPreviousOutputs;
+			for (int i = 0; i < outputCount; i++) previousOutputs[i] = chip.OutputPins[i].State;
 
 			Simulator.EvaluatePureCombinationalForMemo(chip);
 
 			for (int i = 0; i < outputCount; i++)
 			{
-				threadOutputScratch[i] = chip.OutputPins[i].State;
-				chip.OutputPins[i].State = threadPreviousOutputs[i];
+				outputs[i] = chip.OutputPins[i].State;
+				chip.OutputPins[i].State = previousOutputs[i];
 			}
 
-			outputs = threadOutputScratch;
-			return false;
+			return outputs;
 		}
 
 		void SetBinaryInputs(SimChip chip, int key)
@@ -1700,6 +1755,7 @@ namespace DLS.Simulation
 			}
 		}
 
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		bool TryBuildBinaryKey(SimChip chip, out int key)
 		{
 			key = 0;
@@ -1710,10 +1766,14 @@ namespace DLS.Simulation
 			{
 				int width = inputWidths[i];
 				uint mask = (1u << width) - 1u;
-				ushort tri = PinState.GetTristateFlags(chip.InputPins[i].State);
-				if ((tri & mask) != 0) return false;
+				uint state = chip.InputPins[i].State;
+				uint bits = state & mask;
+				uint disconnected = (state >> 16) & mask;
 
-				uint bits = (uint)PinState.GetBitStates(chip.InputPins[i].State) & mask;
+				// A NAND gate reads a disconnected input as 0, so the entry for 0 is the right one,
+				// unless the chip hands the input on to an output without a gate in between.
+				if (disconnected != 0 && (passedOnInputs == null || passedOnInputs[i] || (disconnected & bits) != 0)) return false;
+
 				key |= (int)(bits << offset);
 				offset += width;
 			}

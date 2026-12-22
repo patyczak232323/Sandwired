@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DLS.Description;
 using DLS.Game;
+using Unity.IL2CPP.CompilerServices;
 
 namespace DLS.Simulation
 {
@@ -23,6 +24,7 @@ namespace DLS.Simulation
 	// and any error, ends in Release, so the simulation always goes on.
 	//
 	// Everything but Devices, SelectedDevice and Status is used from the simulation thread only.
+	[Il2CppEagerStaticClassConstruction]
 	public static class GpuSimulator
 	{
 		static volatile string selectedDevice = string.Empty;
