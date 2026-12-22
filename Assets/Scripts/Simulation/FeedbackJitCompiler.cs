@@ -764,6 +764,7 @@ namespace DLS.Simulation
 				return;
 			}
 
+			if (!program.Shortcut.CanTakeOver(lastStableInputs)) return;
 			if (packed) lanes.Unpack(current);
 			shortcutState = program.Shortcut.TakeOver(shortcutState, current, lastStableInputs, outputs);
 			shortcut = true;
@@ -778,7 +779,7 @@ namespace DLS.Simulation
 			packed = false;
 			settled = true;
 			gateSettles = 0;
-			gateSettlesWanted = shortcutSteps > gateSettlesWanted * 16 ? 1 : Math.Min(gateSettlesWanted * 2, MaxGateSettles);
+			gateSettlesWanted = shortcutSteps > 64 ? 1 : Math.Min(gateSettlesWanted * 2, MaxGateSettles);
 		}
 
 		// Settles gates that keep oscillating, by letting each see the new outputs of the gates

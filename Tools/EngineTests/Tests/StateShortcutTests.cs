@@ -30,9 +30,9 @@ namespace DLS.Tests
 			SandwiredEngine.Reset();
 		}
 
-		// Every chip with memory of an example project that runs as one program. The control
-		// blocks of the Z80 have too many steering inputs for the shortcut; its registers and
-		// its RAM must take it.
+		// Every chip with memory of an example project that runs as one program. Changes in
+		// the control blocks of the Z80 that never happen in the running computer are left to
+		// the gates now and then; its registers and its RAM must take the shortcut.
 		[TestCase("Basics")]
 		[TestCase("Clock")]
 		[TestCase("Computer")]
@@ -130,6 +130,25 @@ namespace DLS.Tests
 			for (int i = 0; i < 2; i++) chip.Wire(ChipBuilder.NandOutput(gates[random.Next(gates.Length)]), new PinAddress(connect, buffer.InputPins[i].ID));
 			chip.Wire(new PinAddress(connect, buffer.OutputPins[0].ID), chip.Output("T"));
 			chip.Wire(sources[0], chip.Output("PASS"));
+			// Inputs and gates side by side on a bus, some of its bits undriven, with a buffer at
+			// times: what is disconnected must show at the output.
+			int mixer = chip.Chip(mergeName);
+			foreach (PinDescription pin in merge.InputPins)
+			{
+				if (random.Next(3) == 0) continue;
+				chip.Wire(random.Next(2) == 0 ? sources[random.Next(outside)] : ChipBuilder.NandOutput(gates[random.Next(gates.Length)]), new PinAddress(mixer, pin.ID));
+			}
+			PinAddress mixed = new(mixer, merge.OutputPins[0].ID);
+			if (random.Next(2) == 0)
+			{
+				int again = chip.Chip(splitName);
+				chip.Wire(mixed, new PinAddress(again, split.InputPins[0].ID));
+				int connectMixed = chip.Chip(bufferName);
+				chip.Wire(new PinAddress(again, split.OutputPins[random.Next(4)].ID), new PinAddress(connectMixed, buffer.InputPins[0].ID));
+				chip.Wire(ChipBuilder.NandOutput(gates[random.Next(gates.Length)]), new PinAddress(connectMixed, buffer.InputPins[1].ID));
+				chip.Wire(new PinAddress(connectMixed, buffer.OutputPins[0].ID), chip.Output("MIXBIT"));
+			}
+			chip.Wire(mixed, chip.Output("MIX", PinBitCount.Bit4));
 
 			ChipDescription description = chip.Build();
 			library.NotifyChipSaved(description, false);

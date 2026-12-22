@@ -998,6 +998,8 @@ namespace DLS.Game
 
 			Stopwatch stopwatch = new();
 			Stopwatch stopwatchTotal = Stopwatch.StartNew();
+			StepPacer pacer = new();
+			Stopwatch paceStopwatch = Stopwatch.StartNew();
 
 			while (simThreadActive)
 			{
@@ -1041,6 +1043,8 @@ namespace DLS.Game
 					SandwiredEngine.UpdatePaused();
 					stopwatchTotal.Stop();
 					Thread.Sleep(10);
+					pacer.Reset();
+					paceStopwatch.Restart();
 					continue;
 				}
 
@@ -1079,27 +1083,10 @@ namespace DLS.Game
 				}
 
 				// ---- Wait some amount of time (if needed) to try to hit the target ticks per second ----
-				//
-				// Do not busy-spin for normal simulation rates. At 1000 ticks/s the old
-				// SpinWait path burned almost the entire 1 ms tick budget on a CPU core,
-				// even for an empty circuit. Sleep for meaningful waits and only yield for
-				// the tiny sub-0.25 ms tail where sleeping would destroy high-rate pacing.
-				while (true)
-				{
-					double elapsedMs = stopwatch.ElapsedTicks * (1000.0 / Stopwatch.Frequency);
-					double waitMs = targetTickDurationMs - elapsedMs;
-
-					if (waitMs <= 0) break;
-
-					if (waitMs >= 0.25)
-					{
-						Thread.Sleep(TimeSpan.FromMilliseconds(waitMs));
-					}
-					else
-					{
-						Thread.Yield();
-					}
-				}
+				double sinceLastPaceMs = paceStopwatch.Elapsed.TotalMilliseconds;
+				paceStopwatch.Restart();
+				int sleepMs = pacer.Next(targetTickDurationMs, sinceLastPaceMs);
+				if (sleepMs > 0) Thread.Sleep(sleepMs);
 
 				// ---- Update perf counter (measures average num ticks over last n seconds) ----
 				long elapsedMsTotal = stopwatchTotal.ElapsedMilliseconds;

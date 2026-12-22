@@ -843,6 +843,7 @@ namespace DLS.Simulation
 			if (acceleratedCustom)
 			{
 				if (!feedbackAccelerationSelected) acceleratedCombinationalChips.Add(chip);
+				if (chip.CompiledExecutor != null && chip.MemoCache?.Ready != true) chip.CompiledExecutor.PrepareParts(chip);
 				return;
 			}
 

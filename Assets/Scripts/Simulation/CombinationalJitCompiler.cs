@@ -250,6 +250,128 @@ namespace DLS.Simulation
 				timer.Elapsed.TotalMilliseconds);
 		}
 
+		// The chip from the tables of its parts, see PartsProgram. Null when that is no faster
+		// than going through its gates.
+		internal static PartsProgram BuildParts(SimChip root, int gateCount)
+		{
+			List<SimPin> pins = new();
+			HashSet<SimPin> pinSet = new();
+			List<SimChip> parts = new();
+			CollectParts(root, true, pins, pinSet, parts);
+			parts.RemoveAll(part => part.OutputPins.Length == 0);
+			if (parts.TrueForAll(part => part.ChipType != ChipType.Custom)) return null;
+
+			Dictionary<SimPin, int> inputSlots = new();
+			foreach (SimPin pin in root.InputPins) inputSlots.Add(pin, inputSlots.Count);
+			int slotCount = inputSlots.Count;
+			Dictionary<SimPin, SignalRef> producedSignals = new();
+			for (int i = 0; i < parts.Count; i++)
+			{
+				foreach (SimPin output in parts[i].OutputPins) producedSignals.Add(output, SignalRef.FromSlot(slotCount++, i));
+			}
+
+			SignalResolver resolver = new(root, BuildIncomingSourceMap(pins, pinSet), inputSlots, producedSignals);
+			SignalRef[][] inputs = new SignalRef[parts.Count][];
+			for (int i = 0; i < parts.Count; i++) inputs[i] = Array.ConvertAll(parts[i].InputPins, resolver.Resolve);
+			SignalRef[] outputs = Array.ConvertAll(root.OutputPins, resolver.Resolve);
+
+			// Only the parts that an output depends on.
+			bool[] needed = new bool[parts.Count];
+			Stack<int> open = new();
+			void Need(SignalRef signal)
+			{
+				if (signal.ProducerNode < 0 || needed[signal.ProducerNode]) return;
+				needed[signal.ProducerNode] = true;
+				open.Push(signal.ProducerNode);
+			}
+			foreach (SignalRef output in outputs) Need(output);
+			while (open.Count > 0)
+			{
+				foreach (SignalRef input in inputs[open.Pop()]) Need(input);
+			}
+
+			List<int>[] readers = new List<int>[parts.Count];
+			int[] waiting = new int[parts.Count];
+			Queue<int> gatesReady = new(), tablesReady = new();
+			void Ready(int part) => (parts[part].ChipType == ChipType.Custom ? tablesReady : gatesReady).Enqueue(part);
+			for (int i = 0; i < parts.Count; i++)
+			{
+				if (!needed[i]) continue;
+				foreach (SignalRef input in inputs[i])
+				{
+					if (input.ProducerNode < 0) continue;
+					(readers[input.ProducerNode] ??= new List<int>()).Add(i);
+					waiting[i]++;
+				}
+				if (waiting[i] == 0) Ready(i);
+			}
+
+			// Tables read slots only, so a constant gets one.
+			List<(int slot, uint value)> constants = new();
+			int SlotOf(SignalRef signal)
+			{
+				if (!signal.IsConstant) return signal.Slot;
+				constants.Add((slotCount, signal.Constant));
+				return slotCount++;
+			}
+
+			// As many gates in one go as possible, then every table that is ready.
+			PartsProgram.Builder program = new();
+			while (gatesReady.Count + tablesReady.Count > 0)
+			{
+				if (gatesReady.Count > 0)
+				{
+					GateProgram.Builder gates = new();
+					while (gatesReady.Count > 0)
+					{
+						int part = gatesReady.Dequeue();
+						AddNode(gates, new CompiledNode(parts[part].ChipType, inputs[part], Array.ConvertAll(parts[part].OutputPins, pin => producedSignals[pin])));
+						Done(part);
+					}
+					program.AddGates(gates.Build());
+				}
+
+				for (int count = tablesReady.Count; count > 0; count--)
+				{
+					int part = tablesReady.Dequeue();
+					uint[] table = parts[part].MemoCache.TableFor(Array.ConvertAll(inputs[part], SlotOf), out int[] wiring);
+					if (table == null) return null;
+					program.AddTable(table, wiring, Array.ConvertAll(parts[part].OutputPins, pin => producedSignals[pin].Slot));
+					Done(part);
+				}
+			}
+
+			void Done(int part)
+			{
+				if (readers[part] == null) return;
+				foreach (int reader in readers[part])
+				{
+					if (--waiting[reader] == 0) Ready(reader);
+				}
+			}
+
+			if (Array.Exists(waiting, count => count > 0) || program.Cost * 4 > gateCount * 3) return null;
+			int[] outputSlots = Array.ConvertAll(outputs, SlotOf);
+			uint[] startValues = new uint[slotCount];
+			foreach ((int slot, uint value) in constants) startValues[slot] = value;
+			return program.Build(outputSlots, startValues);
+		}
+
+		// The gates of a chip, except for those in chips that have a table.
+		static void CollectParts(SimChip chip, bool isRoot, List<SimPin> pins, HashSet<SimPin> pinSet, List<SimChip> parts)
+		{
+			pins.AddRange(chip.InputPins);
+			pins.AddRange(chip.OutputPins);
+			pinSet.UnionWith(chip.InputPins);
+			pinSet.UnionWith(chip.OutputPins);
+			if (chip.ChipType != ChipType.Custom || (!isRoot && chip.MemoCache != null && chip.MemoCache.Ready))
+			{
+				parts.Add(chip);
+				return;
+			}
+			foreach (SimChip sub in chip.SubChips) CollectParts(sub, false, pins, pinSet, parts);
+		}
+
 		static void CollectLocalGraph(
 			SimChip chip,
 			List<SimPin> pins,
@@ -856,6 +978,8 @@ namespace DLS.Simulation
 		public readonly int PrimitiveNodeCount;
 		public readonly int Depth;
 		public readonly double CompileMilliseconds;
+		// Null where running the program takes no longer than looking for a result.
+		public readonly RecentResults Recent;
 
 		public CompiledCombinationalProgram(
 			CombinationalJitCompiler.NativeBlock[] blocks,
@@ -875,6 +999,24 @@ namespace DLS.Simulation
 			PrimitiveNodeCount = primitiveNodeCount;
 			Depth = depth;
 			CompileMilliseconds = compileMilliseconds;
+			if (CombinationalJitCompiler.Interpreting && primitiveNodeCount >= MinNodesForRecent) Recent = new RecentResults(inputCount, outputCount);
+		}
+
+		const int MinNodesForRecent = 32;
+
+		// This chip from the tables its parts have by now, or null. The same for all copies.
+		PartsProgram parts;
+		int partsGeneration = -1;
+
+		public PartsProgram PartsFor(SimChip chip)
+		{
+			// Generated code is as fast without.
+			if (!CombinationalJitCompiler.Interpreting) return null;
+			int generation = CombinationalChipCacheManager.ReadyGeneration;
+			if (generation == partsGeneration) return parts;
+			partsGeneration = generation;
+			parts = CombinationalJitCompiler.BuildParts(chip, PrimitiveNodeCount);
+			return parts;
 		}
 
 		public void Run(uint[] scratch, uint[] outputs)
@@ -890,7 +1032,10 @@ namespace DLS.Simulation
 		readonly CompiledCombinationalProgram program;
 		readonly uint[] scratch;
 		readonly uint[] outputs;
+		PartsProgram parts;
+		uint[] partsSlots;
 
+		public bool UsesParts => parts != null;
 		public int PrimitiveNodeCount => program.PrimitiveNodeCount;
 		public int Depth => program.Depth;
 		public double CompileMilliseconds => program.CompileMilliseconds;
@@ -902,13 +1047,43 @@ namespace DLS.Simulation
 			outputs = new uint[program.OutputCount];
 		}
 
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		// Goes over to the tables of the chip's parts, if there are any and that is faster.
+		public void PrepareParts(SimChip chip)
+		{
+			PartsProgram latest = program.PartsFor(chip);
+			if (ReferenceEquals(latest, parts)) return;
+			parts = latest;
+			partsSlots = latest?.CreateSlots();
+		}
+
 		public uint[] Evaluate(SimChip chip)
 		{
 			int count = Math.Min(program.InputCount, chip.InputPins.Length);
 			for (int i = 0; i < count; i++) scratch[i] = chip.InputPins[i].State;
-			program.Run(scratch, outputs);
+
+			RecentResults recent = program.Recent;
+			if (recent == null || !recent.Worthwhile())
+			{
+				Run(count);
+				return outputs;
+			}
+
+			if (!recent.TryGet(scratch, outputs, out int entry))
+			{
+				Run(count);
+				recent.Add(entry, scratch, outputs);
+			}
 			return outputs;
+		}
+
+		void Run(int count)
+		{
+			if (parts != null)
+			{
+				Array.Copy(scratch, partsSlots, count);
+				if (parts.Run(partsSlots, outputs)) return;
+			}
+			program.Run(scratch, outputs);
 		}
 	}
 }

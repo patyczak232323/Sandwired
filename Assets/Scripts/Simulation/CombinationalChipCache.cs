@@ -1696,6 +1696,26 @@ namespace DLS.Simulation
 			}
 		}
 
+		// The table and the wiring to look it up for PartsProgram, null while there is no table:
+		// for the inputs in these slots, [slot, mask, shift, whether 0 stands for disconnected].
+		internal uint[] TableFor(int[] inputSlots, out int[] wiring)
+		{
+			wiring = null;
+			uint[] entries = lut;
+			if (entries == null || inputSlots.Length != inputWidths.Length) return null;
+
+			wiring = new int[inputSlots.Length * 4];
+			for (int i = 0, shift = 0; i < inputSlots.Length; i++)
+			{
+				wiring[i * 4] = inputSlots[i];
+				wiring[i * 4 + 1] = (1 << inputWidths[i]) - 1;
+				wiring[i * 4 + 2] = shift;
+				wiring[i * 4 + 3] = passedOnInputs == null || passedOnInputs[i] ? 0 : 1;
+				shift += inputWidths[i];
+			}
+			return entries;
+		}
+
 		// The outputs are count values from first on: in the LUT itself, or worked out for this one
 		// case and valid until the next call on this thread. True when the LUT had them.
 		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]

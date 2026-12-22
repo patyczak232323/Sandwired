@@ -43,13 +43,16 @@ namespace DLS.Simulation
 
 		// Below this the gates are as fast.
 		const int MinNands = 8;
-		// Both states of the steering inputs and the changed data inputs make up a key.
-		const int MaxSteeringBits = 26;
-		const int MaxDataFlags = 64 - 2 * MaxSteeringBits;
+		// Both states of the steering inputs make up a key.
+		const int MaxSteeringBits = 32;
+		const int MaxDataFlags = 64;
 		// Limits for working out one transition, and for all that are kept.
 		const int MaxNewFormulas = 60000;
 		const int MaxEvaluations = 1 << 19;
 		const int MaxTransitionSize = 6000;
+		const int MinTreeBits = 3;
+		const int MaxTreeNodes = 16;
+		const int MaxTreeVariables = 8;
 		const int MaxKeptInts = 1 << 22;
 		const int MaxProofFormulas = 200000;
 		const int MaxFormulas = 1 << 18;
@@ -105,6 +108,11 @@ namespace DLS.Simulation
 		int[][] outputNodes;
 		int[] outputEnable;
 		int[] outputInput;
+		// Inputs with a way to an output that passes no gate. A disconnected one would show
+		// there, which nodes leave out, so then the gates have to do it.
+		bool[] mustBeConnected;
+		// The flags of disconnected pins that an output always carries, see FlagsOf.
+		uint[] outputFlags;
 
 		// Which bits of each input the gates read, and whether the input steers the chip.
 		uint[] usedBits;
@@ -131,6 +139,10 @@ namespace DLS.Simulation
 		int firstLatchVariable;
 
 		readonly Dictionary<ulong, Transition> transitions = new();
+		readonly DecisionNodes decisions = new();
+		readonly DecisionTrees trees = new();
+		// Formulas that are in decisions.
+		readonly Dictionary<int, int> placed = new();
 		int keptInts;
 		readonly Dictionary<ulong, int[]> resting = new();
 
@@ -147,16 +159,23 @@ namespace DLS.Simulation
 		int[] stagedValue;
 
 		// What a change of the inputs does. For each word that changes:
-		// [word, bits that stay, number of moves, number of formulas, moves..., formulas...]
+		// [word, bits that stay, number of moves, of formulas and of trees, then all of those]
 		// A move [source word, rotation, flip, mask] takes bits as they lie; a formula
-		// [bit, node] is decided from node on: Nodes[node..] = [word, bit, if 0, if 1], where
-		// ~0 and ~1 are results. Words from OutputWords on are the outputs.
+		// [bit, node] is decided from node on, see DecisionNodes. A tree decides for many bits
+		// at once what moves they take: it is a place in trees, with either
+		// [word, bit, place if 0, place if 1] or [~number of moves, moves...].
+		// Words from OutputWords on are the outputs.
 		sealed class Transition
 		{
-			public static readonly Transition LeftToGates = new();
 			public int[] Code = Array.Empty<int>();
-			public int[] Nodes = Array.Empty<int>();
 			public int Cost;
+			// The gates do this one.
+			public bool LeftToGates;
+			// The data inputs that may change along with the steering inputs. It holds just as
+			// well if some of them do not: they are then the same before and after.
+			public ulong Data;
+			// Another one for the same steering inputs.
+			public Transition Next;
 		}
 
 		const int OutputWords = 1 << 24;
@@ -230,6 +249,8 @@ namespace DLS.Simulation
 			}
 			wiringOperations = wiring.ToArray();
 
+			mustBeConnected = new bool[inputCount];
+			outputFlags = new uint[outputSlots.Length];
 			outputNodes = new int[outputSlots.Length][];
 			outputEnable = new int[outputSlots.Length];
 			outputInput = new int[outputSlots.Length];
@@ -249,10 +270,13 @@ namespace DLS.Simulation
 				if (program.KindOf(operation) == (int)GateProgram.Op.TriState)
 				{
 					program.OperandsOf(operation, out int data, out int enable, out _);
-					if (MayBeDisconnected(data, operationOf, 0)) return false;
+					slot = data;
 					outputEnable[i] = BitOf(enable, 0);
 				}
-				else if (MayBeDisconnected(slot, operationOf, 0)) return false;
+				int flags = FlagsOf(slot, operationOf, 0);
+				if (flags < 0) return false;
+				outputFlags[i] = (uint)flags << PinBits;
+				slot = outputSlots[i];
 
 				outputNodes[i] = new int[PinBits];
 				for (int bit = 0; bit < PinBits; bit++) outputNodes[i][bit] = BitOf(slot, bit);
@@ -337,28 +361,48 @@ namespace DLS.Simulation
 			return kindList.Count - 1;
 		}
 
-		// Whether a signal can carry the flags of a disconnected pin, which nodes leave out.
-		bool MayBeDisconnected(int slot, int[] operationOf, int depth)
+		// The flags of disconnected pins that a signal always carries, such as those of the bits
+		// of a bus that nothing drives; nodes leave them out. -1 if they come and go. The inputs
+		// that this marks are taken as connected.
+		int FlagsOf(int slot, int[] operationOf, int depth)
 		{
-			if (slot < 0) return (program.ConstantOf(slot) >> PinBits) != 0;
-			if (slot < inputCount || depth > 32) return true;
-			int operation = operationOf[slot];
-			if (operation < 0) return false;
-			GateProgram.Op kind = (GateProgram.Op)program.KindOf(operation);
-			if (kind == GateProgram.Op.Nand) return false;
-			if (kind == GateProgram.Op.TriState) return true;
-			if (program.IsMerge(operation, out List<int> bits))
+			if (slot < 0) return (int)(program.ConstantOf(slot) >> PinBits);
+			if (slot < inputCount)
 			{
-				foreach (int bit in bits)
-				{
-					if (MayBeDisconnected(bit, operationOf, depth + 1)) return true;
-				}
-				return false;
+				mustBeConnected[slot] = true;
+				return 0;
 			}
+			int operation = operationOf[slot];
+			if (operation < 0) return 0;
+			if (depth > 32) return -1;
 
-			program.OperandsOf(operation, out int a, out int b, out _);
-			return MayBeDisconnected(a, operationOf, depth + 1) ||
-			       (kind == GateProgram.Op.Merge4To8 && MayBeDisconnected(b, operationOf, depth + 1));
+			program.OperandsOf(operation, out int a, out int b, out int argument);
+			GateProgram.Op kind = (GateProgram.Op)program.KindOf(operation);
+			switch (kind)
+			{
+				case GateProgram.Op.Nand: return 0;
+				case GateProgram.Op.MergeBits:
+				{
+					program.IsMerge(operation, out List<int> bits);
+					int merged = 0;
+					for (int bit = 0; bit < bits.Count; bit++)
+					{
+						int one = FlagsOf(bits[bit], operationOf, depth + 1);
+						if (one < 0) return -1;
+						merged |= (one & 1) << bit;
+					}
+					return merged;
+				}
+				case GateProgram.Op.ShiftMask or GateProgram.Op.Nibble or GateProgram.Op.Copy or GateProgram.Op.Merge4To8:
+				{
+					int flags = FlagsOf(a, operationOf, depth + 1);
+					if (flags < 0 || kind == GateProgram.Op.Copy) return flags;
+					if (kind != GateProgram.Op.Merge4To8) return (flags >> argument) & (kind == GateProgram.Op.Nibble ? 0xF : 1);
+					int low = FlagsOf(b, operationOf, depth + 1);
+					return low < 0 ? -1 : (low & 0xF) | ((flags & 0xF) << 4);
+				}
+				default: return -1;
+			}
 		}
 
 		void BuildReaders()
@@ -625,10 +669,11 @@ namespace DLS.Simulation
 				int wider = BitCount(usedBits[y]).CompareTo(BitCount(usedBits[x]));
 				return wider != 0 ? wider : x.CompareTo(y);
 			});
-			long limit = allSteering + allSteering / 2 + 2 * Samples;
 			foreach (int input in candidates)
 			{
 				if (!steers[input]) continue;
+				// Every steering bit may double the number of transitions, which is worth more.
+				long limit = allSteering + allSteering / 2 + 2 * Samples * BitCount(usedBits[input]);
 				steers[input] = false;
 				if (MeasureSteering(limit) > limit) steers[input] = true;
 			}
@@ -641,6 +686,8 @@ namespace DLS.Simulation
 			}
 			if (bits > MaxSteeringBits) return false;
 			ChooseAddresses(candidates);
+			// Those of the changes tried here.
+			ForgetDecisions();
 			return true;
 		}
 
@@ -742,6 +789,7 @@ namespace DLS.Simulation
 			variableBit = bits.ToArray();
 			resting.Clear();
 			formulas.Clear();
+			placed.Clear();
 		}
 
 		static int BitCount(uint value)
@@ -770,6 +818,7 @@ namespace DLS.Simulation
 			if (formulas.Count <= MaxFormulas && (long)resting.Count * kinds.Length <= MaxRestingInts) return;
 			resting.Clear();
 			formulas.Clear();
+			placed.Clear();
 		}
 
 		// Rest with these steering inputs (key names them) and variable data, from memory if
@@ -923,69 +972,197 @@ namespace DLS.Simulation
 			}
 			if (formulas.Failed) return null;
 
-			List<int> code = new(), nodes = new();
-			Dictionary<int, int> placed = new();
+			List<int> code = new();
+			HashSet<int> counted = new();
 			int cost = 0;
+			// In ints; each node counts as four.
+			bool TooBig() => code.Count + counted.Count * 4 > MaxTransitionSize;
 
-			int Place(int formula)
+			void Count(int formula)
 			{
-				if (formula < 2) return ~formula;
-				if (placed.TryGetValue(formula, out int at)) return at;
-				at = nodes.Count;
-				if (at > MaxTransitionSize) return 0;
-				placed.Add(formula, at);
-				nodes.Add(variableWord[formulas.VariableOf(formula)]);
-				nodes.Add(variableBit[formulas.VariableOf(formula)]);
-				nodes.Add(0);
-				nodes.Add(0);
-				int low = Place(formulas.Low(formula)), high = Place(formulas.High(formula));
-				nodes[at + 2] = low;
-				nodes[at + 3] = high;
-				return at;
+				if (formula < 2 || TooBig() || !counted.Add(formula)) return;
+				Count(formulas.Low(formula));
+				Count(formulas.High(formula));
 			}
 
 			foreach (KeyValuePair<int, List<(int bit, int formula)>> change in changes)
 			{
 				uint all = 0;
-				Dictionary<(int source, int rotation, uint flip), uint> moves = new();
-				List<int> decided = new();
+				List<(int bit, int formula)> simple = new(), decided = new();
 				foreach ((int bit, int formula) in change.Value)
 				{
 					all |= 1u << bit;
-					(int, int, uint) move;
-					if (formula < 2) move = (0, 0, formula == 1 ? uint.MaxValue : 0u);
-					else if (formulas.Low(formula) < 2 && formulas.High(formula) < 2)
-					{
-						int variable = formulas.VariableOf(formula);
-						move = (variableWord[variable], (bit - variableBit[variable]) & 31, formulas.Low(formula) == 1 ? uint.MaxValue : 0u);
-					}
-					else
-					{
-						decided.Add(bit);
-						decided.Add(Place(formula));
-						continue;
-					}
-					moves.TryGetValue(move, out uint mask);
-					moves[move] = mask | (1u << bit);
+					(IsSimple(formula) ? simple : decided).Add((bit, formula));
+					if (!IsSimple(formula)) Count(formula);
 				}
+				if (TooBig()) return null;
 
 				code.Add(change.Key);
 				code.Add(unchecked((int)~all));
-				code.Add(moves.Count);
-				code.Add(decided.Count / 2);
-				foreach (KeyValuePair<(int source, int rotation, uint flip), uint> move in moves)
+				int counts = code.Count;
+				code.Add(0);
+				code.Add(0);
+				code.Add(0);
+				code[counts] = AddMoves(code, simple);
+				cost += 1 + code[counts];
+
+				List<int> places = new();
+				List<(int bit, int formula)> single = new();
+				AddTrees(decided, places, single);
+				if (formulas.Failed) return null;
+				foreach ((int bit, int formula) in single)
 				{
-					code.Add(move.Key.source);
-					code.Add(move.Key.rotation);
-					code.Add(unchecked((int)move.Key.flip));
-					code.Add(unchecked((int)move.Value));
+					code.Add(bit);
+					code.Add(Place(formula));
 				}
-				code.AddRange(decided);
-				cost += 1 + moves.Count;
+				code.AddRange(places);
+				code[counts + 1] = single.Count;
+				code[counts + 2] = places.Count;
 			}
 
-			if (code.Count + nodes.Count > MaxTransitionSize) return null;
-			return new Transition { Code = code.ToArray(), Nodes = nodes.ToArray(), Cost = cost + nodes.Count / 4 };
+			return new Transition { Code = code.ToArray(), Cost = cost + counted.Count };
+		}
+
+		// A constant, or one variable as it is or flipped.
+		bool IsSimple(int formula) => formula < 2 || (formulas.Low(formula) < 2 && formulas.High(formula) < 2);
+
+		// The number of a formula in decisions.
+		int Place(int formula)
+		{
+			if (formula < 2) return ~formula;
+			if (placed.TryGetValue(formula, out int at)) return at;
+			int low = Place(formulas.Low(formula)), high = Place(formulas.High(formula));
+			int variable = formulas.VariableOf(formula);
+			at = decisions.Place(variableWord[variable], variableBit[variable], low, high);
+			placed.Add(formula, at);
+			return at;
+		}
+
+		// Adds moves for simple formulas, as few as possible, and returns how many.
+		int AddMoves(List<int> code, List<(int bit, int formula)> simple)
+		{
+			Dictionary<(int source, int rotation, uint flip), uint> moves = new();
+			foreach ((int bit, int formula) in simple)
+			{
+				(int, int, uint) move = (0, 0, formula == 1 ? uint.MaxValue : 0u);
+				if (formula >= 2)
+				{
+					int variable = formulas.VariableOf(formula);
+					move = (variableWord[variable], (bit - variableBit[variable]) & 31, formulas.Low(formula) == 1 ? uint.MaxValue : 0u);
+				}
+				moves.TryGetValue(move, out uint mask);
+				moves[move] = mask | (1u << bit);
+			}
+
+			foreach (KeyValuePair<(int source, int rotation, uint flip), uint> move in moves)
+			{
+				code.Add(move.Key.source);
+				code.Add(move.Key.rotation);
+				code.Add(unchecked((int)move.Key.flip));
+				code.Add(unchecked((int)move.Value));
+			}
+			return moves.Count;
+		}
+
+		// Finds bits that hang on the same variable, such as the eight bits of a register on
+		// whether it is written, and adds a tree that decides for all of them at once. The bits
+		// for which that is not worth it are left in single.
+		void AddTrees(List<(int bit, int formula)> decided, List<int> places, List<(int bit, int formula)> single)
+		{
+			formulas.Allow(MaxNewFormulas);
+			List<(int bit, int formula, HashSet<int> variables)> open = new();
+			foreach ((int bit, int formula) in decided)
+			{
+				HashSet<int> variables = VariablesOf(formula);
+				if (variables == null) single.Add((bit, formula));
+				else open.Add((bit, formula, variables));
+			}
+
+			Dictionary<int, int> uses = new();
+			while (open.Count > 0)
+			{
+				uses.Clear();
+				foreach ((_, _, HashSet<int> variables) in open)
+				{
+					foreach (int variable in variables) uses[variable] = uses.TryGetValue(variable, out int count) ? count + 1 : 1;
+				}
+				int shared = MostUsed(uses);
+				List<(int bit, int formula, HashSet<int> variables)> group = open.FindAll(o => o.variables.Contains(shared));
+				open.RemoveAll(o => o.variables.Contains(shared));
+
+				int left = group.Count < MinTreeBits ? 0 : MaxTreeNodes;
+				int[] bits = group.ConvertAll(o => o.bit).ToArray();
+				int root = Grow(bits, group.ConvertAll(o => o.formula).ToArray(), ref left);
+				if (left >= 0) places.Add(root);
+				else single.AddRange(group.ConvertAll(o => (o.bit, o.formula)));
+			}
+		}
+
+		// The place of the tree for these formulas, one for each bit. Wrong once left is below 0.
+		int Grow(int[] bits, int[] group, ref int left)
+		{
+			if (--left < 0) return -1;
+
+			Dictionary<int, int> uses = new();
+			foreach (int formula in group)
+			{
+				if (IsSimple(formula)) continue;
+				foreach (int variable in VariablesOf(formula)) uses[variable] = uses.TryGetValue(variable, out int count) ? count + 1 : 1;
+			}
+			if (uses.Count == 0)
+			{
+				List<(int bit, int formula)> simple = new();
+				for (int i = 0; i < group.Length; i++) simple.Add((bits[i], group[i]));
+				List<int> moves = new() { 0 };
+				moves[0] = ~AddMoves(moves, simple);
+				return trees.Place(moves.ToArray());
+			}
+
+			int decider = MostUsed(uses);
+			int low = Grow(bits, Array.ConvertAll(group, f => formulas.With(f, decider, false)), ref left);
+			int high = left < 0 ? -1 : Grow(bits, Array.ConvertAll(group, f => formulas.With(f, decider, true)), ref left);
+			return left < 0 ? -1 : trees.Place(new[] { variableWord[decider], variableBit[decider], low, high });
+		}
+
+		static int MostUsed(Dictionary<int, int> uses)
+		{
+			int best = -1, most = 0;
+			foreach (KeyValuePair<int, int> use in uses)
+			{
+				if (use.Value < most || (use.Value == most && use.Key > best)) continue;
+				(best, most) = (use.Key, use.Value);
+			}
+			return best;
+		}
+
+		// The variables a formula depends on. Null if there are too many for a tree.
+		HashSet<int> VariablesOf(int formula)
+		{
+			HashSet<int> variables = new(), seen = new();
+			Stack<int> open = new();
+			open.Push(formula);
+			while (open.Count > 0)
+			{
+				int f = open.Pop();
+				if (f < 2 || !seen.Add(f)) continue;
+				variables.Add(formulas.VariableOf(f));
+				if (variables.Count > MaxTreeVariables) return null;
+				open.Push(formulas.Low(f));
+				open.Push(formulas.High(f));
+			}
+			return variables;
+		}
+
+		sealed class SameNumbers : IEqualityComparer<int[]>
+		{
+			public bool Equals(int[] x, int[] y) => x.AsSpan().SequenceEqual(y);
+
+			public int GetHashCode(int[] numbers)
+			{
+				ulong hash = 0;
+				foreach (int number in numbers) hash = Mix(hash, (ulong)number);
+				return (int)hash;
+			}
 		}
 
 		// Time for working something out: at most a tenth of all, after a start that is hardly
@@ -1006,14 +1183,42 @@ namespace DLS.Simulation
 		}
 
 		// The transition for a change of the inputs, worked out now. Null if there is no time.
-		Transition WorkOut(ulong key, State state, ulong changedData)
+		// known are those for the same steering inputs, with other data inputs: this one gets
+		// theirs as well, so that there are soon no new ones for these steering inputs.
+		Transition WorkOut(ulong key, State state, ulong changedData, Transition known)
 		{
 			if (!HasTime()) return null;
 			working.Start();
+			ulong data = changedData;
+			for (Transition other = known; other != null; other = other.Next)
+			{
+				if (!other.LeftToGates) data |= other.Data;
+			}
+
 			int[] rest = RestingState(state.Steering, InputsOf(state, true));
-			Transition transition = rest == null ? null : Work(rest, InputsOf(state, false), i => usedBits[i] != 0 && ((changedData >> dataFlag[i]) & 1) != 0);
+			Transition transition = null;
+			while (rest != null)
+			{
+				transition = Work(rest, InputsOf(state, false), i => usedBits[i] != 0 && ((data >> dataFlag[i]) & 1) != 0);
+				if (transition != null || data == changedData) break;
+				data = changedData;
+			}
+
+			transition ??= new Transition { LeftToGates = true };
+			transition.Data = data;
 			working.Stop();
-			return Keep(transitions, key, transition);
+			Keep(transitions, key, transition);
+			return transition;
+		}
+
+		// The transition of a list that does this change of the data inputs.
+		static Transition Find(Transition transition, ulong changedData)
+		{
+			while (transition != null && (transition.LeftToGates ? transition.Data != changedData : (changedData & ~transition.Data) != 0))
+			{
+				transition = transition.Next;
+			}
+			return transition;
 		}
 
 		// The outputs for a change of the addresses (and data) that leaves the latches alone.
@@ -1033,9 +1238,10 @@ namespace DLS.Simulation
 			if (!reads.TryGetValue(steering, out Transition read))
 			{
 				if (!HasTime()) return null;
-				read = Keep(reads, steering, WorkOutRead(steering, state));
+				read = WorkOutRead(steering, state) ?? new Transition { LeftToGates = true };
+				Keep(reads, steering, read);
 			}
-			return ReferenceEquals(read, Transition.LeftToGates) ? null : read;
+			return read.LeftToGates ? null : read;
 		}
 
 		Transition WorkOutRead(ulong steering, State state)
@@ -1053,21 +1259,44 @@ namespace DLS.Simulation
 			return read;
 		}
 
-		Transition Keep(Dictionary<ulong, Transition> all, ulong key, Transition transition)
+		void Keep(Dictionary<ulong, Transition> all, ulong key, Transition transition)
 		{
-			transition ??= Transition.LeftToGates;
-			if (keptInts > MaxKeptInts)
+			if (keptInts + decisions.Size + trees.Size > MaxKeptInts)
 			{
-				transitions.Clear();
-				reads.Clear();
-				keptInts = 0;
+				Forget();
+				// Its decisions are gone too: it is worked out again when it is needed.
+				if (!transition.LeftToGates) return;
 			}
-			keptInts += transition.Code.Length + transition.Nodes.Length + 32;
-			all.Add(key, transition);
-			return transition;
+			keptInts += transition.Code.Length + 32;
+			all.TryGetValue(key, out transition.Next);
+			all[key] = transition;
+		}
+
+		void ForgetDecisions()
+		{
+			decisions.Clear();
+			placed.Clear();
+			trees.Clear();
+		}
+
+		void Forget()
+		{
+			transitions.Clear();
+			reads.Clear();
+			ForgetDecisions();
+			keptInts = 0;
 		}
 
 		// ---- Running ----
+
+		public bool CanTakeOver(uint[] inputs)
+		{
+			for (int i = 0; i < inputCount; i++)
+			{
+				if (mustBeConnected[i] && (inputs[i] >> PinBits) != 0) return false;
+			}
+			return true;
+		}
 
 		// Takes over a chip at rest: slots as GateProgram leaves them, with these inputs and
 		// outputs.
@@ -1092,7 +1321,7 @@ namespace DLS.Simulation
 			}
 			for (int i = 0; i < outputs.Length; i++)
 			{
-				state.Outputs[i] = outputEnable[i] >= 0 && outputs[i] == DisconnectedState ? 1u << PinBits : outputs[i];
+				state.Outputs[i] = outputEnable[i] >= 0 && outputs[i] == DisconnectedState ? 1u << PinBits : outputs[i] & ((1u << PinBits) - 1);
 			}
 			return state;
 		}
@@ -1114,32 +1343,37 @@ namespace DLS.Simulation
 		{
 			uint[] words = state.Words;
 			ulong steering = 0, changedData = 0;
+			bool possible = true;
 			for (int i = 0; i < inputCount; i++)
 			{
 				uint now = pins[i].State;
 				uint before = words[1 + i];
 				words[1 + inputCount + i] = before;
 				words[1 + i] = now;
+				if (mustBeConnected[i] && (now >> PinBits) != 0) possible = false;
 				if (steers[i]) steering |= Gather(now, usedBits[i]) << steeringShift[i];
 				else if (((now ^ before) & usedBits[i]) != 0) changedData |= 1UL << dataFlag[i];
 			}
 
-			if (steering != state.Steering || changedData != 0)
+			if (!possible || steering != state.Steering || changedData != 0)
 			{
 				Transition transition = null;
 				ulong steeringChange = steering ^ state.Steering;
-				if (steeringChange != 0 && (steeringChange & ~addressBits) == 0)
+				if (possible && steeringChange != 0 && (steeringChange & ~addressBits) == 0)
 				{
 					transition = ReadOnly(steering, state, changedData != 0);
 					// It is in the data before the change, which no longer matters.
 					if (transition != null) Array.Copy(words, 1, words, 1 + inputCount, inputCount);
 				}
-				if (transition == null)
+				if (possible && transition == null)
 				{
-					ulong key = steering | (state.Steering << MaxSteeringBits) | (changedData << (2 * MaxSteeringBits));
-					if (!transitions.TryGetValue(key, out transition)) transition = WorkOut(key, state, changedData);
+					// Spread out, as a dictionary takes the two halves of a number together: that
+					// would be the same for all changes of the same bits.
+					ulong key = unchecked((steering | (state.Steering << MaxSteeringBits)) * 0x9E3779B97F4A7C15UL);
+					transitions.TryGetValue(key, out Transition known);
+					transition = Find(known, changedData) ?? WorkOut(key, state, changedData, known);
 				}
-				if (transition == null || ReferenceEquals(transition, Transition.LeftToGates))
+				if (transition == null || transition.LeftToGates)
 				{
 					Array.Copy(words, 1 + inputCount, words, 1, inputCount);
 					return false;
@@ -1156,16 +1390,17 @@ namespace DLS.Simulation
 				else
 				{
 					uint value = state.Outputs[i];
-					outputs[i] = (value >> PinBits) != 0 ? DisconnectedState : value;
+					outputs[i] = (value >> PinBits) != 0 ? DisconnectedState : value | outputFlags[i];
 				}
 			}
 			return true;
 		}
 
-		static void Apply(Transition transition, State state)
+		void Apply(Transition transition, State state)
 		{
 			int[] code = transition.Code;
-			int[] nodes = transition.Nodes;
+			int[] nodes = decisions.Nodes;
+			int[] trees = this.trees.Items;
 			uint[] words = state.Words;
 			uint[] staged = state.Staged;
 			// Everything is read before anything is written.
@@ -1173,8 +1408,8 @@ namespace DLS.Simulation
 			{
 				int word = code[at];
 				uint value = (word >= OutputWords ? state.Outputs[word - OutputWords] : words[word]) & unchecked((uint)code[at + 1]);
-				int moves = code[at + 2], decided = code[at + 3];
-				at += 4;
+				int moves = code[at + 2], decided = code[at + 3], places = code[at + 4];
+				at += 5;
 				for (; moves > 0; moves--, at += 4)
 				{
 					uint source = words[code[at]];
@@ -1188,6 +1423,19 @@ namespace DLS.Simulation
 					while (node >= 0) node = nodes[node + 2 + (int)((words[nodes[node]] >> nodes[node + 1]) & 1)];
 					value |= (uint)~node << code[at];
 				}
+				for (; places > 0; places--, at++)
+				{
+					int place = code[at];
+					while (trees[place] >= 0) place = trees[place + 2 + (int)((words[trees[place]] >> trees[place + 1]) & 1)];
+					int end = place + 1 + ~trees[place] * 4;
+					for (place++; place < end; place += 4)
+					{
+						uint source = words[trees[place]];
+						int rotation = trees[place + 1];
+						source = (source << rotation) | (source >> ((32 - rotation) & 31));
+						value |= (source ^ unchecked((uint)trees[place + 2])) & unchecked((uint)trees[place + 3]);
+					}
+				}
 				staged[n] = value;
 			}
 
@@ -1196,7 +1444,7 @@ namespace DLS.Simulation
 				int word = code[at];
 				if (word >= OutputWords) state.Outputs[word - OutputWords] = staged[n];
 				else words[word] = staged[n];
-				at += 4 + code[at + 2] * 4 + code[at + 3] * 2;
+				at += 5 + code[at + 2] * 4 + code[at + 3] * 2 + code[at + 4];
 			}
 		}
 
@@ -1239,6 +1487,96 @@ namespace DLS.Simulation
 					slots[slot] = value;
 					changed = true;
 				}
+			}
+		}
+
+		// The formulas of all kept transitions, each of them once: [word, bit, if 0, if 1] from
+		// its number on, where ~0 and ~1 are results.
+		sealed class DecisionNodes
+		{
+			public int[] Nodes = new int[4096];
+			public int Size { get; private set; }
+			// Nodes with the same hash, from heads on; -1 ends the chain.
+			int[] chain = new int[1024];
+			int[] heads = new int[1024];
+
+			public DecisionNodes() => Clear();
+
+			// What was placed last stays readable until something new is placed.
+			public void Clear()
+			{
+				Size = 0;
+				Array.Fill(heads, -1);
+			}
+
+			public int Place(int word, int bit, int low, int high)
+			{
+				int bucket = Bucket(word, bit, low, high);
+				for (int at = heads[bucket]; at >= 0; at = chain[at / 4])
+				{
+					if (Nodes[at] == word && Nodes[at + 1] == bit && Nodes[at + 2] == low && Nodes[at + 3] == high) return at;
+				}
+
+				if (Size == Nodes.Length)
+				{
+					Grow();
+					bucket = Bucket(word, bit, low, high);
+				}
+				int added = Size;
+				Size += 4;
+				Nodes[added] = word;
+				Nodes[added + 1] = bit;
+				Nodes[added + 2] = low;
+				Nodes[added + 3] = high;
+				chain[added / 4] = heads[bucket];
+				heads[bucket] = added;
+				return added;
+			}
+
+			int Bucket(int word, int bit, int low, int high)
+			{
+				uint hash = unchecked((uint)(word * 32 + bit) * 0x9E3779B1u ^ (uint)low * 0x85EBCA77u ^ (uint)high * 0xC2B2AE3Du);
+				return (int)((hash ^ (hash >> 15)) & (uint)(heads.Length - 1));
+			}
+
+			void Grow()
+			{
+				Array.Resize(ref Nodes, Nodes.Length * 2);
+				chain = new int[Nodes.Length / 4];
+				heads = new int[Nodes.Length / 4];
+				Array.Fill(heads, -1);
+				for (int at = 0; at < Size; at += 4)
+				{
+					int bucket = Bucket(Nodes[at], Nodes[at + 1], Nodes[at + 2], Nodes[at + 3]);
+					chain[at / 4] = heads[bucket];
+					heads[bucket] = at;
+				}
+			}
+		}
+
+		// The parts of all trees, each of them once.
+		sealed class DecisionTrees
+		{
+			public int[] Items = new int[4096];
+			public int Size { get; private set; }
+			readonly Dictionary<int[], int> places = new(new SameNumbers());
+
+			// What was placed last stays readable until something new is placed.
+			public void Clear()
+			{
+				Size = 0;
+				places.Clear();
+			}
+
+			public int Place(int[] part)
+			{
+				if (places.TryGetValue(part, out int at)) return at;
+				at = Size;
+				if (at + part.Length > Items.Length) Array.Resize(ref Items, Math.Max(Items.Length * 2, at + part.Length));
+				Array.Copy(part, 0, Items, at, part.Length);
+				Size += part.Length;
+				places.Add(part, at);
+				return at;
 			}
 		}
 
@@ -1285,6 +1623,14 @@ namespace DLS.Simulation
 			public int High(int f) => high[f];
 			public int Variable(int v) => Make(v, 0, 1);
 			public int Not(int f) => Nand(f, f);
+
+			// The function that f is when a variable has this value.
+			public int With(int f, int v, bool value)
+			{
+				if (variable[f] > v) return f;
+				if (variable[f] == v) return value ? high[f] : low[f];
+				return Make(variable[f], With(low[f], v, value), With(high[f], v, value));
+			}
 
 			int Bucket(int v, int l, int h)
 			{
