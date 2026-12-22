@@ -59,110 +59,63 @@ namespace DLS.Graphics
 			InitUIFromChipDescription();
 		}
 
-		public const float LeftPanelWidth = 24f;
+		const float RightPanelContentWidth = 31f;
+		const float EdgePad = 1.1f;
+		const float SectionGap = 0.75f;
+		const float SubHeaderHeight = 2.55f;
+		const float AppearanceBodyHeight = 17.4f;
+
+		static bool Upright => MobileUI.IsActive && MobileUI.Portrait;
+
+		// On a phone the panels reach the edge of the screen, beside a camera cut-out too.
+		public static float LeftPanelWidth => 24f + (MobileUI.IsActive ? MobileUI.SafeRectUI.xMin : 0);
+		static float RightPanelWidth => RightPanelContentWidth + (MobileUI.IsActive ? MobileUI.UIWidth - MobileUI.SafeRectUI.xMax : 0);
+
+		// Tall enough for a finger on a phone.
+		static float ControlHeight => MobileUI.IsActive ? 3.4f : DrawSettings.ButtonHeight;
+
+		// Upright, the options are in one panel under the chip's preview.
+		const float UprightCacheHeight = 7.6f;
+		static float UprightPanelTop => MobileUI.SafeRectUI.yMin + EdgePad + MenuHelper.PopupButtonHeight + EdgePad +
+			UprightCacheHeight + SubHeaderHeight + SectionGap +
+			AppearanceBodyHeight + SubHeaderHeight + SectionGap +
+			ControlHeight + 1.85f + 1.6f;
+
+		// The part of the screen the panels leave free for the chip's preview, in UI units.
+		static Rect PreviewRectUI
+		{
+			get
+			{
+				if (!MobileUI.IsActive) return Rect.MinMaxRect(LeftPanelWidth, 0, UI.DefaultWidth - RightPanelWidth, UI.DefaultWidth * 9 / 16f);
+				Rect safe = MobileUI.SafeRectUI;
+				if (Upright) return Rect.MinMaxRect(0, UprightPanelTop, MobileUI.UIWidth, safe.yMax - MobileUI.ScreenHeaderHeight);
+				return Rect.MinMaxRect(LeftPanelWidth, safe.yMin, MobileUI.UIWidth - RightPanelWidth, safe.yMax);
+			}
+		}
+
+		public static Rect PreviewRectPixels => MobileUI.IsActive
+			? DesktopLayout.Scaled(PreviewRectUI, Screen.width / Mathf.Max(1f, MobileUI.UIWidth))
+			: DesktopLayout.CanvasToPixels(PreviewRectUI);
+
+		// Whether the mouse or finger is where the chip can be seen, and not on a panel over it.
+		// While a display is being placed only the phone's header is shown.
+		public static bool PointerOverPreview
+		{
+			get
+			{
+				if (!CustomizationSceneDrawer.IsPlacingDisplay) return PreviewRectPixels.Contains(InputHelper.MousePos);
+				if (!MobileUI.IsActive) return true;
+				Vector2 point = InputHelper.MousePos * (MobileUI.UIWidth / Mathf.Max(1f, Screen.width));
+				return point.y < MobileUI.SafeRectUI.yMax - MobileUI.ScreenHeaderHeight || point.x > MobileUI.CustomizeHeaderWidth;
+			}
+		}
 
 		public static void DrawMenu()
 		{
 			// Don't draw menu when placing display
 			if (CustomizationSceneDrawer.IsPlacingDisplay) return;
 
-			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
-			WheelSelectorTheme wheelTheme = GetCustomizationWheelTheme(theme);
-
-			const float leftPanelWidth = LeftPanelWidth;
-			const float rightPanelWidth = 31f;
-			const float edgePad = 1.1f;
-			const float sectionGap = 0.75f;
-			const float headerHeight = 3.1f;
-			const float subHeaderHeight = 2.55f;
-
-			Color panelCol = theme.MenuPanelCol;
-			Color dividerCol = ColHelper.MakeCol255(58);
-
-			// Two fixed sidebars leave the centre of the screen exclusively for the
-			// live chip preview/customization scene.
-			UI.DrawPanel(UI.TopLeft, new Vector2(leftPanelWidth, UI.Height), panelCol, Anchor.TopLeft);
-			UI.DrawPanel(UI.TopRight, new Vector2(rightPanelWidth, UI.Height), panelCol, Anchor.TopRight);
-			UI.DrawLine(new Vector2(leftPanelWidth, 0), new Vector2(leftPanelWidth, UI.Height), 0.08f, dividerCol);
-			UI.DrawLine(new Vector2(UI.Width - rightPanelWidth, 0), new Vector2(UI.Width - rightPanelWidth, UI.Height), 0.08f, dividerCol);
-
-			// ---------------- Left: chip properties ----------------
-			float leftContentWidth = leftPanelWidth - edgePad * 2;
-			Vector2 leftTop = new(edgePad, UI.Height - edgePad);
-			float leftY;
-			if (MobileUI.IsActive)
-			{
-				// On a phone the header with BACK and the title covers the top of this panel.
-				leftY = MobileUI.SafeRectUI.yMax - MobileUI.ScreenHeaderHeight - 1.6f;
-			}
-			else
-			{
-				DrawSectionHeader("CUSTOMIZE CHIP", leftTop, leftContentWidth, headerHeight, theme, true);
-				leftY = leftTop.y - headerHeight - 1.35f;
-			}
-
-			DrawFieldLabel("NAME DISPLAY", new Vector2(edgePad, leftY), theme);
-			leftY -= 1.85f;
-			int nameDisplayMode = UI.WheelSelector(
-				ID_NameDisplayOptions,
-				nameDisplayOptions,
-				new Vector2(edgePad, leftY),
-				new Vector2(leftContentWidth, DrawSettings.ButtonHeight),
-				wheelTheme,
-				Anchor.TopLeft);
-			ChipSaveMenu.ActiveCustomizeDescription.NameLocation = (NameDisplayLocation)nameDisplayMode;
-			leftY -= DrawSettings.ButtonHeight + 2.1f;
-
-			DrawFieldLabel("SIM CACHE", new Vector2(edgePad, leftY), theme);
-			leftY -= 1.85f;
-			int cacheModeIndex = UI.WheelSelector(
-				ID_CacheMode,
-				cacheModeOptions,
-				new Vector2(edgePad, leftY),
-				new Vector2(leftContentWidth, DrawSettings.ButtonHeight),
-				wheelTheme,
-				Anchor.TopLeft);
-			ChipSaveMenu.ActiveCustomizeDescription.CacheMode = (ChipCacheMode)cacheModeIndex;
-			leftY -= DrawSettings.ButtonHeight + 1.2f;
-
-			Color hintCol = new(1, 1, 1, 0.55f);
-			UI.DrawText("Controls simulation cache", theme.FontRegular, theme.FontSizeRegular * 0.64f, new Vector2(edgePad, leftY), Anchor.TextCentreLeft, hintCol);
-			leftY -= 1.45f;
-			UI.DrawText("behaviour for this chip.", theme.FontRegular, theme.FontSizeRegular * 0.64f, new Vector2(edgePad, leftY), Anchor.TextCentreLeft, hintCol);
-
-			// Actions stay pinned to the bottom instead of shifting with content.
-			Vector2 actionTopLeft = new(edgePad, edgePad + DrawSettings.ButtonHeight);
-			int cancelConfirmButtonIndex = MenuHelper.DrawButtonPair(
-				"CANCEL",
-				"CONFIRM",
-				actionTopLeft,
-				leftContentWidth,
-				false);
-
-			// ---------------- Right: unified inspector ----------------
-			float rightX = UI.Width - rightPanelWidth + edgePad;
-			float rightContentWidth = rightPanelWidth - edgePad * 2;
-			Vector2 rightTop = new(rightX, UI.Height - edgePad);
-			DrawSectionHeader("CHIP INSPECTOR", rightTop, rightContentWidth, headerHeight, theme, true);
-			float rightY = rightTop.y - headerHeight - sectionGap;
-
-			DrawSectionHeader("CACHE INFO", new Vector2(rightX, rightY), rightContentWidth, subHeaderHeight, theme, false);
-			rightY -= subHeaderHeight;
-			const float cacheBodyHeight = 13.7f;
-			DrawCacheInfoPanel(theme, new Vector2(rightX, rightY), rightContentWidth, cacheBodyHeight);
-			rightY -= cacheBodyHeight + sectionGap;
-
-			DrawSectionHeader("APPEARANCE", new Vector2(rightX, rightY), rightContentWidth, subHeaderHeight, theme, false);
-			rightY -= subHeaderHeight;
-			const float appearanceBodyHeight = 17.4f;
-			DrawAppearancePanel(theme, new Vector2(rightX, rightY), rightContentWidth, appearanceBodyHeight);
-			rightY -= appearanceBodyHeight + sectionGap;
-
-			DrawSectionHeader($"DISPLAYS ({subChipsWithDisplays.Length})", new Vector2(rightX, rightY), rightContentWidth, subHeaderHeight, theme, false);
-			rightY -= subHeaderHeight;
-
-			float displayHeight = Mathf.Max(4f, rightY - edgePad);
-			DrawDisplaysPanel(theme, new Vector2(rightX, rightY), rightContentWidth, displayHeight);
+			int cancelConfirmButtonIndex = Upright ? DrawUprightLayout() : DrawSideLayout();
 
 			// Cancel (also Escape, and BACK on a phone, which used to do nothing here)
 			if (cancelConfirmButtonIndex == 0 || (KeyboardShortcuts.CancelShortcutTriggered && !CustomizationSceneDrawer.DisplayBusyThisFrame))
@@ -176,6 +129,152 @@ namespace DLS.Graphics
 				UpdateCustomizeDescription();
 				UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave);
 			}
+		}
+
+		static readonly Color DividerCol = ColHelper.MakeCol255(58);
+
+		// Two sidebars leave the centre of the screen exclusively for the live chip
+		// preview/customization scene.
+		static int DrawSideLayout()
+		{
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			bool mobile = MobileUI.IsActive;
+			float leftPanelWidth = LeftPanelWidth;
+			float rightPanelWidth = RightPanelWidth;
+			const float headerHeight = 3.1f;
+
+			UI.DrawPanel(UI.TopLeft, new Vector2(leftPanelWidth, UI.Height), theme.MenuPanelCol, Anchor.TopLeft);
+			UI.DrawPanel(UI.TopRight, new Vector2(rightPanelWidth, UI.Height), theme.MenuPanelCol, Anchor.TopRight);
+			UI.DrawLine(new Vector2(leftPanelWidth, 0), new Vector2(leftPanelWidth, UI.Height), 0.08f, DividerCol);
+			UI.DrawLine(new Vector2(UI.Width - rightPanelWidth, 0), new Vector2(UI.Width - rightPanelWidth, UI.Height), 0.08f, DividerCol);
+
+			// ---------------- Left: chip properties ----------------
+			float leftX = EdgePad + (mobile ? MobileUI.SafeRectUI.xMin : 0);
+			float bottom = EdgePad + (mobile ? MobileUI.SafeRectUI.yMin : 0);
+			float leftContentWidth = leftPanelWidth - leftX - EdgePad;
+			float leftY;
+			if (mobile)
+			{
+				// On a phone the header with BACK and the title covers the top of this panel.
+				leftY = MobileUI.SafeRectUI.yMax - MobileUI.ScreenHeaderHeight - 1.6f;
+			}
+			else
+			{
+				Vector2 leftTop = new(leftX, UI.Height - EdgePad);
+				DrawSectionHeader("CUSTOMIZE CHIP", leftTop, leftContentWidth, headerHeight, theme, true);
+				leftY = leftTop.y - headerHeight - 1.35f;
+			}
+
+			leftY = DrawNameDisplayOption(new Vector2(leftX, leftY), leftContentWidth) - (mobile ? 1.6f : 2.1f);
+			leftY = DrawCacheModeOption(new Vector2(leftX, leftY), leftContentWidth) - (mobile ? SectionGap : 1.2f);
+
+			// Actions stay pinned to the bottom instead of shifting with content.
+			float buttonHeight = MenuHelper.PopupButtonHeight;
+			int cancelConfirmButtonIndex = MenuHelper.DrawButtonPair("CANCEL", "CONFIRM", new Vector2(leftX, bottom + buttonHeight), leftContentWidth, false, height: buttonHeight);
+
+			// ---------------- Right: unified inspector ----------------
+			float rightX = UI.Width - rightPanelWidth + EdgePad;
+			const float rightContentWidth = RightPanelContentWidth - EdgePad * 2;
+			float rightY = (mobile ? MobileUI.SafeRectUI.yMax : UI.Height) - EdgePad;
+
+			if (mobile)
+			{
+				// A phone held sideways is not tall enough for all the sections on the right.
+				float cacheBottom = bottom + buttonHeight + SectionGap;
+				float cacheHeight = leftY - SubHeaderHeight - cacheBottom;
+				if (cacheHeight > 4f)
+				{
+					DrawSectionHeader("CACHE INFO", new Vector2(leftX, leftY), leftContentWidth, SubHeaderHeight, theme, false);
+					DrawCacheInfoPanel(theme, new Vector2(leftX, leftY - SubHeaderHeight), leftContentWidth, cacheHeight);
+				}
+			}
+			else
+			{
+				Color hintCol = new(1, 1, 1, 0.55f);
+				UI.DrawText("Controls simulation cache", theme.FontRegular, theme.FontSizeRegular * 0.64f, new Vector2(leftX, leftY), Anchor.TextCentreLeft, hintCol);
+				leftY -= 1.45f;
+				UI.DrawText("behaviour for this chip.", theme.FontRegular, theme.FontSizeRegular * 0.64f, new Vector2(leftX, leftY), Anchor.TextCentreLeft, hintCol);
+
+				DrawSectionHeader("CHIP INSPECTOR", new Vector2(rightX, rightY), rightContentWidth, headerHeight, theme, true);
+				rightY -= headerHeight + SectionGap;
+
+				DrawSectionHeader("CACHE INFO", new Vector2(rightX, rightY), rightContentWidth, SubHeaderHeight, theme, false);
+				rightY -= SubHeaderHeight;
+				const float cacheBodyHeight = 13.7f;
+				DrawCacheInfoPanel(theme, new Vector2(rightX, rightY), rightContentWidth, cacheBodyHeight);
+				rightY -= cacheBodyHeight + SectionGap;
+			}
+
+			DrawSectionHeader("APPEARANCE", new Vector2(rightX, rightY), rightContentWidth, SubHeaderHeight, theme, false);
+			rightY -= SubHeaderHeight;
+			DrawAppearancePanel(theme, new Vector2(rightX, rightY), rightContentWidth, AppearanceBodyHeight);
+			rightY -= AppearanceBodyHeight + SectionGap;
+
+			DrawSectionHeader($"DISPLAYS ({subChipsWithDisplays.Length})", new Vector2(rightX, rightY), rightContentWidth, SubHeaderHeight, theme, false);
+			rightY -= SubHeaderHeight;
+
+			DrawDisplaysPanel(theme, new Vector2(rightX, rightY), rightContentWidth, Mathf.Max(4f, rightY - bottom));
+			return cancelConfirmButtonIndex;
+		}
+
+		// A phone held upright: the preview on top, everything else under it.
+		static int DrawUprightLayout()
+		{
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			Rect safe = MobileUI.SafeRectUI;
+			float x = safe.xMin + EdgePad;
+			float width = safe.width - EdgePad * 2;
+			float top = UprightPanelTop;
+
+			UI.DrawPanel(new Vector2(0, top), new Vector2(UI.Width, top), theme.MenuPanelCol, Anchor.TopLeft);
+			UI.DrawLine(new Vector2(0, top), new Vector2(UI.Width, top), 0.08f, DividerCol);
+
+			float y = top - 1.6f;
+			float optionWidth = (width - EdgePad) / 2;
+			DrawNameDisplayOption(new Vector2(x, y), optionWidth);
+			y = DrawCacheModeOption(new Vector2(x + optionWidth + EdgePad, y), optionWidth) - SectionGap;
+
+			const float appearanceWidth = RightPanelContentWidth - EdgePad * 2;
+			float displaysX = x + appearanceWidth + EdgePad;
+			float displaysWidth = width - appearanceWidth - EdgePad;
+			DrawSectionHeader("APPEARANCE", new Vector2(x, y), appearanceWidth, SubHeaderHeight, theme, false);
+			DrawSectionHeader($"DISPLAYS ({subChipsWithDisplays.Length})", new Vector2(displaysX, y), displaysWidth, SubHeaderHeight, theme, false);
+			y -= SubHeaderHeight;
+			DrawAppearancePanel(theme, new Vector2(x, y), appearanceWidth, AppearanceBodyHeight);
+			DrawDisplaysPanel(theme, new Vector2(displaysX, y), displaysWidth, AppearanceBodyHeight);
+			y -= AppearanceBodyHeight + SectionGap;
+
+			DrawSectionHeader("CACHE INFO", new Vector2(x, y), width, SubHeaderHeight, theme, false);
+			y -= SubHeaderHeight;
+			DrawCacheInfoPanel(theme, new Vector2(x, y), width, UprightCacheHeight);
+			y -= UprightCacheHeight + EdgePad;
+
+			return MenuHelper.DrawButtonPair("CANCEL", "CONFIRM", new Vector2(x, y), width, false, height: MenuHelper.PopupButtonHeight);
+		}
+
+		// Both return the bottom of what they drew.
+		static float DrawNameDisplayOption(Vector2 pos, float width)
+		{
+			int mode = DrawOption("NAME DISPLAY", ID_NameDisplayOptions, nameDisplayOptions, ref pos, width);
+			ChipSaveMenu.ActiveCustomizeDescription.NameLocation = (NameDisplayLocation)mode;
+			return pos.y;
+		}
+
+		static float DrawCacheModeOption(Vector2 pos, float width)
+		{
+			int mode = DrawOption("SIM CACHE", ID_CacheMode, cacheModeOptions, ref pos, width);
+			ChipSaveMenu.ActiveCustomizeDescription.CacheMode = (ChipCacheMode)mode;
+			return pos.y;
+		}
+
+		static int DrawOption(string label, UIHandle id, string[] options, ref Vector2 pos, float width)
+		{
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			DrawFieldLabel(label, pos, theme);
+			pos.y -= 1.85f;
+			int index = UI.WheelSelector(id, options, pos, new Vector2(width, ControlHeight), GetCustomizationWheelTheme(theme), Anchor.TopLeft);
+			pos.y -= ControlHeight;
+			return index;
 		}
 
 		static WheelSelectorTheme GetCustomizationWheelTheme(DrawSettings.UIThemeDLS theme)
@@ -314,20 +413,23 @@ namespace DLS.Graphics
 			string label = subChip.Label;
 			string displayName = string.IsNullOrWhiteSpace(label) ? chipDesc.Name : label;
 
-			// Don't allow adding same display multiple times
 			bool enabled = CustomizationSceneDrawer.SelectedDisplay == null || subChip.ID != CustomizationSceneDrawer.SelectedDisplay.Desc.SubChipID; // display is removed from list when selected, so check manually here
-			foreach (DisplayInstance d in ChipSaveMenu.ActiveCustomizeChip.Displays)
-			{
-				if (d.Desc.SubChipID == subChip.ID)
-				{
-					enabled = false;
-					break;
-				}
-			}
 
-			// Display selected, start placement
-			if (UI.Button(displayName, theme.ButtonTheme, pos, new Vector2(width, 0), enabled, false, true, Anchor.TopLeft))
+			// A display can be on the chip once: choosing it again takes it off (the only way to do
+			// that without a keyboard).
+			DisplayInstance placed = ChipSaveMenu.ActiveCustomizeChip.Displays.Find(d => d.Desc.SubChipID == subChip.ID);
+			string buttonText = placed == null ? displayName : "Remove: " + displayName;
+			bool fitHeight = !MobileUI.IsActive;
+
+			if (UI.Button(buttonText, theme.ButtonTheme, pos, new Vector2(width, fitHeight ? 0 : ControlHeight), enabled, false, fitHeight, Anchor.TopLeft))
 			{
+				if (placed != null)
+				{
+					ChipSaveMenu.ActiveCustomizeChip.Displays.Remove(placed);
+					return;
+				}
+
+				// Display selected, start placement
 				SubChipDescription subChipDesc = new(chipDesc.Name, subChipsWithDisplays[i].ID, string.Empty, Vector2.zero, null);
 				SubChipInstance instance = new(chipDesc, subChipDesc);
 				CustomizationSceneDrawer.StartPlacingDisplay(instance);
@@ -361,26 +463,28 @@ namespace DLS.Graphics
 
 			const float padX = 0.9f;
 			const float rowStep = 1.58f;
+			// Characters of the small text that fit across the panel (38 in the desktop's).
+			int maxChars = Mathf.FloorToInt(38 * width / (RightPanelContentWidth - EdgePad * 2));
 			Vector2 pos = topLeft + new Vector2(padX, -1.15f);
 			Color secondaryCol = new(1, 1, 1, 0.68f);
 
 			DrawInfoLine(GetCacheHeadline(), true, 0.68f, Color.white);
 
-			GetCacheReasonLines(out string reasonA, out string reasonB);
+			SplitPanelText(GetCacheReason(), maxChars, out string reasonA, out string reasonB);
 			DrawInfoLine(reasonA, false, 0.52f, secondaryCol);
 			if (!string.IsNullOrWhiteSpace(reasonB)) DrawInfoLine(reasonB, false, 0.52f, secondaryCol);
 
-			SplitPanelText(GetCacheRamLine(), 38, out string ramA, out string ramB);
+			SplitPanelText(GetCacheRamLine(), maxChars, out string ramA, out string ramB);
 			DrawInfoLine(ramA, false, 0.56f, Color.white);
 			if (!string.IsNullOrWhiteSpace(ramB)) DrawInfoLine(ramB, false, 0.56f, secondaryCol);
 
-			SplitPanelText(GetCacheDiskLine(), 38, out string diskA, out string diskB);
+			SplitPanelText(GetCacheDiskLine(), maxChars, out string diskA, out string diskB);
 			DrawInfoLine(diskA, false, 0.56f, Color.white);
 			if (!string.IsNullOrWhiteSpace(diskB)) DrawInfoLine(diskB, false, 0.56f, secondaryCol);
 
 			void DrawInfoLine(string text, bool bold, float scale, Color col)
 			{
-				if (string.IsNullOrWhiteSpace(text)) return;
+				if (string.IsNullOrWhiteSpace(text) || pos.y < topLeft.y - height + 0.6f) return;
 				UI.DrawText(
 					text,
 					bold ? theme.FontBold : theme.FontRegular,
@@ -410,7 +514,7 @@ namespace DLS.Graphics
 			return "CACHE: STATEFUL / LIVE";
 		}
 
-		static void GetCacheReasonLines(out string first, out string second)
+		static string GetCacheReason()
 		{
 			ChipCacheMode mode = ChipSaveMenu.ActiveCustomizeDescription.CacheMode;
 			string text;
@@ -437,7 +541,7 @@ namespace DLS.Graphics
 				text = "Mode: full binary LUT; build/load runs in background";
 			}
 
-			SplitPanelText(text, 38, out first, out second);
+			return text;
 		}
 
 		static string GetCacheRamLine()
@@ -536,7 +640,7 @@ namespace DLS.Graphics
 
 		static void SplitPanelText(string text, int maxChars, out string first, out string second)
 		{
-			first = text ?? string.Empty;
+			first = Language.Translate(text ?? string.Empty);
 			second = string.Empty;
 			if (first.Length <= maxChars) return;
 

@@ -107,25 +107,25 @@ namespace DLS.Graphics
 
 		// The same area in screen pixels. The UI canvas keeps 16:9 inside the window (with black
 		// bars on the other sides), the way UI.CreateFixedAspectUIScope places it.
-		public static Rect BoardRectPixels
-		{
-			get
-			{
-				float screenW = Mathf.Max(1, Screen.width);
-				float screenH = Mathf.Max(1, Screen.height);
-				float canvasW = screenW;
-				float canvasH = screenW * 9 / 16f;
-				if (canvasH > screenH)
-				{
-					canvasH = screenH;
-					canvasW = screenH * 16 / 9f;
-				}
+		public static Rect BoardRectPixels => CanvasToPixels(BoardRectUI);
 
-				Vector2 canvasMin = new((screenW - canvasW) / 2, (screenH - canvasH) / 2);
-				float scale = canvasW / CanvasWidth;
-				Rect board = BoardRectUI;
-				return new Rect(canvasMin.x + board.xMin * scale, canvasMin.y + board.yMin * scale, board.width * scale, board.height * scale);
+		public static Rect Scaled(Rect rect, float scale) => new(rect.xMin * scale, rect.yMin * scale, rect.width * scale, rect.height * scale);
+
+		public static Rect CanvasToPixels(Rect rect)
+		{
+			float screenW = Mathf.Max(1, Screen.width);
+			float screenH = Mathf.Max(1, Screen.height);
+			float canvasW = screenW;
+			float canvasH = screenW * 9 / 16f;
+			if (canvasH > screenH)
+			{
+				canvasH = screenH;
+				canvasW = screenH * 16 / 9f;
 			}
+
+			Vector2 canvasMin = new((screenW - canvasW) / 2, (screenH - canvasH) / 2);
+			Rect scaled = Scaled(rect, canvasW / CanvasWidth);
+			return new Rect(canvasMin + scaled.position, scaled.size);
 		}
 	}
 

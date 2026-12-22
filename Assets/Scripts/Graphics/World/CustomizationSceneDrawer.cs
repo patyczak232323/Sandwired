@@ -186,7 +186,7 @@ namespace DLS.Graphics
 				bool confirmPlacement = InputHelper.IsMouseDownThisFrame(MouseButton.Left);
 				confirmPlacement |= displayInteractState == DisplayInteractState.Moving && InputHelper.IsMouseUpThisFrame(MouseButton.Left);
 
-				if (confirmPlacement)
+				if (confirmPlacement && (displayInteractState == DisplayInteractState.Moving || ChipCustomizationMenu.PointerOverPreview))
 				{
 					ChipSaveMenu.ActiveCustomizeChip.Displays.Add(SelectedDisplay);
 					SelectedDisplay = null;
@@ -208,7 +208,7 @@ namespace DLS.Graphics
 		static void HandleDisplaySelection(bool canSelect)
 		{
 			DisplayUnderMouse = null;
-			if (!canSelect) return;
+			if (!canSelect || !ChipCustomizationMenu.PointerOverPreview) return;
 
 			const float v = 0.85f;
 			Color mouseOverIndicatorCol = new(v, v, v, 1);
@@ -312,6 +312,14 @@ namespace DLS.Graphics
 			hascontrol |= DrawScaleHandle(chip.SelectionBoundingBox.CentreBottom, Vector2Int.down);
 			return hascontrol;
 
+			// On a phone the arrows are smaller than a finger.
+			static bool UnderFinger(Vector2 handle)
+			{
+				if (!MobileUI.IsActive || Screen.height <= 0) return false;
+				float worldPerUI = CameraController.activeView.OrthoSize * 2 / Screen.height * (Screen.width / MobileUI.UIWidth);
+				return Vector2.Distance(InputHelper.MousePosWorld, handle) < 2.2f * worldPerUI;
+			}
+
 			bool DrawScaleHandle(Vector2 edge, Vector2Int dir)
 			{
 				Vector2 dirVec = dir;
@@ -321,7 +329,8 @@ namespace DLS.Graphics
 				Vector2 b = edge - (dir + perp * h) * size;
 				Vector2 c = edge - (dir - perp * h) * size;
 
-				bool mouseOver = canInteract && Maths.TriangleContainsPoint(InputHelper.MousePosWorld, a, b, c);
+				bool mouseOver = canInteract && ChipCustomizationMenu.PointerOverPreview &&
+				                 (Maths.TriangleContainsPoint(InputHelper.MousePosWorld, a, b, c) || UnderFinger(edge));
 				if (mouseOver && InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 				{
 					selectedChipResizeDir = dir;

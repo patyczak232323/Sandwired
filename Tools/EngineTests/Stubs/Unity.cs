@@ -115,7 +115,7 @@ namespace DLS.Game
 {
 	using DLS.Description;
 	using DLS.Simulation;
-	public class Project { public static Project ActiveProject; public ProjectDescription description; public ChipLibrary chipLibrary; public Project(ProjectDescription d, ChipLibrary l) { description = d; chipLibrary = l; } }
+	public class Project { public static Project ActiveProject; public ProjectDescription description; public ChipLibrary chipLibrary; public System.Collections.Generic.List<DLS.SaveSystem.ProjectRepair.Removed> repairs; public Project(ProjectDescription d, ChipLibrary l) { description = d; chipLibrary = l; } }
 	public static class GridHelper { public static float SnapToGrid(float v) => v; public static float SnapToGridForceEven(float v) => v; }
 	public class SubChipInstance
 	{

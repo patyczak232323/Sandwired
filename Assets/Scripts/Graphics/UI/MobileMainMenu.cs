@@ -504,18 +504,37 @@ namespace DLS.Graphics
 			y -= h + 2.6f;
 			UI.DrawText("FRAME RATE", theme.FontBold, theme.FontSizeRegular * 0.72f,
 				new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
-			y -= 1.6f;
 
+			// Sideways the language has no room for a row of its own: it goes beside the frame rate.
+			bool portrait = MobileUI.Portrait;
+			float ratesWidth = portrait ? width : width * 0.55f;
+			float rateWidth = (ratesWidth - gap * 2f) / 3f;
 			int[] rates = { 60, 90, 120 };
 			for (int i = 0; i < rates.Length; i++)
 			{
 				int fps = rates[i];
-				if (MobileTheme.Button($"{fps} FPS", MobileTheme.Toggle(MobileUI.TargetFrameRate == fps), new Vector2(x + i * (third + gap), y),
-					    new Vector2(third, h), true, Anchor.TopLeft))
+				if (MobileTheme.Button($"{fps} FPS", MobileTheme.Toggle(MobileUI.TargetFrameRate == fps), new Vector2(x + i * (rateWidth + gap), y - 1.6f),
+					    new Vector2(rateWidth, h), true, Anchor.TopLeft))
 					MobileUI.SetTargetFrameRate(fps);
 			}
 
-			y -= h + 2.6f;
+			if (portrait) y -= 1.6f + h + 2.6f;
+			float languageX = portrait ? x : x + ratesWidth + gap * 4;
+			float languageWidth = (x + width - languageX - gap) / 2f;
+			UI.DrawText("Language", theme.FontBold, theme.FontSizeRegular * 0.72f,
+				new Vector2(languageX, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+			for (int i = 0; i < 2; i++)
+			{
+				if (MobileTheme.Button(i == 0 ? "English" : "Polski", MobileTheme.Toggle(Language.IsPolish == (i == 1)), new Vector2(languageX + i * (languageWidth + gap), y - 1.6f),
+					    new Vector2(languageWidth, h), true, Anchor.TopLeft))
+				{
+					AppSettings settings = Main.ActiveAppSettings;
+					settings.Language = (int)(i == 1 ? Language.Choice.Polish : Language.Choice.English);
+					Main.SaveAppSettings(settings);
+				}
+			}
+
+			y -= 1.6f + h + 2.6f;
 			UI.DrawText("UPDATES", theme.FontBold, theme.FontSizeRegular * 0.72f,
 				new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
 			y -= 1.6f;
@@ -561,26 +580,18 @@ namespace DLS.Graphics
 			// The header already shows the logo.
 			float y = safe.yMax - 11f;
 
-			UI.DrawText("Independent digital logic simulator", theme.FontRegular, theme.FontSizeRegular,
-				new Vector2(safe.center.x, y), Anchor.Centre, Color.white);
-			y -= 4f;
-			UI.DrawText($"Version {Main.SandwiredVersion} ({Main.SandwiredLastUpdatedString})",
-				theme.FontRegular, theme.FontSizeRegular * 0.78f,
-				new Vector2(safe.center.x, y), Anchor.Centre, SandwiredUI.SecondaryText);
-			y -= 4f;
-			UI.DrawText("Build logic chips from NAND gates up, then use them inside bigger chips.",
-				theme.FontRegular, theme.FontSizeRegular * 0.78f,
-				new Vector2(safe.center.x, y), Anchor.Centre, SandwiredUI.SecondaryText);
-			y -= 3f;
-			UI.DrawText("Based on Digital Logic Sim by Sebastian Lague.",
-				theme.FontRegular, theme.FontSizeRegular * 0.78f,
-				new Vector2(safe.center.x, y), Anchor.Centre, SandwiredUI.SecondaryText);
+			Centred("Independent digital logic simulator", 1, Color.white);
+			y -= 1.8f;
+			Centred($"Version {Main.SandwiredVersion} ({Main.SandwiredLastUpdatedString})", 0.78f, SandwiredUI.SecondaryText);
+			y -= 1.8f;
+			Centred("Build logic chips from NAND gates up, then use them inside bigger chips.", 0.78f, SandwiredUI.SecondaryText);
+			y -= 0.8f;
+			Centred("Based on Digital Logic Sim by Sebastian Lague.", 0.78f, SandwiredUI.SecondaryText);
 
 			if (!AppUpdater.Supported) return;
-			y -= 6f;
-			UI.DrawText(AppUpdater.StatusText, theme.FontRegular, theme.FontSizeRegular * 0.78f,
-				new Vector2(safe.center.x, y), Anchor.Centre, Color.white);
-			y -= 4.5f;
+			y -= 3.8f;
+			Centred(AppUpdater.StatusText, 0.78f, Color.white);
+			y -= 2.3f;
 			string label = AppUpdater.ActionLabel;
 			if (label != null && MobileTheme.Button(label, MobileTheme.Primary, new Vector2(safe.center.x, y), new Vector2(26f, 5.2f), true, Anchor.Centre))
 			{
@@ -589,8 +600,17 @@ namespace DLS.Graphics
 			if (AppUpdater.Current == AppUpdater.State.Available && AppUpdater.Platform == UpdatePlatform.Android)
 			{
 				y -= 5f;
-				UI.DrawText("Sandwired downloads and installs the update, then closes. The first time, Android asks to allow installs from Sandwired.",
-					theme.FontRegular, theme.FontSizeRegular * 0.62f, new Vector2(safe.center.x, y), Anchor.Centre, SandwiredUI.SecondaryText);
+				Centred("Sandwired downloads and installs the update, then closes. The first time, Android asks to allow installs from Sandwired.", 0.62f, SandwiredUI.SecondaryText);
+			}
+
+			// Upright a phone is too narrow for some of these: they go on in the next line.
+			void Centred(string text, float scale, Color colour)
+			{
+				foreach (string line in MobileTheme.Wrap(text, safe.width - 4f, scale))
+				{
+					UI.DrawText(line, theme.FontRegular, theme.FontSizeRegular * scale, new Vector2(safe.center.x, y), Anchor.Centre, colour);
+					y -= 2.2f;
+				}
 			}
 		}
 
@@ -607,10 +627,7 @@ namespace DLS.Graphics
 			}
 			else if (mode == ProjectNameMode.Duplicate && HasSelectedProject)
 			{
-				string suggestion = SelectedProjectName + " COPY";
-				if (suggestion.Length > MainMenu.MaxProjectNameLength)
-					suggestion = suggestion.Substring(0, MainMenu.MaxProjectNameLength);
-				field.SetText(suggestion);
+				field.SetText(MainMenu.NameForDuplicate(SelectedProjectName));
 			}
 
 			screen = ScreenKind.ProjectName;
@@ -709,8 +726,9 @@ namespace DLS.Graphics
 			}
 			catch (Exception e)
 			{
-				status = e.Message;
 				Debug.LogException(e);
+				UIDrawer.SetActiveMenu(UIDrawer.MenuType.MainMenu);
+				status = "This project could not be opened.";
 			}
 		}
 

@@ -31,8 +31,8 @@ namespace DLS.SaveSystem
 		public static Project LoadProject(string projectName)
 		{
 			ProjectDescription projectDescription = LoadProjectDescription(projectName);
-			ChipLibrary chipLibrary = LoadChipLibrary(projectDescription);
-			return new Project(projectDescription, chipLibrary);
+			ChipLibrary chipLibrary = LoadChipLibrary(projectDescription, out List<ProjectRepair.Removed> repairs);
+			return new Project(projectDescription, chipLibrary) { repairs = repairs };
 		}
 
 		static HashSet<string> builtinChipNames;
@@ -207,7 +207,7 @@ namespace DLS.SaveSystem
 			return chips.ToArray();
 		}
 
-		static ChipLibrary LoadChipLibrary(ProjectDescription projectDescription)
+		static ChipLibrary LoadChipLibrary(ProjectDescription projectDescription, out List<ProjectRepair.Removed> repairs)
 		{
 			string chipDirectoryPath = SavePaths.GetChipsPath(projectDescription.ProjectName);
 			ChipDescription[] loadedChips = new ChipDescription[projectDescription.AllCustomChipNames.Length];
@@ -242,6 +242,7 @@ namespace DLS.SaveSystem
 			builtinChips = builtinChips.Where(b => !customChipNameHashset.Contains(b.Name)).ToArray();
 
 			UpgradeHelper.ApplyVersionChanges(loadedChips.Concat(globalChips).ToArray(), builtinChips);
+			repairs = ProjectRepair.Repair(projectDescription.ProjectName, loadedChips, globalChips);
 			return new ChipLibrary(loadedChips, globalChips, builtinChips);
 		}
 

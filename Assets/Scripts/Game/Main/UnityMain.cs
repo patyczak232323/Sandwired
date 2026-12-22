@@ -167,9 +167,20 @@ namespace DLS.Game
 			}
 		}
 
+		// Phones and browsers may end the game in the background without a word.
+		void OnApplicationPause(bool paused)
+		{
+			if (paused) Autosave.SaveNow();
+		}
+
+		void OnApplicationFocus(bool focused)
+		{
+			if (!focused) Autosave.SaveNow();
+		}
+
 		void OnDestroy()
 		{
-			if (Project.ActiveProject != null) Project.ActiveProject.NotifyExit();
+			if (Project.ActiveProject != null) Project.ActiveProject.StopRunning();
 		}
 
 		void OnValidate()

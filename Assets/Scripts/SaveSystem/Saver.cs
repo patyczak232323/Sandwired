@@ -36,6 +36,7 @@ namespace DLS.SaveSystem
 			string destinationPath = SavePaths.GetProjectPath(nameNew);
 			MoveDirectorySupportingCaseOnlyRename(sourcePath, destinationPath);
 			SaveProjectDescription(desc);
+			RecoveryFile.Move(nameOld, nameNew);
 		}
 
 		// Moves a project to a new name without reading it, so a damaged project can be moved too.
@@ -44,6 +45,7 @@ namespace DLS.SaveSystem
 		{
 			WebStorage.MarkDirty();
 			MoveDirectorySupportingCaseOnlyRename(SavePaths.GetProjectPath(nameOld), SavePaths.GetProjectPath(nameNew));
+			RecoveryFile.Move(nameOld, nameNew);
 		}
 
 		public static void DuplicateProject(string nameOriginal, string nameDuplicate)
@@ -211,6 +213,7 @@ namespace DLS.SaveSystem
 			WebStorage.MarkDirty();
 			string projectPath = SavePaths.GetProjectPath(projectName);
 			CloudLink.OnProjectDeleted(projectName);
+			RecoveryFile.Delete(projectName);
 
 			if (backupInDeletedFolder)
 			{

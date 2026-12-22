@@ -62,13 +62,16 @@ namespace DLS.Graphics
 		{
 			bool touch = MobileUI.IsActive;
 			Rect safe = touch ? MobileUI.SafeRectUI : new Rect(0, 0, UI.Width, UI.Height);
-			float height = touch ? 6 : 3.6f;
+			// Upright, the text does not fit beside the buttons and goes under them.
+			bool upright = touch && MobileUI.Portrait;
+			float barHeight = touch ? 6 : 3.6f;
+			float height = barHeight + (upright ? 3.6f : 0);
 			Vector2 topLeft = new(safe.xMin, safe.yMax);
 			UI.StartNewLayer();
 			UI.DrawPanel(topLeft, new Vector2(safe.width, height), MobileTheme.BarCol, Anchor.TopLeft);
 
-			float buttonHeight = height - 1.2f;
-			float buttonWidth = touch ? 15 : 14;
+			float buttonHeight = barHeight - 1.2f;
+			float buttonWidth = upright ? (safe.width - 1.8f) / 2 : touch ? 15 : 14;
 			ButtonTheme primary = touch ? MobileTheme.Primary : DesktopTheme.Primary;
 			ButtonTheme neutral = touch ? MobileTheme.Neutral : DesktopTheme.Neutral;
 			float x = safe.xMax - 0.6f - buttonWidth;
@@ -83,7 +86,17 @@ namespace DLS.Graphics
 				_ => "Pictures are taken. Take another, or press DONE."
 			});
 			const float scale = 0.62f;
-			MobileTheme.Text(MobileTheme.Fit(text, x - safe.xMin - 2, scale), new Vector2(safe.xMin + 1, safe.yMax - height / 2), scale, error != null ? SandwiredUI.Gold : SandwiredUI.SecondaryText);
+			Color textCol = error != null ? SandwiredUI.Gold : SandwiredUI.SecondaryText;
+			if (upright)
+			{
+				float lineY = safe.yMax - barHeight - 0.5f;
+				foreach (string line in MobileTheme.Wrap(text, safe.width - 2, scale))
+				{
+					MobileTheme.Text(line, new Vector2(safe.xMin + 1, lineY), scale, textCol);
+					lineY -= 1.6f;
+				}
+			}
+			else MobileTheme.Text(MobileTheme.Fit(text, x - safe.xMin - 2, scale), new Vector2(safe.xMin + 1, safe.yMax - height / 2), scale, textCol);
 
 			if (take)
 			{

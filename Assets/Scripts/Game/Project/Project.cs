@@ -28,6 +28,9 @@ namespace DLS.Game
 		public ChipInteractionController controller;
 		public ProjectDescription description;
 
+		// What had to be taken out of its chips for the project to open.
+		public List<ProjectRepair.Removed> repairs = new();
+
 		// ---- Display state ----
 		public bool ShowGrid => description.Prefs_GridDisplayMode == 1;
 		public bool PinNameDisplayIsTabToggledOn;
@@ -196,6 +199,7 @@ namespace DLS.Game
 			programFiles.Update();
 			inputPins = editModeChip.GetInputPins();
 			mainThreadFrameCount++;
+			Autosave.Update();
 
 			if (runSimOnMainThread)
 			{
@@ -390,6 +394,7 @@ namespace DLS.Game
 			ViewedChip.NotifySaved(saveChipDescription);
 			SearchPopup.AddRecentChip(saveChipDescription.Name);
 			CameraController.NotifyChipNameChanged(saveChipDescription.Name);
+			Autosave.Clear();
 			error = string.Empty;
 			return true;
 		}
@@ -519,9 +524,39 @@ namespace DLS.Game
 			}
 		}
 
+		// ---- Changes kept by Autosave ----
+
+		public bool WouldChange(RecoveryFile unsaved) => HasUnsavedChanges(LoadUnsaved(unsaved), chipLibrary);
+
+		// Opens the chip as it was when it was kept: still with unsaved changes.
+		public void OpenUnsavedChip(RecoveryFile unsaved)
+		{
+			DevChipInstance devChip = LoadUnsaved(unsaved);
+			devChip.SetSimChip(SandwiredEngine.BuildChip(DescriptionCreator.CreateChipDescription(devChip), chipLibrary));
+			controller = new ChipInteractionController(this);
+			SetNewActiveDevChip(devChip);
+		}
+
+		DevChipInstance LoadUnsaved(RecoveryFile unsaved)
+		{
+			(DevChipInstance devChip, _) = DevChipInstance.LoadFromDescriptionTest(unsaved.Chip, chipLibrary);
+			if (!string.IsNullOrEmpty(unsaved.SavedName) && chipLibrary.TryGetChipDescription(unsaved.SavedName, out ChipDescription saved))
+			{
+				devChip.NotifySaved(saved);
+			}
+			else
+			{
+				devChip.LastSavedDescription = null;
+				devChip.AllParentChipNames.Clear();
+			}
+
+			return devChip;
+		}
+
 		void SetNewActiveDevChip(DevChipInstance devChip)
 		{
 			ResetReplayStateForChipChange();
+			Autosave.Clear();
 			editModeChip = devChip;
 			chipViewStack.Clear();
 			chipViewStack.Push(devChip);
@@ -897,6 +932,13 @@ namespace DLS.Game
 		}
 
 		public void NotifyExit()
+		{
+			Autosave.OnProjectClosed();
+			StopRunning();
+		}
+
+		// Also when the game ends without the player closing the project.
+		public void StopRunning()
 		{
 			simThreadActive = false;
 			PortHub.CloseAll();

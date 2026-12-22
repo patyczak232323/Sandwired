@@ -91,7 +91,7 @@ namespace DLS.SaveSystem
 			}
 
 			string kept = null;
-			if (readable && WasNeverChanged(old)) Saver.DeleteProject(projectName);
+			if (readable && WasNeverChanged(old) && !RecoveryFile.Exists(projectName)) Saver.DeleteProject(projectName);
 			else
 			{
 				kept = NameForOldCopy(projectName, oldWord);

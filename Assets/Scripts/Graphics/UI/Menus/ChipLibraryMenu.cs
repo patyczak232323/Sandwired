@@ -232,6 +232,9 @@ namespace DLS.Graphics
 			}
 		}
 
+		// The buttons of the selected item: as tall as their text, or as a finger on a phone.
+		static float ActionHeight => MobileUI.IsActive ? 3.6f : 0;
+
 		// List rows tall enough for a finger on a phone.
 		static float RowHeight => MobileUI.IsActive ? 3.4f : 2;
 
@@ -486,14 +489,15 @@ namespace DLS.Graphics
 					// New collection button
 					if (!renamingCollection)
 					{
-						bool createNew = UI.Button("NEW COLLECTION", ActiveUITheme.ButtonTheme, topLeft, new Vector2(panelContentBounds.Width, 0), true, false, true, Anchor.TopLeft);
+						bool createNew = UI.Button("NEW COLLECTION", ActiveUITheme.ButtonTheme, topLeft, new Vector2(panelContentBounds.Width, ActionHeight), true, false, !MobileUI.IsActive, Anchor.TopLeft);
 						if (createNew)
 						{
 							UI.GetInputFieldState(ID_NameInput).ClearText();
 							creatingNewCollection = true;
 						}
 
-						if (!creatingNewCollection)
+						// A phone has BACK at the top for this.
+						if (!creatingNewCollection && !MobileUI.IsActive)
 						{
 							topLeft += Vector2.down * (UI.PrevBounds.Height + DefaultButtonSpacing * 1);
 							bool exit = UI.Button("EXIT LIBRARY", ActiveUITheme.ButtonTheme, topLeft, new Vector2(panelContentBounds.Width, 0), true, false, true, Anchor.TopLeft);
@@ -512,7 +516,7 @@ namespace DLS.Graphics
 							inputTheme.fontSize = MenuHelper.Theme.FontSizeRegular;
 							InputFieldState nameField = UI.InputField(ID_NameInput, inputTheme, topLeft, new Vector2(panelContentBounds.Width, 2.5f), string.Empty, Anchor.TopLeft, 1, ValidateCollectionNameInput, true);
 							bool validName = IsValidCollectionName(nameField.text);
-							int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", renamingCollection ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, panelContentBounds.Width, true, true, validName);
+							int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", renamingCollection ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, panelContentBounds.Width, true, true, validName, height: MenuHelper.PopupButtonHeight);
 							if (button_cancelConfirm == 0)
 							{
 								nameField.ClearText();
@@ -556,7 +560,7 @@ namespace DLS.Graphics
 						panelID = UI.ReservePanel();
 						UI.DrawText(deleteConfirmMessage, ActiveUITheme.FontRegular, ActiveUITheme.FontSizeRegular, topLeft, Anchor.TopLeft, deleteConfirmMessageCol);
 						topLeft += Vector2.down * (UI.PrevBounds.Height + DefaultButtonSpacing * 3f);
-						int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", "DELETE", topLeft, panelContentBounds.Width, false);
+						int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", "DELETE", topLeft, panelContentBounds.Width, false, height: MenuHelper.PopupButtonHeight);
 
 						if (button_cancelConfirm == 0) // cancel delete
 						{
@@ -603,7 +607,7 @@ namespace DLS.Graphics
 
 			static int DrawHorizontalButtonGroup(string[] names, bool[] interactionStates, ref Vector2 topLeft, float width, float verticalSpacing = DefaultButtonSpacing)
 			{
-				int buttonIndex = UI.HorizontalButtonGroup(names, interactionStates, ActiveUITheme.ButtonTheme, topLeft, width, DefaultButtonSpacing, 0, Anchor.TopLeft);
+				int buttonIndex = UI.HorizontalButtonGroup(names, interactionStates, ActiveUITheme.ButtonTheme, topLeft, new Vector2(width, ActionHeight), DefaultButtonSpacing, 0, Anchor.TopLeft, !MobileUI.IsActive);
 				topLeft.y -= UI.PrevBounds.Height + verticalSpacing;
 				return buttonIndex;
 			}

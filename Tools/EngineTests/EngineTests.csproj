@@ -35,7 +35,7 @@
     <Compile Include="$(Src)/Game/Project/BuiltinPinHelp.cs" />
     <Compile Include="$(Src)/Game/Project/BuiltinCollectionCreator.cs" />
     <Compile Include="$(Src)/Game/Updates/ReleaseInfo.cs;$(Src)/Game/Updates/UpdateInstallScript.cs" />
-    <Compile Include="$(Src)/SaveSystem/SavePaths.cs;$(Src)/SaveSystem/SaveUtils.cs;$(Src)/SaveSystem/Saver.cs;$(Src)/SaveSystem/Loader.cs;$(Src)/SaveSystem/WebStorage.cs;$(Src)/SaveSystem/BundledProjectInstaller.cs;$(Src)/SaveSystem/ProjectBundle.cs;$(Src)/SaveSystem/CloudAccount.cs;$(Src)/SaveSystem/CloudSync.cs" />
+    <Compile Include="$(Src)/SaveSystem/SavePaths.cs;$(Src)/SaveSystem/SaveUtils.cs;$(Src)/SaveSystem/Saver.cs;$(Src)/SaveSystem/Loader.cs;$(Src)/SaveSystem/WebStorage.cs;$(Src)/SaveSystem/BundledProjectInstaller.cs;$(Src)/SaveSystem/ProjectBundle.cs;$(Src)/SaveSystem/CloudAccount.cs;$(Src)/SaveSystem/CloudSync.cs;$(Src)/SaveSystem/ProjectRepair.cs;$(Src)/SaveSystem/RecoveryFile.cs" />
     <!-- Tests that need real editor elements (DevChipInstance, themes) run only in Unity. -->
     <Compile Include="$(Tests)/*.cs" />
   </ItemGroup>

@@ -482,7 +482,8 @@ namespace DLS.SaveSystem
 
 		static string Shorten(string name, int length) => (name.Length <= length ? name : name.Substring(0, length)).TrimEnd();
 
-		static string FreeName(string wanted, string word)
+		// The name itself if no project has it, else with a word, and a number if needed.
+		public static string FreeName(string wanted, string word)
 		{
 			wanted = CleanProjectName(wanted);
 			string name = wanted;

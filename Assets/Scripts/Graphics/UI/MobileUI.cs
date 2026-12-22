@@ -319,6 +319,7 @@ namespace DLS.Graphics
 				case UIDrawer.MenuType.RebindKeyChip: RebindKeyChipMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.RomEdit: RomEditMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.UnsavedChanges: UnsavedChangesPopup.DrawMenu(); break;
+				case UIDrawer.MenuType.Notice: NoticePopup.DrawMenu(); break;
 				case UIDrawer.MenuType.Search: SearchPopup.DrawMenu(); break;
 				case UIDrawer.MenuType.ChipLabelPopup: ChipLabelMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.PortEdit: PortEditMenu.DrawMenu(); break;
@@ -801,21 +802,23 @@ namespace DLS.Graphics
 			bool IsOverTopBar() => UI.ScreenToUISpace(InputHelper.MousePos).y >= safe.yMax - TopBarHeight;
 		}
 
+		public static float CustomizeHeaderWidth => Portrait ? UIWidth : ChipCustomizationMenu.LeftPanelWidth;
+
 		// The bar across the top of every screen opened from the editor: BACK, the screen's name and
 		// an optional status on the right. Content starts below ScreenHeaderHeight.
 		static void DrawScreenHeader(UIDrawer.MenuType menu)
 		{
-			// UnsavedChanges owns an explicit decision and should not be visually obscured;
-			// the guide has its own GOT IT button.
-			if (menu is UIDrawer.MenuType.UnsavedChanges or UIDrawer.MenuType.MobileHelp) return;
+			// UnsavedChanges and Notice own an explicit decision and should not be visually
+			// obscured; the guide has its own GOT IT button.
+			if (menu is UIDrawer.MenuType.UnsavedChanges or UIDrawer.MenuType.Notice or UIDrawer.MenuType.MobileHelp) return;
 
 			Rect safe = SafeRectUI;
 			UI.StartNewLayer();
 
 			// From the top of the screen, so nothing shows above it beside a camera cut-out. While
-			// customizing, the chip's preview stays visible: the header covers only the left panel.
+			// customizing sideways, the header covers only the left panel and not the chip's preview.
 			float bottom = safe.yMax - ScreenHeaderHeight;
-			float barWidth = menu == UIDrawer.MenuType.ChipCustomization ? ChipCustomizationMenu.LeftPanelWidth : UI.Width;
+			float barWidth = menu == UIDrawer.MenuType.ChipCustomization ? CustomizeHeaderWidth : UI.Width;
 			UI.DrawPanel(new Vector2(0, UI.Height), new Vector2(barWidth, UI.Height - bottom), MobileTheme.BarCol, Anchor.TopLeft);
 			UI.DrawLine(new Vector2(0, bottom), new Vector2(barWidth, bottom), 0.07f, MobileTheme.LineCol);
 

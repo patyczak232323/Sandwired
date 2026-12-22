@@ -170,7 +170,12 @@ namespace DLS.Game
 
 			try
 			{
-				if (Project.ActiveProject == null || !Project.ActiveProject.ActiveChipHasUnsavedChanges()) return true;
+				if (Project.ActiveProject == null) return true;
+				if (!Project.ActiveProject.ActiveChipHasUnsavedChanges())
+				{
+					Autosave.Clear();
+					return true;
+				}
 			}
 			catch (Exception e)
 			{
@@ -185,6 +190,7 @@ namespace DLS.Game
 		public static void QuitWithoutAsking()
 		{
 			quitConfirmed = true;
+			Autosave.Clear();
 			Application.Quit();
 		}
 
@@ -196,6 +202,7 @@ namespace DLS.Game
 		public static void CreateOrLoadProject(string projectName, string startupChipName = "")
 		{
 			SpeedTest.Stop();
+			Autosave.OnProjectClosed();
 			CameraController.ForgetAllViews();
 			if (Loader.ProjectExists(projectName)) ActiveProject = LoadProject(projectName);
 			else ActiveProject = CreateProject(projectName);
@@ -206,6 +213,7 @@ namespace DLS.Game
 			ActiveProject.StartSimulation();
 			ActiveProject.audioState = audioState;
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			NoticePopup.OnProjectOpened(ActiveProject, Autosave.OnProjectOpened(ActiveProject));
 		}
 
 		// Runs the project at the clock speed set for all projects, unless it has its own.

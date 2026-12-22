@@ -22,6 +22,7 @@ namespace DLS.Graphics
 			PulseEdit,
 			PortEdit,
 			UnsavedChanges,
+			Notice,
 			Search,
 			ChipLabelPopup,
 			TruthTable,
@@ -112,6 +113,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.RebindKeyChip) RebindKeyChipMenu.DrawMenu();
 			else if (menuToDraw == MenuType.RomEdit) RomEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.UnsavedChanges) UnsavedChangesPopup.DrawMenu();
+			else if (menuToDraw == MenuType.Notice) NoticePopup.DrawMenu();
 			else if (menuToDraw == MenuType.Search) SearchPopup.DrawMenu();
 			else if (menuToDraw == MenuType.ChipLabelPopup) ChipLabelMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PulseEdit) PulseEditMenu.DrawMenu();

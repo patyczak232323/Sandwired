@@ -189,15 +189,13 @@ namespace DLS.Game
 				background.Remove(step);
 			}
 
+			// The player's saves, also those made during a sync: it may have read the project before.
+			float now = Time.unscaledTime;
+			if (WebStorage.Changes != changesSeen) changedAt = now;
+
 			// While the player renames or deletes a project, it stays as it is.
 			if (!MainMenu.IsPopupOpen) Sync.Update();
-
-			float now = Time.unscaledTime;
-			if (WebStorage.Changes != changesSeen)
-			{
-				changesSeen = WebStorage.Changes;
-				if (!Sync.Busy) changedAt = now;
-			}
+			changesSeen = WebStorage.Changes; // what the sync itself wrote needs no other one
 
 			if (!Account.SignedIn || Sync.Busy) return;
 			if (changedAt >= 0 && now - changedAt > DelayAfterSave)

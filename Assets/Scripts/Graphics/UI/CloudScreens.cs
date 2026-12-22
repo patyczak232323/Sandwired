@@ -77,6 +77,8 @@ namespace DLS.Graphics
 		{
 			Go(Page.Share, true);
 			if (shareProject != projectName) StartSharing(projectName);
+			// The link leads to the project as it was then: once it is changed, a new one is needed.
+			else if (shareCode != null && CloudSync.Stamp(projectName) != shareStamp) shareCode = null;
 			Cloud.ForgetFilePictures();
 			pictureFiles = Cloud.PictureFiles(projectName);
 			chosenPictures.RemoveAll(file => !pictureFiles.Contains(file));
@@ -123,6 +125,7 @@ namespace DLS.Graphics
 		{
 			notice = null;
 			confirming = null;
+			ForgetPasswords();
 			if (page != Page.Gallery) UI.GetScrollbarState(ID_PageScroll).scrollY = 0;
 		}
 
@@ -161,6 +164,10 @@ namespace DLS.Graphics
 			area = where;
 			keyboardAppeared = touch && MobileInputBridge.KeyboardVisible && where.yMin > lastBottom + 1;
 			lastBottom = where.yMin;
+
+			// The code is shown only once, so not before the player says it is written down does
+			// anything else take its place: not the way back, nor another page opened meanwhile.
+			if (recoveryCode != null && page != Page.RecoveryCode) Go(Page.RecoveryCode);
 
 			string line = busy ?? notice;
 			if (!string.IsNullOrEmpty(line))
@@ -799,9 +806,14 @@ namespace DLS.Graphics
 		static string usage;
 		static readonly List<(string name, bool saved)> ownProjects = new();
 
-		static void ForgetSecrets()
+		static void ForgetPasswords()
 		{
 			foreach (UIHandle id in new[] { ID_Password, ID_NewPassword, ID_RecoveryCode }) UI.GetInputFieldState(id).ClearText();
+		}
+
+		static void ForgetSecrets()
+		{
+			ForgetPasswords();
 			recoveryCode = null;
 		}
 
@@ -815,6 +827,14 @@ namespace DLS.Graphics
 				if (!MainMenu.IsExample(project.ProjectName)) ownProjects.Add((project.ProjectName, Cloud.IsSaved(project.ProjectName)));
 			}
 
+			ReadUsage();
+		}
+
+		static DateTime? usageAt; // the sync after which it was read
+
+		static void ReadUsage()
+		{
+			usageAt = Cloud.Sync.LastSync;
 			Cloud.Usage((error, bytes, max) =>
 			{
 				if (error == null) usage = $"{bytes / 1048576f:0.0} / {max / 1048576f:0} MB";
@@ -885,7 +905,7 @@ namespace DLS.Graphics
 			if (code != null)
 			{
 				recoveryCode = code;
-				if (page == Page.Account) Go(Page.RecoveryCode);
+				Go(Page.RecoveryCode);
 			}
 			// Signing in was on the way to something else: back to it.
 			else if (page == Page.Account && before.Count > 0) GoBack();
@@ -938,6 +958,7 @@ namespace DLS.Graphics
 		{
 			float width = pageWidth;
 			CloudSync sync = Cloud.Sync;
+			if (!layoutPass && sync.LastSync != usageAt) ReadUsage();
 
 			UI.DrawRoundedPanel(new Vector2(left, y), new Vector2(width, ButtonHeight + 1.6f), MobileTheme.PanelCol, Anchor.TopLeft, 0.45f);
 			float centre = y - ButtonHeight / 2 - 0.8f;
@@ -946,6 +967,7 @@ namespace DLS.Graphics
 			{
 				CloudSync.State.Working => ("Saving your projects...", SandwiredUI.SecondaryText),
 				CloudSync.State.Offline or CloudSync.State.Failed => (sync.Error, SandwiredUI.Gold),
+				_ when sync.ProjectErrors.Count > 0 => ("Some projects could not be saved.", SandwiredUI.Gold),
 				_ when ownProjects.All(p => !p.saved) => ("No project is saved in the cloud yet.", SandwiredUI.SecondaryText),
 				_ => ("Everything is saved.", SandwiredUI.RunningText)
 			};
@@ -966,12 +988,9 @@ namespace DLS.Graphics
 				UI.DrawRoundedPanel(new Vector2(left, y), new Vector2(width, rowHeight), MobileTheme.PanelCol, Anchor.TopLeft);
 				bool hasError = sync.ProjectErrors.TryGetValue(name, out string error);
 				float buttonWidth = touch ? 12 : 9;
-				Quote(name, new Vector2(left + 1.2f, y - rowHeight / 2), 0.62f, Color.white);
-				if (hasError)
-				{
-					float from = 1.2f + QuoteWidth(name, 0.62f) + 1.5f;
-					Say(MobileTheme.Fit(error, width - from - buttonWidth - 1.5f, 0.48f * Zoom), new Vector2(left + from, y - rowHeight / 2), 0.48f, SandwiredUI.Gold);
-				}
+				float textWidth = width - buttonWidth - 2.6f;
+				Quote(WrapQuote(name, textWidth, 0.62f, false, 1)[0], new Vector2(left + 1.2f, y - rowHeight * (hasError ? 0.32f : 0.5f)), 0.62f, Color.white);
+				if (hasError) Say(MobileTheme.Fit(error, textWidth, 0.48f * Zoom), new Vector2(left + 1.2f, y - rowHeight * 0.72f), 0.48f, SandwiredUI.Gold);
 
 				if (PressAt(saved ? "ON" : "OFF", Toggle(saved), new Vector2(left + width - buttonWidth - 0.25f, y - 0.25f), new Vector2(buttonWidth, ButtonHeight)))
 				{
@@ -1088,7 +1107,8 @@ namespace DLS.Graphics
 		static readonly UIHandle ID_About = new("Cloud_About");
 
 		static string shareProject;
-		static string shareCode; // of the link made on this visit
+		static string shareCode; // of the link made for the project as it is now
+		static string shareStamp; // of the project's files when it was made
 		static List<string> pictureFiles = new();
 		static readonly List<string> chosenPictures = new();
 
@@ -1129,6 +1149,7 @@ namespace DLS.Graphics
 				if (Press("MAKE A LINK", Primary, left, rowWidth, free))
 				{
 					busy = "Sending the project...";
+					shareStamp = CloudSync.Stamp(name);
 					Cloud.Share(name, (error, code) =>
 					{
 						if (Finished(error) && shareProject == name)

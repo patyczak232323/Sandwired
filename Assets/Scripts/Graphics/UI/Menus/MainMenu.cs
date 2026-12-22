@@ -456,11 +456,13 @@ namespace DLS.Graphics
 			return pressed;
 		}
 
+		// A name that is free and not too long, so the copy can be made without typing one.
+		public static string NameForDuplicate(string projectName) => ProjectBundle.FreeName(projectName, Language.IsPolish ? "kopia" : "copy");
+
 		// The name field starts with the project's own name, selected so that typing replaces it.
 		static void StartFromName(string projectName, PopupKind popup)
 		{
-			string name = popup == PopupKind.NamePopup_DuplicateProject ? projectName + " COPY" : projectName;
-			if (name.Length > MaxProjectNameLength) name = name.Substring(0, MaxProjectNameLength);
+			string name = popup == PopupKind.NamePopup_DuplicateProject ? NameForDuplicate(projectName) : projectName;
 			InputFieldState field = UI.GetInputFieldState(ID_ProjectNameInput);
 			field.SetText(name);
 			field.SelectAll();

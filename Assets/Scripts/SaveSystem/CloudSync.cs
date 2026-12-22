@@ -298,7 +298,7 @@ namespace DLS.SaveSystem
 		}
 
 		// Changes whenever a file of the project, or a global chip, does.
-		static string Stamp(string name)
+		public static string Stamp(string name)
 		{
 			StringBuilder stamp = new();
 			foreach (string folder in new[] { SavePaths.GetProjectPath(name), SavePaths.GlobalChipsPath })
@@ -437,7 +437,7 @@ namespace DLS.SaveSystem
 			CloudLink link = StillLinked(name, remote.Id);
 			if (link == null || IsOpen(name) || ProjectBundle.FromProject(name).Fingerprint() != fingerprint)
 			{
-				again = !IsOpen(name);
+				if (!IsOpen(name)) again = true; // else when it is closed
 				Next();
 				return;
 			}

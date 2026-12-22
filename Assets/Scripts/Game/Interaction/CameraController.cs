@@ -16,6 +16,9 @@ namespace DLS.Game
 		// Closer on a phone so chips and pins are big enough to hit with a finger.
 		public const float MobileStartupOrthoSize = 3;
 
+		// One or two parts do not fill the whole screen when a chip is fitted to it.
+		const float ClosestFit = 0.5f;
+
 		static readonly float zoomSpeed = 1f;
 		static readonly bool zoomToMouse = true;
 		public static readonly Vector2 zoomRange = new(0.2f, 64);
@@ -26,8 +29,11 @@ namespace DLS.Game
 		static Vector2 dragZoomMousePrev;
 
 		static Vector2 mouseDragScreenPosOld;
+		static Vector2 lastScreen;
+		static Rect lastBoard;
 
 		static ViewState customizeView = new();
+		static int customizeViewWidth;
 		static ViewState mainMenuView = new();
 		public static ViewState activeView;
 		static Dictionary<string, ViewState> chipViewStateLookup = new();
@@ -54,6 +60,7 @@ namespace DLS.Game
 
 		public static void Update()
 		{
+			HandleRotation();
 			ViewState newActiveViewState = GetActiveViewState();
 			if (activeView != newActiveViewState)
 			{
@@ -74,6 +81,37 @@ namespace DLS.Game
 			}
 
 			UpdateCameraState();
+		}
+
+		// Turning the phone changes the shape of the board. Views nobody moved are fitted again;
+		// the others keep what they look at, and about as much of it.
+		static void HandleRotation()
+		{
+			if (!MobileUI.IsActive || Screen.width <= 0) return;
+			Vector2 screen = new(Screen.width, Screen.height);
+			Rect board = DesktopLayout.Scaled(MobileUI.FitRectUI, screen.x / MobileUI.UIWidth);
+			bool turned = lastScreen.x > 0 && lastScreen.x > lastScreen.y != screen.x > screen.y;
+			if (turned && lastBoard.width > 1 && lastBoard.height > 1 && board.width > 1 && board.height > 1)
+			{
+				foreach (string name in new List<string>(chipViewStateLookup.Keys))
+				{
+					ViewState view = chipViewStateLookup[name];
+					if (view.Fitted)
+					{
+						chipViewStateLookup.Remove(name);
+						continue;
+					}
+
+					float worldPerPixel = view.OrthoSize * 2 / lastScreen.y;
+					Vector2 centre = view.Pos + (lastBoard.center - lastScreen / 2) * worldPerPixel;
+					worldPerPixel *= Mathf.Sqrt(lastBoard.width * lastBoard.height / (board.width * board.height));
+					view.OrthoSize = Mathf.Clamp(worldPerPixel * screen.y / 2, zoomRange.x, zoomRange.y);
+					view.Pos = centre - (board.center - screen / 2) * (view.OrthoSize * 2 / screen.y);
+				}
+			}
+
+			lastScreen = screen;
+			lastBoard = board;
 		}
 
 		// Pan with middle-mouse drag or alt+left-mouse drag
@@ -168,13 +206,16 @@ namespace DLS.Game
 		static void MovePosition(Vector2 delta)
 		{
 			activeView.Pos += delta;
+			if (delta != Vector2.zero) activeView.Fitted = false;
 
 			UpdateCameraState();
 		}
 
 		static void SetZoom(float zoom)
 		{
-			activeView.OrthoSize = Math.Clamp(zoom, zoomRange.x, zoomRange.y);
+			zoom = Math.Clamp(zoom, zoomRange.x, zoomRange.y);
+			if (zoom != activeView.OrthoSize) activeView.Fitted = false;
+			activeView.OrthoSize = zoom;
 
 			UpdateCameraState();
 		}
@@ -259,9 +300,10 @@ namespace DLS.Game
 
 			if (UIDrawer.ActiveMenu == UIDrawer.MenuType.ChipCustomization)
 			{
-				if (activeOld != customizeView)
+				if (activeOld != customizeView || customizeView.Fitted && Screen.width != customizeViewWidth)
 				{
-					customizeView = new ViewState();
+					customizeView = GetCustomizeView();
+					customizeViewWidth = Screen.width;
 				}
 
 				activeViewNew = customizeView;
@@ -283,6 +325,28 @@ namespace DLS.Game
 			}
 
 			return activeViewNew;
+		}
+
+		// The chip in the middle of what the customization panels leave free, zoomed out if it is
+		// too big for the usual zoom.
+		static ViewState GetCustomizeView()
+		{
+			ViewState view = new();
+			SubChipInstance chip = ChipSaveMenu.ActiveCustomizeChip;
+			if (chip == null) return view;
+
+			Rect free = ChipCustomizationMenu.PreviewRectPixels;
+			float screenHeight = Mathf.Max(1f, Screen.height);
+			Bounds2D bounds = chip.SelectionBoundingBox;
+			const float margin = 1.2f; // room for the resize arrows
+			float fitHeight = (bounds.Height + margin) * screenHeight / Mathf.Max(1f, free.height);
+			float fitWidth = (bounds.Width + margin) * screenHeight / Mathf.Max(1f, free.width);
+			view.OrthoSize = Mathf.Clamp(Mathf.Max(view.OrthoSize, Mathf.Max(fitHeight, fitWidth) * 0.5f), zoomRange.x, zoomRange.y);
+
+			Vector2 offsetPixels = free.center - new Vector2(Screen.width, Screen.height) / 2f;
+			view.Pos = bounds.Centre - offsetPixels * (view.OrthoSize * 2 / screenHeight);
+			view.Fitted = true;
+			return view;
 		}
 
 		// Calculate view params to fit given chip into screen (or as much as possible within max zoom setting)
@@ -308,7 +372,7 @@ namespace DLS.Game
 				}
 			}
 
-			ViewState view = new();
+			ViewState view = new() { Fitted = true };
 			if (Mathf.Max(bounds.Size.x, bounds.Size.y) < DrawSettings.GridSize) return view;
 
 			// Set cam orthoSize to fit contents of chip on screen
@@ -325,7 +389,7 @@ namespace DLS.Game
 				float fitHeight = bounds.Height * uiHeight / Mathf.Max(1f, canvas.height);
 				float fitWidth = bounds.Width * uiHeight / Mathf.Max(1f, canvas.width);
 				view.OrthoSize = Mathf.Max(fitHeight, fitWidth) * 0.5f * 1.08f;
-				view.OrthoSize = Mathf.Clamp(view.OrthoSize, zoomRange.x, zoomRange.y);
+				view.OrthoSize = Mathf.Clamp(view.OrthoSize, MobileStartupOrthoSize * ClosestFit, zoomRange.y);
 				float worldPerUI = view.OrthoSize * 2 / uiHeight;
 				Vector2 canvasOffsetUI = canvas.center - new Vector2(uiWidth / 2f, uiHeight / 2f);
 				view.Pos = bounds.Centre - canvasOffsetUI * worldPerUI;
@@ -338,7 +402,7 @@ namespace DLS.Game
 			float boardFitHeight = bounds.Height * screenHeight / Mathf.Max(1f, board.height);
 			float boardFitWidth = bounds.Width * screenHeight / Mathf.Max(1f, board.width);
 			view.OrthoSize = Mathf.Max(boardFitHeight, boardFitWidth) * 0.5f * 1.1f;
-			view.OrthoSize = Mathf.Clamp(view.OrthoSize, zoomRange.x, zoomRange.y);
+			view.OrthoSize = Mathf.Clamp(view.OrthoSize, StartupOrthoSize * ClosestFit, zoomRange.y);
 
 			float worldPerPixel = view.OrthoSize * 2 / screenHeight;
 			Vector2 boardOffsetPixels = board.center - new Vector2(Screen.width, Screen.height) / 2f;
@@ -355,6 +419,7 @@ namespace DLS.Game
 		{
 			public float OrthoSize = MobileUI.IsActive ? MobileStartupOrthoSize : StartupOrthoSize;
 			public Vector2 Pos = Vector2.zero;
+			public bool Fitted; // chosen by the game, and not moved or zoomed since
 		}
 	}
 }
