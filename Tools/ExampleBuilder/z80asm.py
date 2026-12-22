@@ -255,30 +255,3 @@ REGISTERS = set(R8 + R16 + R16S + CC) | {"IX", "IY", "IXH", "IXL", "IYH", "IYL",
 
 def assemble(source):
     return Assembler(source).run()
-
-
-def words(data):
-    """The bytes as the 16-bit words of the program ROM: the first byte is the high one."""
-    data = list(data) + [0] * (len(data) % 2)
-    return [data[i] << 8 | data[i + 1] for i in range(0, len(data), 2)]
-
-
-def rom_text(source, header):
-    """The program file: the words of the ROM, and next to them the assembly."""
-    data, listing = assemble(source)
-    out = [f"; {l}".rstrip() for l in header.strip("\n").split("\n")]
-    out.append("")
-    pending, line_words = [], []
-    text_of = {}
-    for start, code, raw in listing:
-        text_of.setdefault(start if code else ("note", start), []).append((code, raw))
-    # one row of words per instruction would split words in half, so: rows of 8 words, and
-    # the assembly afterwards
-    ws = words(data)
-    for i in range(0, len(ws), 8):
-        out.append(" ".join(f"{w:04X}" for w in ws[i:i + 8]) + f"   ; {2 * i:04X}")
-    out += ["", ";", "; The assembly this was made from, with the address and the bytes of each instruction:", ";"]
-    for start, code, raw in listing:
-        dump = " ".join(f"{b:02X}" for b in code[:4]) + (" .." if len(code) > 4 else "")
-        out.append(f"; {start:04X}  {dump:<14} {raw}".rstrip() if code else f";                      {raw}".rstrip())
-    return "\n".join(out) + "\n"

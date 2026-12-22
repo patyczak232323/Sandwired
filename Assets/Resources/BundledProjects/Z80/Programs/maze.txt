@@ -1,0 +1,1145 @@
+0031 C381 0068 0000 0000 0000 0000 0000   ; 0000
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0010
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0020
+0000 0000 0000 0000 EDFB 004D 0000 0000   ; 0030
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0040
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0050
+0000 0000 0000 45ED 023E 03D3 0021 0680   ; 0060
+3600 2C00 FB10 61CD 2101 03B8 0622 1680   ; 0070
+7A00 00D3 17CD 5F03 217A 0480 6F85 D3AF   ; 0080
+0601 4E0A 053E 39CB 0230 343E 02D3 F410   ; 0090
+D67B 280A 4707 2A3E 02D3 FC10 253E 4793   ; 00A0
+153E 02D3 FC10 1B06 013E 02D3 FC10 013E   ; 00B0
+03D3 CB14 2872 CDBA 00D6 7ECD CD01 0329   ; 00C0
+013E 03D3 F118 00DB 1FE6 2847 3E05 3201   ; 00D0
+8005 053A B780 2320 0821 7E80 20B7 ED15   ; 00E0
+065B 1380 1A13 20B7 CD07 0161 BA11 1A03   ; 00F0
+53ED 8006 773D 062A 2380 7846 10E6 1232   ; 0100
+3A80 8004 48CB 0228 08C6 58CB 0228 08D6   ; 0110
+0432 6F80 0626 C65E 6F40 CB56 2040 CB09   ; 0120
+C850 92AF AF57 5F93 002A 7A80 6DCD 3A01   ; 0130
+8003 73CD 2001 2203 8000 022A 7B80 6DCD   ; 0140
+3A01 8001 7C4F 61E5 73CD E101 22C0 8002   ; 0150
+11C9 0180 53ED 8000 53ED 8002 4FC9 9F17   ; 0160
+0947 87C9 8787 8487 064F 0A0D C9B7 043A   ; 0170
+6F80 0626 C65E 6F40 D556 CD7B 03AA 0D22   ; 0180
+CD80 03B4 D5D1 0E42 EB00 6960 EDB7 2252   ; 0190
+8009 D5D1 92AF AACD 2203 800F B4CD D103   ; 01A0
+1E53 EB00 EDB7 2252 800B 32AF 8011 0B2A   ; 01B0
+ED80 0F5B 4480 2219 800B EDB7 CD52 0347   ; 01C0
+62DD 6BDD 023A 0E80 CB10 2878 0E03 2FF0   ; 01D0
+CD2F 0366 79E5 57D9 2AD9 8009 5BED 800D   ; 01E0
+1944 0922 B780 52ED 47CD 3A03 8000 010E   ; 01F0
+78CB 0328 FF0E 2F2F CDD5 0366 D979 3A4F   ; 0200
+8003 8787 8787 0121 8680 266F D90D D1C1   ; 0210
+BB7D 9A7C 0C30 7DD9 6F81 D97E 20B7 0919   ; 0220
+EE18 7DD9 6F82 D97E 20B7 7B0A 85DD 7A5F   ; 0230
+8CDD 1857 EBDB 08C6 7C47 04FE 0C30 2929   ; 0240
+2929 2929 266C 560B 0C18 2929 2929 266C   ; 0250
+560C C678 4710 C03E 6F80 0426 3A5E 8011   ; 0260
+00D3 40C6 266F 4E80 C672 6F40 737E 28BB   ; 0270
+CD05 02C5 3118 BA79 2D28 1538 4792 253E   ; 0280
+CD91 02E9 253E D382 7801 010E 0DCD 1803   ; 0290
+7A16 4791 253E C592 CD4B 02EB 3EC1 8125   ; 02A0
+01D3 4B78 0DCD 3E03 D301 2103 8011 CB34   ; 02B0
+CA76 01BE 79C9 3892 2816 4714 3EC5 9125   ; 02C0
+E9CD 3E02 8225 01D3 0E78 CD01 030D 7AC1   ; 02D0
+C887 3E47 9225 184B 0E02 6F15 3AD5 8011   ; 02E0
+6557 17CD D103 38BC 2810 6F0E 6794 9478   ; 02F0
+C8D8 7D67 01D3 187C 7C04 01D3 8778 44ED   ; 0300
+6CC6 266F 7905 7AE9 1CD6 08FE 0A3E 7AD0   ; 0310
+1EC6 E56F 0426 E17E 3EC9 CD1F 0330 203E   ; 0320
+00D3 133E 01D3 123A B780 3F3E 0228 3C3E   ; 0330
+02D3 02D3 02D3 7CC9 F2B7 0353 95AF 3E6F   ; 0340
+9C00 7C67 10FE 073E 0530 2929 3E29 2909   ; 0350
+676C 245E C956 0021 1F00 0130 CB19 CB1C   ; 0360
+1F1D 0130 CB19 CB1C 1F1D 0130 CB19 CB1C   ; 0370
+1F1D 0130 CB19 CB1C 1F1D 0130 CB19 CB1C   ; 0380
+1F1D 0130 CB19 CB1C 1F1D 0130 CB19 CB1C   ; 0390
+1F1D 0130 CB19 CB1C C91D 176F 679F 5D54   ; 03A0
+2929 C919 2929 2929 C929 0105 0206 0302   ; 03B0
+0101 0301 0101 1001 0001 0807 0902 0104   ; 03C0
+0901 0206 0303 0101 0301 0807 0902 0101   ; 03D0
+0901 0101 1001 0001 0207 0302 0109 0301   ; 03E0
+0806 0903 0102 0901 0101 0204 0303 0102   ; 03F0
+1001 0001 0803 0903 0102 0805 0903 0105   ; 0400
+0901 0101 0805 0902 0107 0901 1001 0001   ; 0410
+0209 0303 0102 0903 0109 0805 0903 0104   ; 0420
+1001 0001 0111 0810 0000 100E 1613 1316   ; 0430
+0E10 0000 0000 0000 0000 0000 0000 0000   ; 0440
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0450
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0460
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0470
+0000 0000 0000 9262 9292 008C 887E 8888   ; 0480
+007E 20FE 0810 00FE 82FE 4482 0038 02FC   ; 0490
+021C 00FC FE82 0082 90FE 9498 0062 92FE   ; 04A0
+9292 0082 82FE 4482 0038 0000 0000 0000   ; 04B0
+3000 0C38 330F 253F 2000 0824 220A 142A   ; 04C0
+2000 0824 220A 142A 1000 0414 1105 1015   ; 04D0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 04E0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 04F0
+02D3 02D3 02D3 02D3 02D3 02D3 02D3 02D3   ; 0500
+02D3 02D3 02D3 02D3 02D3 02D3 02D3 02D3   ; 0510
+02D3 02D3 02D3 02D3 02D3 02D3 02D3 02D3   ; 0520
+02D3 02D3 02D3 02D3 02D3 02D3 02D3 02D3   ; 0530
+02D3 02D3 02D3 02D3 02D3 02D3 02D3 02D3   ; 0540
+02D3 02D3 02D3 02D3 02D3 02D3 02D3 02D3   ; 0550
+02D3 02D3 02D3 02D3 02D3 02D3 00C9 0000   ; 0560
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0570
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0580
+0000 0000 0000 0000 0000 0000 0000 0000   ; 0590
+0000 0000 0000 0000 0000 0000 0000 0000   ; 05A0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 05B0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 05C0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 05D0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 05E0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 05F0
+0300 0805 0D0A 1210 1715 1C1A 211F 2624   ; 0600
+2B29 302D 3432 3936 3D3B 413F 4543 4947   ; 0610
+4D4B 504F 5452 5755 5A58 5C5B 5F5D 6160   ; 0620
+6362 6564 6665 6767 6868 6969 6A69 6A6A   ; 0630
+6A6A 6A6A 6969 6869 6768 6667 6565 6364   ; 0640
+6162 5F60 5C5D 5A5B 5758 5455 5052 4D4F   ; 0650
+494B 4547 4143 3D3F 393B 3436 3032 2B2D   ; 0660
+2629 2124 1C1F 171A 1215 0D10 080A 0305   ; 0670
+FD00 F8FB F3F6 EEF0 E9EB E4E6 DFE1 DADC   ; 0680
+D5D7 D0D3 CCCE C7CA C3C5 BFC1 BBBD B7B9   ; 0690
+B3B5 B0B1 ACAE A9AB A6A8 A4A5 A1A3 9FA0   ; 06A0
+9D9E 9B9C 9A9B 9999 9898 9797 9697 9696   ; 06B0
+9696 9696 9797 9897 9998 9A99 9B9B 9D9C   ; 06C0
+9F9E A1A0 A4A3 A6A5 A9A8 ACAB B0AE B3B1   ; 06D0
+B7B5 BBB9 BFBD C3C1 C7C5 CCCA D0CE D5D3   ; 06E0
+DAD7 DFDC E4E1 E9E6 EEEB F3F0 F8F6 FDFB   ; 06F0
+55D8 92CD 8C1C 449E 51F1 6F31 B4F6 AD9F   ; 0700
+1DD9 DF76 DC57 056C 50A7 B600 3070 BBF3   ; 0710
+5486 F925 A7CF 5E82 1C3C E0FD A9C4 778F   ; 0720
+485F 1E33 F60A D2E4 B0C1 90A0 7281 5764   ; 0730
+3D49 2430 0D18 F702 E2ED CFD8 BCC5 ABB3   ; 0740
+9AA2 8A92 7B82 6C73 5E65 5158 444B 383E   ; 0750
+2D32 2127 171C 0C11 0207 F9FE F0F4 E7EB   ; 0760
+DEE2 D6DA CED2 C6CA BFC2 B7BB B0B4 AAAD   ; 0770
+A3A6 9DA0 979A 9194 8B8E 8588 8082 7A7D   ; 0780
+7578 7072 6B6D 6669 6264 5D5F 595B 5456   ; 0790
+5052 4C4E 484A 4446 4042 3C3E 393B 3537   ; 07A0
+3233 2E30 2B2D 2829 2526 2123 1E20 1B1D   ; 07B0
+181A 1617 1314 1011 0D0F 0B0C 0809 0607   ; 07C0
+0304 0102 FEFF FCFD FAFB F7F8 F5F6 F3F4   ; 07D0
+F1F2 EFF0 ECEE EAEB E8E9 E6E7 E5E5 E3E4   ; 07E0
+E1E2 DFE0 DDDE DBDC DADA D8D9 D6D7 D4D5   ; 07F0
+8DD6 3C54 262F 1C20 1618 1214 0F10 0D0E   ; 0800
+0C0C 0A0B 090A 0909 0808 0708 0707 0606   ; 0810
+0606 0506 0505 0505 0505 0404 0404 0404   ; 0820
+0404 0404 0304 0303 0303 0303 0303 0303   ; 0830
+0303 0303 0303 0203 0202 0202 0202 0202   ; 0840
+0202 0202 0202 0202 0202 0202 0202 0202   ; 0850
+0202 0202 0202 0202 0202 0101 0101 0101   ; 0860
+0101 0101 0101 0101 0101 0101 0101 0101   ; 0870
+0101 0101 0101 0101 0101 0101 0101 0101   ; 0880
+0101 0101 0101 0101 0101 0101 0101 0101   ; 0890
+0101 0101 0101 0101 0101 0101 0101 0101   ; 08A0
+0101 0101 0101 0101 0101 0101 0101 0101   ; 08B0
+0101 0101 0101 0101 0101 0101 0101 0101   ; 08C0
+0101 0101 0000 0000 0000 0000 0000 0000   ; 08D0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 08E0
+0000 0000 0000 0000 0000 0000 0000 0000   ; 08F0
+D8D8 D8D8 D8D8 D8D8 8788 7A86 A1AE 6BF7   ; 0900
+EACA F9AD E2BB 2C61 8339 AC00 7E82 D79B   ; 0910
+A02F C629 3A77 F00D DEE0 FDE8 461D B579   ; 0920
+43F8 EF96 B34E 8F1F 7F05 81FE 9408 B523   ; 0930
+E54B 2081 67C2 B80F 1365 77C4 E22C 559B   ; 0940
+CF11 508F D612 629B F32A 89BE 2456 C2F2   ; 0950
+6593 0C38 B6E0 638C 133B C7ED 7DA2 3659   ; 0960
+F113 AFD0 6F8F 3150 F513 BCD8 849F 4D68   ; 0970
+1933 E6FF B4CD 849C 566D 283F FC12 D2E7   ; 0980
+A8BD 8094 586C 3245 0D1F E8FA C5D6 A2B3   ; 0990
+8091 6070 3F4F 2030 0211 E4F2 C6D5 AAB8   ; 09A0
+8E9C 7380 5865 3E4B 2531 0C18 F3FF DBE7   ; 09B0
+C4CF ADB8 96A2 808B 6B75 5660 414B 2C37   ; 09C0
+1822 050F F2FB DFE8 CCD5 BAC3 A8B1 979F   ; 09D0
+858E 747D 646C 535C 434B 343B 242C 151C   ; 09E0
+060D F7FE E9F0 DAE1 CCD3 BEC5 B1B8 A3AA   ; 09F0
+D6D6 D6D6 D6D6 D6D6 B2C7 93A1 7D87 6D74   ; 0A00
+6066 565B 4E52 484B 4245 3D40 393B 3537   ; 0A10
+3234 2F31 2D2E 2A2C 2829 2627 2526 2324   ; 0A20
+2222 2021 1F20 1E1F 1D1E 1C1C 1B1C 1A1B   ; 0A30
+191A 1919 1818 1718 1717 1616 1516 1515   ; 0A40
+1415 1414 1314 1313 1213 1212 1212 1111   ; 0A50
+1111 1111 1010 1010 1010 0F0F 0F0F 0F0F   ; 0A60
+0E0F 0E0E 0E0E 0E0E 0D0E 0D0D 0D0D 0D0D   ; 0A70
+0D0D 0C0C 0C0C 0C0C 0C0C 0C0C 0B0C 0B0B   ; 0A80
+0B0B 0B0B 0B0B 0B0B 0B0B 0A0A 0A0A 0A0A   ; 0A90
+0A0A 0A0A 0A0A 0A0A 0A0A 0909 0909 0909   ; 0AA0
+0909 0909 0909 0909 0909 0909 0808 0808   ; 0AB0
+0808 0808 0808 0808 0808 0808 0808 0808   ; 0AC0
+0808 0808 0707 0707 0707 0707 0707 0707   ; 0AD0
+0707 0707 0707 0707 0707 0707 0707 0707   ; 0AE0
+0707 0606 0606 0606 0606 0606 0606 0606   ; 0AF0
+1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B   ; 0B00
+1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B   ; 0B10
+1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B   ; 0B20
+1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1A1A   ; 0B30
+1919 1819 1818 1717 1617 1616 1515 1515   ; 0B40
+1414 1414 1313 1313 1213 1212 1212 1111   ; 0B50
+1111 1011 1010 1010 1010 0F0F 0F0F 0F0F   ; 0B60
+0E0F 0E0E 0E0E 0E0E 0D0E 0D0D 0D0D 0D0D   ; 0B70
+0D0D 0C0D 0C0C 0C0C 0C0C 0C0C 0C0C 0B0B   ; 0B80
+0B0B 0B0B 0B0B 0B0B 0B0B 0B0B 0A0A 0A0A   ; 0B90
+0A0A 0A0A 0A0A 0A0A 0A0A 0A0A 0909 0909   ; 0BA0
+0909 0909 0909 0909 0909 0909 0909 0909   ; 0BB0
+0809 0808 0808 0808 0808 0808 0808 0808   ; 0BC0
+0808 0808 0808 0808 0808 0707 0707 0707   ; 0BD0
+0707 0707 0707 0707 0707 0707 0707 0707   ; 0BE0
+0707 0707 0707 0707 0707 0707 0606 0606   ; 0BF0
+1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1B1B 1A1B   ; 0C00
+1719 1516 1314 1112 1011 0F0F 0E0E 0D0D   ; 0C10
+0C0D 0C0C 0B0B 0A0B 0A0A 090A 0909 0909   ; 0C20
+0808 0808 0808 0708 0707 0707 0707 0607   ; 0C30
+0606 0606 0606 0606 0606 0505 0505 0505   ; 0C40
+0505 0505 0505 0505 0505 0405 0404 0404   ; 0C50
+0404 0404 0404 0404 0404 0404 0404 0404   ; 0C60
+0404 0404 0304 0303 0303 0303 0303 0303   ; 0C70
+0303 0303 0303 0303 0303 0303 0303 0303   ; 0C80
+0303 0303 0303 0303 0303 0303 0303 0303   ; 0C90
+0303 0303 0202 0202 0202 0202 0202 0202   ; 0CA0
+0202 0202 0202 0202 0202 0202 0202 0202   ; 0CB0
+0202 0202 0202 0202 0202 0202 0202 0202   ; 0CC0
+0202 0202 0202 0202 0202 0202 0202 0202   ; 0CD0
+0202 0202 0202 0202 0202 0202 0202 0202   ; 0CE0
+0202 0202 0202 0202 0202 0202 0202 0202   ; 0CF0
+0101 0101 0101 0101 0101 0101 0101 0101   ; 0D00
+0001 0000 0000 0000 0000 0000 0000 0100   ; 0D10
+0001 0007 0400 0004 0000 0000 0300 0100   ; 0D20
+0001 0007 0000 0000 0200 0000 0303 0100   ; 0D30
+0001 0000 0005 0200 0002 0004 0000 0100   ; 0D40
+0001 0505 0005 0000 0000 0004 0600 0100   ; 0D50
+0001 0000 0000 0700 0000 0004 0000 0100   ; 0D60
+0001 0300 0003 0700 0000 0000 0202 0100   ; 0D70
+0001 0000 0000 0700 0100 0000 0000 0100   ; 0D80
+0601 0600 0000 0003 0100 0001 0500 0100   ; 0D90
+0001 0000 0000 0003 0000 0000 0500 0100   ; 0DA0
+0001 0200 0000 0003 0000 0004 0500 0100   ; 0DB0
+0001 0200 0000 0000 0000 0004 0000 0100   ; 0DC0
+0001 0200 0002 0200 0000 0404 0004 0100   ; 0DD0
+0001 0000 0000 0200 0000 0000 0000 0100   ; 0DE0
+0101 0101 0101 0101 0101 0101 0101 0101   ; 0DF0
+
+; address  bytes          assembly
+;                        ; A walk through a maze, seen from the inside: the walls are drawn column by column, each
+;                        ; from one ray that is followed through the map until it hits something.
+;                        ;
+;                        ; Keys: W and S walk, A and D turn, F fires. Until a key is pressed the program walks
+;                        ; a round on its own.
+;                        ;
+;                        ; Memory: 0000-0FFF this ROM, 8000-80FF RAM (the stack at its end).
+;                        ; Ports:  IN 0   keys: bit 0 W, 1 A, 2 S, 3 D, 4 F
+;                        ;         OUT 0  X of the pen          OUT 1  Y of the pen (0 is the bottom row)
+;                        ;         OUT 2  a pixel in colour rrggbb at the pen, then the pen goes up one row
+;                        ;         OUT 3  bit 0: show the picture, bit 1: clear it
+;
+;                        KEYS    EQU 0
+;                        PENX    EQU 0
+;                        PENY    EQU 1
+;                        PIXEL   EQU 2
+;                        SCREEN  EQU 3
+;
+;                        HUD     EQU 10            ; rows of the status bar at the bottom
+;                        VIEW    EQU 54            ; rows of the view above it
+;                        HALF    EQU VIEW/2
+;
+;                        SKY     EQU 0x01
+;                        FLOOR   EQU 0x15
+;                        BAR     EQU 0x05
+;
+;                        POSX    EQU 0x8000        ; where we stand: low byte 1/256 of a square, high byte the square
+;                        POSY    EQU 0x8002
+;                        ANGLE   EQU 0x8004        ; 256 to a full turn
+;                        MANUAL  EQU 0x8005        ; 1 after a key was pressed
+;                        ROUTE   EQU 0x8006        ; next step of the walk
+;                        ROUTEN  EQU 0x8008        ; how many more frames of this step
+;                        RAYX    EQU 0x8009        ; direction of the ray of this column, and how it changes
+;                        RAYY    EQU 0x800B
+;                        STEPX   EQU 0x800D
+;                        STEPY   EQU 0x800F
+;                        COLUMN  EQU 0x8011
+;                        FIRE    EQU 0x8012
+;                        COLOUR  EQU 0x8013
+;                        WANT    EQU 0x8014
+;                        OLDH    EQU 0x8040        ; for each column: half the height of the wall that is drawn there
+;                        OLDC    EQU 0x8080        ; and its colour
+;                        STACK   EQU 0x8100
+;
+; 0000     31 00 81               LD SP, STACK
+; 0003     C3 68 00               JP START
+;
+;                        ; ---- The interrupt and NMI entries do nothing ----
+; 0006     00 00 00 00 ..         ALIGN 0x38
+; 0038     FB                     EI
+; 0039     ED 4D                  RETI
+; 003B     00 00 00 00 ..         ALIGN 0x66
+; 0066     ED 45                  RETN
+;
+;                        ; ---- Start ----
+; 0068     3E 02          START:  LD A, 2           ; clear the picture
+; 006A     D3 03                  OUT (SCREEN), A
+; 006C     21 00 80               LD HL, 0x8000
+; 006F     06 00                  LD B, 0
+; 0071     36 00          CLEAR:  LD (HL), 0
+; 0073     2C                     INC L
+; 0074     10 FB                  DJNZ CLEAR
+; 0076     CD 61 01               CALL HOME
+; 0079     21 B8 03               LD HL, WALK-2     ; the next step is the first
+; 007C     22 06 80               LD (ROUTE), HL
+;
+;                        ; every column starts as sky above floor: a wall of height 0
+; 007F     16 00                  LD D, 0           ; column
+; 0081     7A             COLS:   LD A, D
+; 0082     D3 00                  OUT (PENX), A
+; 0084     CD 17 03               CALL GUNTOP       ; A = first row of the column that belongs to the view
+; 0087     5F                     LD E, A
+; 0088     7A                     LD A, D           ; the status bar
+; 0089     21 80 04               LD HL, STATUS
+; 008C     85                     ADD A, L
+; 008D     6F                     LD L, A
+; 008E     AF                     XOR A
+; 008F     D3 01                  OUT (PENY), A
+; 0091     06 0A                  LD B, HUD
+; 0093     4E                     LD C, (HL)
+; 0094     3E 05          BARS:   LD A, BAR
+; 0096     CB 39                  SRL C
+; 0098     30 02                  JR NC, DARK
+; 009A     3E 34                  LD A, 0x34
+; 009C     D3 02          DARK:   OUT (PIXEL), A
+; 009E     10 F4                  DJNZ BARS
+; 00A0     7B                     LD A, E           ; the gun
+; 00A1     D6 0A                  SUB HUD
+; 00A3     28 07                  JR Z, NOGUN
+; 00A5     47                     LD B, A
+; 00A6     3E 2A                  LD A, 0x2A
+; 00A8     D3 02          GUN:    OUT (PIXEL), A
+; 00AA     10 FC                  DJNZ GUN
+; 00AC     3E 25          NOGUN:  LD A, HUD+HALF
+; 00AE     93                     SUB E
+; 00AF     47                     LD B, A
+; 00B0     3E 15                  LD A, FLOOR
+; 00B2     D3 02          FLOORS: OUT (PIXEL), A
+; 00B4     10 FC                  DJNZ FLOORS
+; 00B6     06 1B                  LD B, HALF
+; 00B8     3E 01                  LD A, SKY
+; 00BA     D3 02          SKIES:  OUT (PIXEL), A
+; 00BC     10 FC                  DJNZ SKIES
+; 00BE     3E 01                  LD A, 1
+; 00C0     D3 03                  OUT (SCREEN), A
+; 00C2     14                     INC D
+; 00C3     CB 72                  BIT 6, D
+; 00C5     28 BA                  JR Z, COLS
+;
+;                        ; ---- One picture after another ----
+; 00C7     CD D6 00       FRAME:  CALL MOVE
+; 00CA     CD 7E 01               CALL VIEWALL
+; 00CD     CD 29 03               CALL FLASH
+; 00D0     3E 01                  LD A, 1
+; 00D2     D3 03                  OUT (SCREEN), A
+; 00D4     18 F1                  JR FRAME
+;
+;                        ; ---- Keys and walking ----
+; 00D6     DB 00          MOVE:   IN A, (KEYS)
+; 00D8     E6 1F                  AND 0x1F
+; 00DA     47                     LD B, A
+; 00DB     28 05                  JR Z, NOKEY
+; 00DD     3E 01                  LD A, 1
+; 00DF     32 05 80               LD (MANUAL), A
+; 00E2     3A 05 80       NOKEY:  LD A, (MANUAL)
+; 00E5     B7                     OR A
+; 00E6     20 23                  JR NZ, KEYED
+; 00E8     21 08 80               LD HL, ROUTEN     ; on its own: the keys come from the WALK table
+; 00EB     7E                     LD A, (HL)
+; 00EC     B7                     OR A
+; 00ED     20 15                  JR NZ, SAME
+; 00EF     ED 5B 06 80            LD DE, (ROUTE)    ; next step
+; 00F3     13                     INC DE
+; 00F4     13                     INC DE
+; 00F5     1A                     LD A, (DE)
+; 00F6     B7                     OR A
+; 00F7     20 07                  JR NZ, MORE
+; 00F9     CD 61 01               CALL HOME         ; all round: again from exactly where it began
+; 00FC     11 BA 03               LD DE, WALK
+; 00FF     1A                     LD A, (DE)
+; 0100     ED 53 06 80    MORE:   LD (ROUTE), DE
+; 0104     3D             SAME:   DEC A
+; 0105     77                     LD (HL), A
+; 0106     2A 06 80               LD HL, (ROUTE)
+; 0109     23                     INC HL
+; 010A     46                     LD B, (HL)
+;
+; 010B     78             KEYED:  LD A, B           ; B = keys
+; 010C     E6 10                  AND 0x10
+; 010E     32 12 80               LD (FIRE), A
+; 0111     3A 04 80               LD A, (ANGLE)
+; 0114     CB 48                  BIT 1, B
+; 0116     28 02                  JR Z, NOLEFT
+; 0118     C6 08                  ADD A, 8
+; 011A     CB 58          NOLEFT: BIT 3, B
+; 011C     28 02                  JR Z, NORITE
+; 011E     D6 08                  SUB 8
+; 0120     32 04 80       NORITE: LD (ANGLE), A
+; 0123     6F                     LD L, A
+; 0124     26 06                  LD H, HIGH(SINE)
+; 0126     5E                     LD E, (HL)        ; E = sine
+; 0127     C6 40                  ADD A, 64
+; 0129     6F                     LD L, A
+; 012A     56                     LD D, (HL)        ; D = cosine, both 106 for 1
+; 012B     CB 40                  BIT 0, B
+; 012D     20 09                  JR NZ, WALKIT
+; 012F     CB 50                  BIT 2, B
+; 0131     C8                     RET Z
+; 0132     AF                     XOR A             ; backwards
+; 0133     92                     SUB D
+; 0134     57                     LD D, A
+; 0135     AF                     XOR A
+; 0136     93                     SUB E
+; 0137     5F                     LD E, A
+; 0138     2A 00 80       WALKIT: LD HL, (POSX)     ; first along x, if there is no wall, and then along y
+; 013B     7A                     LD A, D
+; 013C     CD 6D 01               CALL AHEAD
+; 013F     3A 03 80               LD A, (POSY+1)
+; 0142     CD 73 01               CALL WALL
+; 0145     20 03                  JR NZ, NOTX
+; 0147     22 00 80               LD (POSX), HL
+; 014A     2A 02 80       NOTX:   LD HL, (POSY)
+; 014D     7B                     LD A, E
+; 014E     CD 6D 01               CALL AHEAD
+; 0151     3A 01 80               LD A, (POSX+1)
+; 0154     4F                     LD C, A           ; the map wants x in L and y in A
+; 0155     7C                     LD A, H
+; 0156     E5                     PUSH HL
+; 0157     61                     LD H, C
+; 0158     CD 73 01               CALL WALL
+; 015B     E1                     POP HL
+; 015C     C0                     RET NZ
+; 015D     22 02 80               LD (POSY), HL
+; 0160     C9                     RET
+;
+;                        ; To the middle of square 1, 1. Changes DE.
+; 0161     11 80 01       HOME:   LD DE, 0x0180
+; 0164     ED 53 00 80            LD (POSX), DE
+; 0168     ED 53 02 80            LD (POSY), DE
+; 016C     C9                     RET
+;
+;                        ; HL = HL + A (signed): a step of up to 0.4 squares
+; 016D     4F             AHEAD:  LD C, A
+; 016E     17                     RLA
+; 016F     9F                     SBC A, A
+; 0170     47                     LD B, A
+; 0171     09                     ADD HL, BC
+; 0172     C9                     RET
+;
+;                        ; Is square x = H, y = A a wall? NZ if so. Changes A, BC.
+; 0173     87             WALL:   ADD A, A
+; 0174     87                     ADD A, A
+; 0175     87                     ADD A, A
+; 0176     87                     ADD A, A
+; 0177     84                     ADD A, H
+; 0178     4F                     LD C, A
+; 0179     06 0D                  LD B, HIGH(MAP)
+; 017B     0A                     LD A, (BC)
+; 017C     B7                     OR A
+; 017D     C9                     RET
+;
+;                        ; ---- The view ----
+;                        ; The ray of column c has the direction (cos, sin) + (sin, -cos) * (c - 32) / 51: that is
+;                        ; 64 degrees from edge to edge, and lengths come out straight, without a fish eye.
+;                        VIEWALL:
+; 017E     3A 04 80               LD A, (ANGLE)
+; 0181     6F                     LD L, A
+; 0182     26 06                  LD H, HIGH(SINE)
+; 0184     5E                     LD E, (HL)        ; sine
+; 0185     C6 40                  ADD A, 64
+; 0187     6F                     LD L, A
+; 0188     56                     LD D, (HL)        ; cosine
+; 0189     D5                     PUSH DE
+; 018A     7B                     LD A, E
+; 018B     CD AA 03               CALL TIMES5       ; HL = 5 sin: how x changes from column to column
+; 018E     22 0D 80               LD (STEPX), HL
+; 0191     CD B4 03               CALL TIMES32      ; HL = 32 * 5 sin
+; 0194     D1                     POP DE
+; 0195     D5                     PUSH DE
+; 0196     42                     LD B, D           ; BC = 256 cos
+; 0197     0E 00                  LD C, 0
+; 0199     EB                     EX DE, HL
+; 019A     60                     LD H, B
+; 019B     69                     LD L, C
+; 019C     B7                     OR A
+; 019D     ED 52                  SBC HL, DE
+; 019F     22 09 80               LD (RAYX), HL
+; 01A2     D1                     POP DE
+; 01A3     D5                     PUSH DE
+; 01A4     AF                     XOR A
+; 01A5     92                     SUB D
+; 01A6     CD AA 03               CALL TIMES5       ; -5 cos
+; 01A9     22 0F 80               LD (STEPY), HL
+; 01AC     CD B4 03               CALL TIMES32
+; 01AF     D1                     POP DE
+; 01B0     53                     LD D, E           ; 256 sin
+; 01B1     1E 00                  LD E, 0
+; 01B3     EB                     EX DE, HL
+; 01B4     B7                     OR A
+; 01B5     ED 52                  SBC HL, DE
+; 01B7     22 0B 80               LD (RAYY), HL
+; 01BA     AF                     XOR A
+; 01BB     32 11 80               LD (COLUMN), A
+;
+;                        ; One column. First how far the ray goes from one line of the map to the next: along x
+;                        ; that is 1 / |RAYX| and along y 1 / |RAYY|, in 1/256 of a square.
+;                        NEXTCOL:
+; 01BE     2A 0B 80               LD HL, (RAYY)
+; 01C1     ED 5B 0F 80            LD DE, (STEPY)
+; 01C5     44                     LD B, H           ; B = the sign of the ray along y
+; 01C6     19                     ADD HL, DE
+; 01C7     22 0B 80               LD (RAYY), HL
+; 01CA     B7                     OR A
+; 01CB     ED 52                  SBC HL, DE
+; 01CD     CD 47 03               CALL INVERT
+; 01D0     DD 62                  LD IXH, D         ; IX = from line to line along y
+; 01D2     DD 6B                  LD IXL, E
+; 01D4     3A 02 80               LD A, (POSY)
+; 01D7     0E 10                  LD C, 16          ; next row of the map
+; 01D9     CB 78                  BIT 7, B
+; 01DB     28 03                  JR Z, UPWARDS
+; 01DD     0E F0                  LD C, 0F0h
+; 01DF     2F                     CPL
+;                        UPWARDS:
+; 01E0     2F                     CPL               ; A = how much of the square is left
+; 01E1     CD 66 03               CALL PART         ; HL = way to the first line
+; 01E4     E5                     PUSH HL
+; 01E5     79                     LD A, C
+; 01E6     D9                     EXX
+; 01E7     57                     LD D, A           ; D' = step in the map along y
+; 01E8     D9                     EXX
+;
+; 01E9     2A 09 80               LD HL, (RAYX)
+; 01EC     ED 5B 0D 80            LD DE, (STEPX)
+; 01F0     44                     LD B, H
+; 01F1     19                     ADD HL, DE
+; 01F2     22 09 80               LD (RAYX), HL
+; 01F5     B7                     OR A
+; 01F6     ED 52                  SBC HL, DE
+; 01F8     CD 47 03               CALL INVERT
+; 01FB     3A 00 80               LD A, (POSX)
+; 01FE     0E 01                  LD C, 1
+; 0200     CB 78                  BIT 7, B
+; 0202     28 03                  JR Z, RIGHTWARDS
+; 0204     0E FF                  LD C, 0FFh
+; 0206     2F                     CPL
+;                        RIGHTWARDS:
+; 0207     2F                     CPL
+; 0208     D5                     PUSH DE
+; 0209     CD 66 03               CALL PART
+; 020C     79                     LD A, C
+; 020D     D9                     EXX
+; 020E     4F                     LD C, A           ; C' = step in the map along x
+; 020F     3A 03 80               LD A, (POSY+1)
+; 0212     87                     ADD A, A
+; 0213     87                     ADD A, A
+; 0214     87                     ADD A, A
+; 0215     87                     ADD A, A
+; 0216     21 01 80               LD HL, POSX+1
+; 0219     86                     ADD A, (HL)
+; 021A     6F                     LD L, A
+; 021B     26 0D                  LD H, HIGH(MAP)   ; HL' = where we are in the map
+; 021D     D9                     EXX
+; 021E     C1                     POP BC            ; BC = from line to line along x
+; 021F     D1                     POP DE            ; HL = way to the next line along x, DE = along y
+;
+;                        ; From square to square: always over the line that is nearer.
+; 0220     7D             RAY:    LD A, L
+; 0221     BB                     CP E
+; 0222     7C                     LD A, H
+; 0223     9A                     SBC A, D
+; 0224     30 0C                  JR NC, RAYUP
+; 0226     D9                     EXX
+; 0227     7D                     LD A, L
+; 0228     81                     ADD A, C
+; 0229     6F                     LD L, A
+; 022A     7E                     LD A, (HL)
+; 022B     D9                     EXX
+; 022C     B7                     OR A
+; 022D     20 19                  JR NZ, HITX
+; 022F     09                     ADD HL, BC
+; 0230     18 EE                  JR RAY
+; 0232     D9             RAYUP:  EXX
+; 0233     7D                     LD A, L
+; 0234     82                     ADD A, D
+; 0235     6F                     LD L, A
+; 0236     7E                     LD A, (HL)
+; 0237     D9                     EXX
+; 0238     B7                     OR A
+; 0239     20 0A                  JR NZ, HITY
+; 023B     7B                     LD A, E
+; 023C     DD 85                  ADD A, IXL
+; 023E     5F                     LD E, A
+; 023F     7A                     LD A, D
+; 0240     DD 8C                  ADC A, IXH
+; 0242     57                     LD D, A
+; 0243     18 DB                  JR RAY
+;
+; 0245     EB             HITY:   EX DE, HL         ; HL = how far away the wall is
+; 0246     C6 08                  ADD A, 8          ; walls along y are darker
+; 0248     47             HITX:   LD B, A           ; B = which wall
+; 0249     7C                     LD A, H           ; far or near?
+; 024A     FE 04                  CP 4
+; 024C     30 0C                  JR NC, FAR
+; 024E     29                     ADD HL, HL        ; less than 4 squares: in steps of 1/64
+; 024F     29                     ADD HL, HL
+; 0250     29                     ADD HL, HL
+; 0251     29                     ADD HL, HL
+; 0252     29                     ADD HL, HL
+; 0253     29                     ADD HL, HL
+; 0254     6C                     LD L, H
+; 0255     26 0B                  LD H, HIGH(NEAR)
+; 0257     56                     LD D, (HL)        ; D = half the height
+; 0258     18 0C                  JR SHADE
+; 025A     29             FAR:    ADD HL, HL        ; else 1/16
+; 025B     29                     ADD HL, HL
+; 025C     29                     ADD HL, HL
+; 025D     29                     ADD HL, HL
+; 025E     6C                     LD L, H
+; 025F     26 0C                  LD H, HIGH(DISTANT)
+; 0261     56                     LD D, (HL)
+; 0262     78                     LD A, B
+; 0263     C6 10                  ADD A, 16         ; and darker
+; 0265     47                     LD B, A
+; 0266     3E C0          SHADE:  LD A, LOW(PAINT)
+; 0268     80                     ADD A, B
+; 0269     6F                     LD L, A
+; 026A     26 04                  LD H, HIGH(PAINT)
+; 026C     5E                     LD E, (HL)        ; E = the colour
+;
+;                        ; Draw the column, but only the rows that change.
+; 026D     3A 11 80               LD A, (COLUMN)
+; 0270     D3 00                  OUT (PENX), A
+; 0272     C6 40                  ADD A, LOW(OLDH)
+; 0274     6F                     LD L, A
+; 0275     26 80                  LD H, HIGH(OLDH)
+; 0277     4E                     LD C, (HL)        ; C = the old height
+; 0278     72                     LD (HL), D
+; 0279     C6 40                  ADD A, LOW(OLDC-OLDH)
+; 027B     6F                     LD L, A
+; 027C     7E                     LD A, (HL)
+; 027D     73                     LD (HL), E
+; 027E     BB                     CP E
+; 027F     28 05                  JR Z, SAMECOL
+; 0281     CD C5 02               CALL REPAINT
+; 0284     18 31                  JR DRAWN
+;                        SAMECOL:
+; 0286     79                     LD A, C
+; 0287     BA                     CP D
+; 0288     28 2D                  JR Z, DRAWN
+; 028A     38 15                  JR C, GROWS
+;
+; 028C     92                     SUB D             ; lower than before: floor and sky appear
+; 028D     47                     LD B, A           ; B = how many rows
+; 028E     3E 25                  LD A, HUD+HALF
+; 0290     91                     SUB C
+; 0291     CD E9 02               CALL FLOORUP
+; 0294     3E 25                  LD A, HUD+HALF
+; 0296     82                     ADD A, D
+; 0297     D3 01                  OUT (PENY), A
+; 0299     78                     LD A, B
+; 029A     0E 01                  LD C, SKY
+; 029C     CD 0D 03               CALL FILL
+; 029F     18 16                  JR DRAWN
+;
+; 02A1     7A             GROWS:  LD A, D           ; higher: more wall at both ends
+; 02A2     91                     SUB C
+; 02A3     47                     LD B, A
+; 02A4     3E 25                  LD A, HUD+HALF
+; 02A6     92                     SUB D
+; 02A7     C5                     PUSH BC
+; 02A8     4B                     LD C, E
+; 02A9     CD EB 02               CALL CLIPPED
+; 02AC     C1                     POP BC
+; 02AD     3E 25                  LD A, HUD+HALF
+; 02AF     81                     ADD A, C
+; 02B0     D3 01                  OUT (PENY), A
+; 02B2     78                     LD A, B
+; 02B3     4B                     LD C, E
+; 02B4     CD 0D 03               CALL FILL
+;
+; 02B7     3E 01          DRAWN:  LD A, 1           ; show what there is after each column
+; 02B9     D3 03                  OUT (SCREEN), A
+; 02BB     21 11 80               LD HL, COLUMN
+; 02BE     34                     INC (HL)
+; 02BF     CB 76                  BIT 6, (HL)
+; 02C1     CA BE 01               JP Z, NEXTCOL
+; 02C4     C9                     RET
+;
+;                        ; The whole wall in a new colour, and the floor and sky the old one leaves.
+;                        REPAINT:
+; 02C5     79                     LD A, C
+; 02C6     92                     SUB D
+; 02C7     38 16                  JR C, TALLER
+; 02C9     28 14                  JR Z, TALLER
+; 02CB     47                     LD B, A
+; 02CC     C5                     PUSH BC
+; 02CD     3E 25                  LD A, HUD+HALF
+; 02CF     91                     SUB C
+; 02D0     CD E9 02               CALL FLOORUP
+; 02D3     3E 25                  LD A, HUD+HALF
+; 02D5     82                     ADD A, D
+; 02D6     D3 01                  OUT (PENY), A
+; 02D8     78                     LD A, B
+; 02D9     0E 01                  LD C, SKY
+; 02DB     CD 0D 03               CALL FILL
+; 02DE     C1                     POP BC
+; 02DF     7A             TALLER: LD A, D
+; 02E0     87                     ADD A, A
+; 02E1     C8                     RET Z
+; 02E2     47                     LD B, A
+; 02E3     3E 25                  LD A, HUD+HALF
+; 02E5     92                     SUB D
+; 02E6     4B                     LD C, E
+; 02E7     18 02                  JR CLIPPED
+;
+;                        ; B rows of floor from row A up.
+;                        FLOORUP:
+; 02E9     0E 15                  LD C, FLOOR
+;                        ; B rows of colour C from row A up, but not where the gun is. Keeps B, D, E.
+;                        CLIPPED:
+; 02EB     6F                     LD L, A
+; 02EC     D5                     PUSH DE
+; 02ED     3A 11 80               LD A, (COLUMN)
+; 02F0     57                     LD D, A
+; 02F1     65                     LD H, L
+; 02F2     CD 17 03               CALL GUNTOP       ; A = first free row
+; 02F5     D1                     POP DE
+; 02F6     BC                     CP H
+; 02F7     38 10                  JR C, ALLFREE
+; 02F9     28 0E                  JR Z, ALLFREE
+; 02FB     6F                     LD L, A           ; some of it is behind the gun
+; 02FC     94                     SUB H
+; 02FD     67                     LD H, A
+; 02FE     78                     LD A, B
+; 02FF     94                     SUB H
+; 0300     D8                     RET C
+; 0301     C8                     RET Z
+; 0302     67                     LD H, A
+; 0303     7D                     LD A, L
+; 0304     D3 01                  OUT (PENY), A
+; 0306     7C                     LD A, H
+; 0307     18 04                  JR FILL
+;                        ALLFREE:
+; 0309     7C                     LD A, H
+; 030A     D3 01                  OUT (PENY), A
+; 030C     78                     LD A, B
+;                        ; A rows of colour C from the pen up: jumps into a long row of OUTs. Keeps B, D, E.
+; 030D     87             FILL:   ADD A, A
+; 030E     ED 44                  NEG
+; 0310     C6 6C                  ADD A, LOW(OUTS)+2*VIEW
+; 0312     6F                     LD L, A
+; 0313     26 05                  LD H, HIGH(OUTS)
+; 0315     79                     LD A, C
+; 0316     E9                     JP (HL)
+;
+;                        ; A = the first row above the status bar and the gun in column D. Changes L.
+; 0317     7A             GUNTOP: LD A, D
+; 0318     D6 1C                  SUB 28
+; 031A     FE 08                  CP 8
+; 031C     3E 0A                  LD A, HUD
+; 031E     D0                     RET NC
+; 031F     7A                     LD A, D
+; 0320     C6 1E                  ADD A, LOW(GUNS)-28
+; 0322     6F                     LD L, A
+; 0323     E5                     PUSH HL
+; 0324     26 04                  LD H, HIGH(GUNS)
+; 0326     7E                     LD A, (HL)
+; 0327     E1                     POP HL
+; 0328     C9                     RET
+;
+;                        ; ---- The shot: the end of the gun lights up ----
+; 0329     3E 1F          FLASH:  LD A, 31
+; 032B     CD 30 03               CALL GLOW
+; 032E     3E 20                  LD A, 32
+; 0330     D3 00          GLOW:   OUT (PENX), A
+; 0332     3E 13                  LD A, HUD+9
+; 0334     D3 01                  OUT (PENY), A
+; 0336     3A 12 80               LD A, (FIRE)
+; 0339     B7                     OR A
+; 033A     3E 3F                  LD A, 0x3F
+; 033C     28 02                  JR Z, COLD
+; 033E     3E 3C                  LD A, 0x3C
+; 0340     D3 02          COLD:   OUT (PIXEL), A
+; 0342     D3 02                  OUT (PIXEL), A
+; 0344     D3 02                  OUT (PIXEL), A
+; 0346     C9                     RET
+;
+;                        ; ---- Arithmetic ----
+;                        ; DE = way from line to line for a ray that goes HL/32768 along the axis. Changes A, HL.
+; 0347     7C             INVERT: LD A, H
+; 0348     B7                     OR A
+; 0349     F2 53 03               JP P, FORWARD
+; 034C     AF                     XOR A
+; 034D     95                     SUB L
+; 034E     6F                     LD L, A
+; 034F     3E 00                  LD A, 0
+; 0351     9C                     SBC A, H
+; 0352     67                     LD H, A
+;                        FORWARD:
+; 0353     7C                     LD A, H
+; 0354     FE 10                  CP 16             ; flat rays need more digits: they have a table of their own
+; 0356     3E 07                  LD A, HIGH(INVLO)
+; 0358     30 05                  JR NC, STEEP
+; 035A     29                     ADD HL, HL
+; 035B     29                     ADD HL, HL
+; 035C     29                     ADD HL, HL
+; 035D     3E 09                  LD A, HIGH(FLATLO)
+; 035F     29             STEEP:  ADD HL, HL        ; H = 0..255
+; 0360     6C                     LD L, H
+; 0361     67                     LD H, A
+; 0362     5E                     LD E, (HL)
+; 0363     24                     INC H
+; 0364     56                     LD D, (HL)
+; 0365     C9                     RET
+;
+;                        ; HL = DE * A / 256. Changes A.
+; 0366     21 00 00       PART:   LD HL, 0
+; 0369     1F                     RRA
+; 036A     30 01                  JR NC, P0
+; 036C     19                     ADD HL, DE
+; 036D     CB 1C          P0:     RR H
+; 036F     CB 1D                  RR L
+; 0371     1F                     RRA
+; 0372     30 01                  JR NC, P1
+; 0374     19                     ADD HL, DE
+; 0375     CB 1C          P1:     RR H
+; 0377     CB 1D                  RR L
+; 0379     1F                     RRA
+; 037A     30 01                  JR NC, P2
+; 037C     19                     ADD HL, DE
+; 037D     CB 1C          P2:     RR H
+; 037F     CB 1D                  RR L
+; 0381     1F                     RRA
+; 0382     30 01                  JR NC, P3
+; 0384     19                     ADD HL, DE
+; 0385     CB 1C          P3:     RR H
+; 0387     CB 1D                  RR L
+; 0389     1F                     RRA
+; 038A     30 01                  JR NC, P4
+; 038C     19                     ADD HL, DE
+; 038D     CB 1C          P4:     RR H
+; 038F     CB 1D                  RR L
+; 0391     1F                     RRA
+; 0392     30 01                  JR NC, P5
+; 0394     19                     ADD HL, DE
+; 0395     CB 1C          P5:     RR H
+; 0397     CB 1D                  RR L
+; 0399     1F                     RRA
+; 039A     30 01                  JR NC, P6
+; 039C     19                     ADD HL, DE
+; 039D     CB 1C          P6:     RR H
+; 039F     CB 1D                  RR L
+; 03A1     1F                     RRA
+; 03A2     30 01                  JR NC, P7
+; 03A4     19                     ADD HL, DE
+; 03A5     CB 1C          P7:     RR H
+; 03A7     CB 1D                  RR L
+; 03A9     C9                     RET
+;
+;                        ; HL = 5 * A (signed)
+; 03AA     6F             TIMES5: LD L, A
+; 03AB     17                     RLA
+; 03AC     9F                     SBC A, A
+; 03AD     67                     LD H, A
+; 03AE     54                     LD D, H
+; 03AF     5D                     LD E, L
+; 03B0     29                     ADD HL, HL
+; 03B1     29                     ADD HL, HL
+; 03B2     19                     ADD HL, DE
+; 03B3     C9                     RET
+;                        TIMES32:
+; 03B4     29                     ADD HL, HL
+; 03B5     29                     ADD HL, HL
+; 03B6     29                     ADD HL, HL
+; 03B7     29                     ADD HL, HL
+; 03B8     29                     ADD HL, HL
+; 03B9     C9                     RET
+;
+;                        ; ---- Tables ----
+;                        ; the walk: for how many pictures which keys
+;                        WALK:
+; 03BA     05 01                  DB 5, 1
+; 03BC     06 02                  DB 6, 2
+; 03BE     02 03                  DB 2, 3
+; 03C0     01 01                  DB 1, 1
+; 03C2     01 03                  DB 1, 3
+; 03C4     01 01                  DB 1, 1
+; 03C6     01 10                  DB 1, 16
+; 03C8     01 00                  DB 1, 0
+; 03CA     07 08                  DB 7, 8
+; 03CC     02 09                  DB 2, 9
+; 03CE     04 01                  DB 4, 1
+; 03D0     01 09                  DB 1, 9
+; 03D2     06 02                  DB 6, 2
+; 03D4     03 03                  DB 3, 3
+; 03D6     01 01                  DB 1, 1
+; 03D8     01 03                  DB 1, 3
+; 03DA     07 08                  DB 7, 8
+; 03DC     02 09                  DB 2, 9
+; 03DE     01 01                  DB 1, 1
+; 03E0     01 09                  DB 1, 9
+; 03E2     01 01                  DB 1, 1
+; 03E4     01 10                  DB 1, 16
+; 03E6     01 00                  DB 1, 0
+; 03E8     07 02                  DB 7, 2
+; 03EA     02 03                  DB 2, 3
+; 03EC     09 01                  DB 9, 1
+; 03EE     01 03                  DB 1, 3
+; 03F0     06 08                  DB 6, 8
+; 03F2     03 09                  DB 3, 9
+; 03F4     02 01                  DB 2, 1
+; 03F6     01 09                  DB 1, 9
+; 03F8     01 01                  DB 1, 1
+; 03FA     04 02                  DB 4, 2
+; 03FC     03 03                  DB 3, 3
+; 03FE     02 01                  DB 2, 1
+; 0400     01 10                  DB 1, 16
+; 0402     01 00                  DB 1, 0
+; 0404     03 08                  DB 3, 8
+; 0406     03 09                  DB 3, 9
+; 0408     02 01                  DB 2, 1
+; 040A     05 08                  DB 5, 8
+; 040C     03 09                  DB 3, 9
+; 040E     05 01                  DB 5, 1
+; 0410     01 09                  DB 1, 9
+; 0412     01 01                  DB 1, 1
+; 0414     05 08                  DB 5, 8
+; 0416     02 09                  DB 2, 9
+; 0418     07 01                  DB 7, 1
+; 041A     01 09                  DB 1, 9
+; 041C     01 10                  DB 1, 16
+; 041E     01 00                  DB 1, 0
+; 0420     09 02                  DB 9, 2
+; 0422     03 03                  DB 3, 3
+; 0424     02 01                  DB 2, 1
+; 0426     03 09                  DB 3, 9
+; 0428     09 01                  DB 9, 1
+; 042A     05 08                  DB 5, 8
+; 042C     03 09                  DB 3, 9
+; 042E     04 01                  DB 4, 1
+; 0430     01 10                  DB 1, 16
+; 0432     01 00                  DB 1, 0
+; 0434     11 01                  DB 17, 1
+; 0436     10 08                  DB 16, 8
+; 0438     00 00                  DB 0, 0
+; 043A     0E 10 13 16 .. GUNS:   DB 14, 16, 19, 22, 22, 19, 16, 14
+;
+;                        ; the status bar, column by column, bit 0 is the lowest row
+; 0442     00 00 00 00 ..         ALIGN 64
+;                        STATUS:
+; 0480     00 00 00 00 ..         DB 0, 0, 0, 0, 0, 0, 98, 146, 146, 146, 140, 0, 126, 136, 136, 136
+; 0490     7E 00 FE 20 ..         DB 126, 0, 254, 32, 16, 8, 254, 0, 254, 130, 130, 68, 56, 0, 252, 2
+; 04A0     1C 02 FC 00 ..         DB 28, 2, 252, 0, 130, 254, 130, 0, 254, 144, 152, 148, 98, 0, 254, 146
+; 04B0     92 92 82 00 ..         DB 146, 146, 130, 0, 254, 130, 130, 68, 56, 0, 0, 0, 0, 0, 0, 0
+;
+;                        ; colours: walls 1-7 seen along x, then along y, then both again from far away
+;                                ALIGN 32
+; 04C0     00 30 38 0C .. PAINT:  DB 0, 0x30, 0x38, 0x0C, 0x0F, 0x33, 0x3F, 0x25
+; 04C8     00 20 24 08 ..         DB 0, 0x20, 0x24, 0x08, 0x0A, 0x22, 0x2A, 0x14
+; 04D0     00 20 24 08 ..         DB 0, 0x20, 0x24, 0x08, 0x0A, 0x22, 0x2A, 0x14
+; 04D8     00 10 14 04 ..         DB 0, 0x10, 0x14, 0x04, 0x05, 0x11, 0x15, 0x10
+;
+; 04E0     00 00 00 00 ..         ALIGN 256
+;                        OUTS:
+; 0500     D3 02                  OUT (PIXEL), A
+; 0502     D3 02                  OUT (PIXEL), A
+; 0504     D3 02                  OUT (PIXEL), A
+; 0506     D3 02                  OUT (PIXEL), A
+; 0508     D3 02                  OUT (PIXEL), A
+; 050A     D3 02                  OUT (PIXEL), A
+; 050C     D3 02                  OUT (PIXEL), A
+; 050E     D3 02                  OUT (PIXEL), A
+; 0510     D3 02                  OUT (PIXEL), A
+; 0512     D3 02                  OUT (PIXEL), A
+; 0514     D3 02                  OUT (PIXEL), A
+; 0516     D3 02                  OUT (PIXEL), A
+; 0518     D3 02                  OUT (PIXEL), A
+; 051A     D3 02                  OUT (PIXEL), A
+; 051C     D3 02                  OUT (PIXEL), A
+; 051E     D3 02                  OUT (PIXEL), A
+; 0520     D3 02                  OUT (PIXEL), A
+; 0522     D3 02                  OUT (PIXEL), A
+; 0524     D3 02                  OUT (PIXEL), A
+; 0526     D3 02                  OUT (PIXEL), A
+; 0528     D3 02                  OUT (PIXEL), A
+; 052A     D3 02                  OUT (PIXEL), A
+; 052C     D3 02                  OUT (PIXEL), A
+; 052E     D3 02                  OUT (PIXEL), A
+; 0530     D3 02                  OUT (PIXEL), A
+; 0532     D3 02                  OUT (PIXEL), A
+; 0534     D3 02                  OUT (PIXEL), A
+; 0536     D3 02                  OUT (PIXEL), A
+; 0538     D3 02                  OUT (PIXEL), A
+; 053A     D3 02                  OUT (PIXEL), A
+; 053C     D3 02                  OUT (PIXEL), A
+; 053E     D3 02                  OUT (PIXEL), A
+; 0540     D3 02                  OUT (PIXEL), A
+; 0542     D3 02                  OUT (PIXEL), A
+; 0544     D3 02                  OUT (PIXEL), A
+; 0546     D3 02                  OUT (PIXEL), A
+; 0548     D3 02                  OUT (PIXEL), A
+; 054A     D3 02                  OUT (PIXEL), A
+; 054C     D3 02                  OUT (PIXEL), A
+; 054E     D3 02                  OUT (PIXEL), A
+; 0550     D3 02                  OUT (PIXEL), A
+; 0552     D3 02                  OUT (PIXEL), A
+; 0554     D3 02                  OUT (PIXEL), A
+; 0556     D3 02                  OUT (PIXEL), A
+; 0558     D3 02                  OUT (PIXEL), A
+; 055A     D3 02                  OUT (PIXEL), A
+; 055C     D3 02                  OUT (PIXEL), A
+; 055E     D3 02                  OUT (PIXEL), A
+; 0560     D3 02                  OUT (PIXEL), A
+; 0562     D3 02                  OUT (PIXEL), A
+; 0564     D3 02                  OUT (PIXEL), A
+; 0566     D3 02                  OUT (PIXEL), A
+; 0568     D3 02                  OUT (PIXEL), A
+; 056A     D3 02                  OUT (PIXEL), A
+; 056C     C9                     RET
+;
+; 056D     00 00 00 00 ..         ALIGN 256
+;                        SINE:   ; 106 * sine, 256 to the turn
+; 0600     00 03 05 08 ..         DB 0, 3, 5, 8, 10, 13, 16, 18, 21, 23, 26, 28, 31, 33, 36, 38
+; 0610     29 2B 2D 30 ..         DB 41, 43, 45, 48, 50, 52, 54, 57, 59, 61, 63, 65, 67, 69, 71, 73
+; 0620     4B 4D 4F 50 ..         DB 75, 77, 79, 80, 82, 84, 85, 87, 88, 90, 91, 92, 93, 95, 96, 97
+; 0630     62 63 64 65 ..         DB 98, 99, 100, 101, 101, 102, 103, 103, 104, 104, 105, 105, 105, 106, 106, 106
+; 0640     6A 6A 6A 6A ..         DB 106, 106, 106, 106, 105, 105, 105, 104, 104, 103, 103, 102, 101, 101, 100, 99
+; 0650     62 61 60 5F ..         DB 98, 97, 96, 95, 93, 92, 91, 90, 88, 87, 85, 84, 82, 80, 79, 77
+; 0660     4B 49 47 45 ..         DB 75, 73, 71, 69, 67, 65, 63, 61, 59, 57, 54, 52, 50, 48, 45, 43
+; 0670     29 26 24 21 ..         DB 41, 38, 36, 33, 31, 28, 26, 23, 21, 18, 16, 13, 10, 8, 5, 3
+; 0680     00 FD FB F8 ..         DB 0, 253, 251, 248, 246, 243, 240, 238, 235, 233, 230, 228, 225, 223, 220, 218
+; 0690     D7 D5 D3 D0 ..         DB 215, 213, 211, 208, 206, 204, 202, 199, 197, 195, 193, 191, 189, 187, 185, 183
+; 06A0     B5 B3 B1 B0 ..         DB 181, 179, 177, 176, 174, 172, 171, 169, 168, 166, 165, 164, 163, 161, 160, 159
+; 06B0     9E 9D 9C 9B ..         DB 158, 157, 156, 155, 155, 154, 153, 153, 152, 152, 151, 151, 151, 150, 150, 150
+; 06C0     96 96 96 96 ..         DB 150, 150, 150, 150, 151, 151, 151, 152, 152, 153, 153, 154, 155, 155, 156, 157
+; 06D0     9E 9F A0 A1 ..         DB 158, 159, 160, 161, 163, 164, 165, 166, 168, 169, 171, 172, 174, 176, 177, 179
+; 06E0     B5 B7 B9 BB ..         DB 181, 183, 185, 187, 189, 191, 193, 195, 197, 199, 202, 204, 206, 208, 211, 213
+; 06F0     D7 DA DC DF ..         DB 215, 218, 220, 223, 225, 228, 230, 233, 235, 238, 240, 243, 246, 248, 251, 253
+;                        INVLO:  ; 256 * 212 / n: from one line of the map to the next, low bytes
+; 0700     D8 55 CD 92 ..         DB 216, 85, 205, 146, 28, 140, 158, 68, 241, 81, 49, 111, 246, 180, 159, 173
+; 0710     D9 1D 76 DF ..         DB 217, 29, 118, 223, 87, 220, 108, 5, 167, 80, 0, 182, 112, 48, 243, 187
+; 0720     86 54 25 F9 ..         DB 134, 84, 37, 249, 207, 167, 130, 94, 60, 28, 253, 224, 196, 169, 143, 119
+; 0730     5F 48 33 1E ..         DB 95, 72, 51, 30, 10, 246, 228, 210, 193, 176, 160, 144, 129, 114, 100, 87
+; 0740     49 3D 30 24 ..         DB 73, 61, 48, 36, 24, 13, 2, 247, 237, 226, 216, 207, 197, 188, 179, 171
+; 0750     A2 9A 92 8A ..         DB 162, 154, 146, 138, 130, 123, 115, 108, 101, 94, 88, 81, 75, 68, 62, 56
+; 0760     32 2D 27 21 ..         DB 50, 45, 39, 33, 28, 23, 17, 12, 7, 2, 254, 249, 244, 240, 235, 231
+; 0770     E2 DE DA D6 ..         DB 226, 222, 218, 214, 210, 206, 202, 198, 194, 191, 187, 183, 180, 176, 173, 170
+; 0780     A6 A3 A0 9D ..         DB 166, 163, 160, 157, 154, 151, 148, 145, 142, 139, 136, 133, 130, 128, 125, 122
+; 0790     78 75 72 70 ..         DB 120, 117, 114, 112, 109, 107, 105, 102, 100, 98, 95, 93, 91, 89, 86, 84
+; 07A0     52 50 4E 4C ..         DB 82, 80, 78, 76, 74, 72, 70, 68, 66, 64, 62, 60, 59, 57, 55, 53
+; 07B0     33 32 30 2E ..         DB 51, 50, 48, 46, 45, 43, 41, 40, 38, 37, 35, 33, 32, 30, 29, 27
+; 07C0     1A 18 17 16 ..         DB 26, 24, 23, 22, 20, 19, 17, 16, 15, 13, 12, 11, 9, 8, 7, 6
+; 07D0     04 03 02 01 ..         DB 4, 3, 2, 1, 255, 254, 253, 252, 251, 250, 248, 247, 246, 245, 244, 243
+; 07E0     F2 F1 F0 EF ..         DB 242, 241, 240, 239, 238, 236, 235, 234, 233, 232, 231, 230, 229, 229, 228, 227
+; 07F0     E2 E1 E0 DF ..         DB 226, 225, 224, 223, 222, 221, 220, 219, 218, 218, 217, 216, 215, 214, 213, 212
+;                        INVHI:  ; and high bytes
+; 0800     D6 8D 54 3C ..         DB 214, 141, 84, 60, 47, 38, 32, 28, 24, 22, 20, 18, 16, 15, 14, 13
+; 0810     0C 0C 0B 0A ..         DB 12, 12, 11, 10, 10, 9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6
+; 0820     06 06 06 05 ..         DB 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4
+; 0830     04 04 04 04 ..         DB 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+; 0840     03 03 03 03 ..         DB 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0850     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0860     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1
+; 0870     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 0880     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 0890     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 08A0     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 08B0     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 08C0     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 08D0     01 01 01 01 ..         DB 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; 08E0     00 00 00 00 ..         DB 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; 08F0     00 00 00 00 ..         DB 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+;                        FLATLO: ; 256 * 212 / (n / 8), for flat rays
+; 0900     D8 D8 D8 D8 ..         DB 216, 216, 216, 216, 216, 216, 216, 216, 136, 135, 134, 122, 174, 161, 247, 107
+; 0910     CA EA AD F9 ..         DB 202, 234, 173, 249, 187, 226, 97, 44, 57, 131, 0, 172, 130, 126, 155, 215
+; 0920     2F A0 29 C6 ..         DB 47, 160, 41, 198, 119, 58, 13, 240, 224, 222, 232, 253, 29, 70, 121, 181
+; 0930     F8 43 96 EF ..         DB 248, 67, 150, 239, 78, 179, 31, 143, 5, 127, 254, 129, 8, 148, 35, 181
+; 0940     4B E5 81 20 ..         DB 75, 229, 129, 32, 194, 103, 15, 184, 101, 19, 196, 119, 44, 226, 155, 85
+; 0950     11 CF 8F 50 ..         DB 17, 207, 143, 80, 18, 214, 155, 98, 42, 243, 190, 137, 86, 36, 242, 194
+; 0960     93 65 38 0C ..         DB 147, 101, 56, 12, 224, 182, 140, 99, 59, 19, 237, 199, 162, 125, 89, 54
+; 0970     13 F1 D0 AF ..         DB 19, 241, 208, 175, 143, 111, 80, 49, 19, 245, 216, 188, 159, 132, 104, 77
+; 0980     33 19 FF E6 ..         DB 51, 25, 255, 230, 205, 180, 156, 132, 109, 86, 63, 40, 18, 252, 231, 210
+; 0990     BD A8 94 80 ..         DB 189, 168, 148, 128, 108, 88, 69, 50, 31, 13, 250, 232, 214, 197, 179, 162
+; 09A0     91 80 70 60 ..         DB 145, 128, 112, 96, 79, 63, 48, 32, 17, 2, 242, 228, 213, 198, 184, 170
+; 09B0     9C 8E 80 73 ..         DB 156, 142, 128, 115, 101, 88, 75, 62, 49, 37, 24, 12, 255, 243, 231, 219
+; 09C0     CF C4 B8 AD ..         DB 207, 196, 184, 173, 162, 150, 139, 128, 117, 107, 96, 86, 75, 65, 55, 44
+; 09D0     22 18 0F 05 ..         DB 34, 24, 15, 5, 251, 242, 232, 223, 213, 204, 195, 186, 177, 168, 159, 151
+; 09E0     8E 85 7D 74 ..         DB 142, 133, 125, 116, 108, 100, 92, 83, 75, 67, 59, 52, 44, 36, 28, 21
+; 09F0     0D 06 FE F7 ..         DB 13, 6, 254, 247, 240, 233, 225, 218, 211, 204, 197, 190, 184, 177, 170, 163
+;                        FLATHI:
+; 0A00     D6 D6 D6 D6 ..         DB 214, 214, 214, 214, 214, 214, 214, 214, 199, 178, 161, 147, 135, 125, 116, 109
+; 0A10     66 60 5B 56 ..         DB 102, 96, 91, 86, 82, 78, 75, 72, 69, 66, 64, 61, 59, 57, 55, 53
+; 0A20     34 32 31 2F ..         DB 52, 50, 49, 47, 46, 45, 44, 42, 41, 40, 39, 38, 38, 37, 36, 35
+; 0A30     22 22 21 20 ..         DB 34, 34, 33, 32, 32, 31, 31, 30, 30, 29, 28, 28, 28, 27, 27, 26
+; 0A40     1A 19 19 19 ..         DB 26, 25, 25, 25, 24, 24, 24, 23, 23, 23, 22, 22, 22, 21, 21, 21
+; 0A50     15 14 14 14 ..         DB 21, 20, 20, 20, 20, 19, 19, 19, 19, 18, 18, 18, 18, 18, 17, 17
+; 0A60     11 11 11 11 ..         DB 17, 17, 17, 17, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15
+; 0A70     0F 0E 0E 0E ..         DB 15, 14, 14, 14, 14, 14, 14, 14, 14, 13, 13, 13, 13, 13, 13, 13
+; 0A80     0D 0D 0C 0C ..         DB 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 11, 11, 11
+; 0A90     0B 0B 0B 0B ..         DB 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 10, 10, 10, 10
+; 0AA0     0A 0A 0A 0A ..         DB 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 9, 9, 9, 9
+; 0AB0     09 09 09 09 ..         DB 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 8, 8, 8
+; 0AC0     08 08 08 08 ..         DB 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8
+; 0AD0     08 08 08 08 ..         DB 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7
+; 0AE0     07 07 07 07 ..         DB 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7
+; 0AF0     07 07 06 06 ..         DB 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6
+;                        NEAR:   ; half the height of a wall n / 64 squares away
+; 0B00     1B 1B 1B 1B ..         DB 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27
+; 0B10     1B 1B 1B 1B ..         DB 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27
+; 0B20     1B 1B 1B 1B ..         DB 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27
+; 0B30     1B 1B 1B 1B ..         DB 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 26, 26
+; 0B40     19 19 19 18 ..         DB 25, 25, 25, 24, 24, 24, 23, 23, 23, 22, 22, 22, 21, 21, 21, 21
+; 0B50     14 14 14 14 ..         DB 20, 20, 20, 20, 19, 19, 19, 19, 19, 18, 18, 18, 18, 18, 17, 17
+; 0B60     11 11 11 10 ..         DB 17, 17, 17, 16, 16, 16, 16, 16, 16, 16, 15, 15, 15, 15, 15, 15
+; 0B70     0F 0E 0E 0E ..         DB 15, 14, 14, 14, 14, 14, 14, 14, 14, 13, 13, 13, 13, 13, 13, 13
+; 0B80     0D 0D 0D 0C ..         DB 13, 13, 13, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 11, 11
+; 0B90     0B 0B 0B 0B ..         DB 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 10, 10, 10, 10
+; 0BA0     0A 0A 0A 0A ..         DB 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 9, 9, 9
+; 0BB0     09 09 09 09 ..         DB 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9
+; 0BC0     09 08 08 08 ..         DB 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8
+; 0BD0     08 08 08 08 ..         DB 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7
+; 0BE0     07 07 07 07 ..         DB 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7
+; 0BF0     07 07 07 07 ..         DB 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 6, 6, 6, 6
+;                        DISTANT: ; and n / 16 squares away
+; 0C00     1B 1B 1B 1B ..         DB 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 26
+; 0C10     19 17 16 15 ..         DB 25, 23, 22, 21, 20, 19, 18, 17, 17, 16, 15, 15, 14, 14, 13, 13
+; 0C20     0D 0C 0C 0C ..         DB 13, 12, 12, 12, 11, 11, 11, 10, 10, 10, 10, 9, 9, 9, 9, 9
+; 0C30     08 08 08 08 ..         DB 8, 8, 8, 8, 8, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 6
+; 0C40     06 06 06 06 ..         DB 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5
+; 0C50     05 05 05 05 ..         DB 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4
+; 0C60     04 04 04 04 ..         DB 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4
+; 0C70     04 04 04 04 ..         DB 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+; 0C80     03 03 03 03 ..         DB 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+; 0C90     03 03 03 03 ..         DB 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3
+; 0CA0     03 03 03 03 ..         DB 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0CB0     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0CC0     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0CD0     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0CE0     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+; 0CF0     02 02 02 02 ..         DB 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2
+;                        MAP:    ; 16 rows of 16 squares, the southern row first: 0 is free, else a wall
+; 0D00     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+; 0D10     01 00 00 00 ..         DB 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+; 0D20     01 00 07 00 ..         DB 1, 0, 7, 0, 0, 4, 4, 0, 0, 0, 0, 0, 0, 3, 0, 1
+; 0D30     01 00 07 00 ..         DB 1, 0, 7, 0, 0, 0, 0, 0, 0, 2, 0, 0, 3, 3, 0, 1
+; 0D40     01 00 00 00 ..         DB 1, 0, 0, 0, 5, 0, 0, 2, 2, 0, 4, 0, 0, 0, 0, 1
+; 0D50     01 00 05 05 ..         DB 1, 0, 5, 5, 5, 0, 0, 0, 0, 0, 4, 0, 0, 6, 0, 1
+; 0D60     01 00 00 00 ..         DB 1, 0, 0, 0, 0, 0, 0, 7, 0, 0, 4, 0, 0, 0, 0, 1
+; 0D70     01 00 00 03 ..         DB 1, 0, 0, 3, 3, 0, 0, 7, 0, 0, 0, 0, 2, 2, 0, 1
+; 0D80     01 00 00 00 ..         DB 1, 0, 0, 0, 0, 0, 0, 7, 0, 1, 0, 0, 0, 0, 0, 1
+; 0D90     01 06 00 06 ..         DB 1, 6, 0, 6, 0, 0, 3, 0, 0, 1, 1, 0, 0, 5, 0, 1
+; 0DA0     01 00 00 00 ..         DB 1, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 5, 0, 1
+; 0DB0     01 00 00 02 ..         DB 1, 0, 0, 2, 0, 0, 3, 0, 0, 0, 4, 0, 0, 5, 0, 1
+; 0DC0     01 00 00 02 ..         DB 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 1
+; 0DD0     01 00 00 02 ..         DB 1, 0, 0, 2, 2, 0, 0, 2, 0, 0, 4, 4, 4, 0, 0, 1
+; 0DE0     01 00 00 00 ..         DB 1, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1
+; 0DF0     01 01 01 01 ..         DB 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1
+;

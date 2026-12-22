@@ -1,6 +1,6 @@
 # Example builder
 
-Makes the example projects in `Assets/Resources/BundledProjects` (Basics, Clock, Computer).
+Makes the example projects in `Assets/Resources/BundledProjects` (Basics, Clock, Computer, Z80).
 
 Every chip is written in `parts.py` the way you would draw it: the parts are placed on the
 grid by hand, inputs on the left and outputs on the right, in columns in the order the
@@ -29,3 +29,16 @@ clock, pulse, ROM, displays); RAM, registers and counters are flip-flops made of
 `Tools/EngineTests/Tests/ComputerExampleTests.cs` run the gate-level CPU against the same
 model). `programs/snake.asm` is the game; the build writes it to the project as
 `Programs/snake.txt`, one hex word per line with the assembly as a comment.
+
+## The Z80
+
+Too big to place by hand. `z80_control.py` has the control equations of the instructions,
+`pla.py` turns them into planes of NANDs and `z80.py` puts the processor together;
+`floorplan.py` places the parts in the order of the signals and bundles the wires into named
+buses. `z80_computer.py` is the computer around it. `netlist.py` flattens a chip to its gates,
+to test it outside the game.
+
+`z80asm.py` is a small assembler for the programs. The ROM holds `Programs/maze.txt`, a walk
+through a maze seen from the inside (`programs/maze.asm`; `maze.py` works out its tables and
+the route). `Programs/squares.txt` comes with it as a second program: choose it in the ROM
+chips to run it.

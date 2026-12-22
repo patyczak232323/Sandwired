@@ -8,6 +8,7 @@ and keys.
 
 import os
 
+import maze
 import z80asm
 from rw import Chip
 from z80 import HI2LO
@@ -326,14 +327,20 @@ def computer(p):
     return c
 
 
-PROGRAM_FILE = "program.txt"
+PROGRAM_FILE = "maze.txt"
+OTHER_FILE = "squares.txt"
 
 
-def load(name):
-    """The words of programs/NAME.asm (the first byte of a word is the low one, as in .bin
-    and Intel HEX files), and the text of the program file."""
-    with open(os.path.join(HERE, "programs", name + ".asm")) as f:
-        data, listing = z80asm.assemble(f.read())
+def squares():
+    with open(os.path.join(HERE, "programs", "squares.asm")) as f:
+        return f.read()
+
+
+def build(source):
+    """The words of a program (the first byte of a word is the low one, as in .bin and Intel
+    HEX files), and the text of its program file."""
+    data, listing = z80asm.assemble(source)
+    assert len(data) <= 4096, len(data)
     data = data + [0] * (len(data) % 2)
     words = [data[i + 1] << 8 | data[i] for i in range(0, len(data), 2)]
     out = [" ".join(f"{w:04X}" for w in words[i:i + 8]) + f"   ; {2 * i:04X}" for i in range(0, len(words), 8)]
@@ -344,15 +351,16 @@ def load(name):
     return words, "\n".join(out) + "\n"
 
 
-def project(program="squares"):
+def project():
     """The Z80 project: the processor and the computer around it."""
     import z80
     from floorplan import tidy
-    words, text = load(program)
+    words, text = build(maze.source())
     p = z80.project()
     p.startup = "COMPUTER"
     p.steps_per_second = 100000
     p.programs[PROGRAM_FILE] = text
+    p.programs[OTHER_FILE] = build(squares())[1]
     p.collections.append(("COMPUTER", []))
     for f in (ram_byte, ram8, ram64, hold8, lambda p: tidy(ram256(p)), lambda p: tidy(rom4k(p, words)), lambda p: tidy(counter8(p)),
               lambda p: tidy(screen(p)), lambda p: tidy(bus(p)), computer):
