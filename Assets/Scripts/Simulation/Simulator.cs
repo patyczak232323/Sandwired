@@ -717,6 +717,7 @@ namespace DLS.Simulation
 				for (SimChip invalidate = cmd.modifyTarget; invalidate != null; invalidate = invalidate.ParentChip)
 				{
 					invalidate.CompiledExecutor = null;
+					invalidate.StepExecutor = null;
 					if (invalidate.FeedbackExecutor != null)
 					{
 						if (invalidate.FeedbackExecutor.RuntimeActive)

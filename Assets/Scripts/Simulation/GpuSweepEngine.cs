@@ -3,13 +3,14 @@ using System.Collections.Generic;
 
 namespace DLS.Simulation
 {
-	// Evaluates every gate at every gate delay, or every short chain of gates inside a
-	// combinational chip (see GpuConeMapper), with sweep.comp. That is more work than following
+	// Evaluates every gate at every gate delay, with sweep.comp. That is more work than following
 	// the changes, but work that the whole card shares.
 	internal sealed class GpuSweepEngine : IDisposable
 	{
 		const int PreferredWorkGroupSize = 256;
-		const int MaxConeNands = 8; // more hardly saves sweeps
+		// Up to 8, GpuConeMapper takes several NANDs inside a combinational chip in one sweep.
+		// That is faster, but swallows short pulses that a latch outside the chip would catch.
+		const int MaxConeNands = 1;
 		const int PerWord = 8; // signals; as in sweep.comp
 		const int LocalWords = 3000; // that fit into the memory of one work group; as in sweep.comp
 

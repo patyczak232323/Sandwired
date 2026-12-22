@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Unity.IL2CPP.CompilerServices;
+using static DLS.Simulation.BitCircuit;
 
 namespace DLS.Simulation
 {
@@ -36,7 +37,6 @@ namespace DLS.Simulation
 	internal sealed class StateShortcut
 	{
 		const uint DisconnectedState = 0xFFFF0000u;
-		const int PinBits = 16;
 
 		// Off: every chip with memory is simulated gate by gate. Results do not depend on it.
 		public static volatile bool Enabled = true;
@@ -58,64 +58,43 @@ namespace DLS.Simulation
 		const int MaxFormulas = 1 << 18;
 		const int MaxRestingInts = 1 << 21;
 
-		enum Kind : byte
-		{
-			Input,
-			Zero,
-			One,
-			Nand,
-			And,
-			Or,
-			Copy
-		}
-
 		readonly GateProgram program;
 		readonly int inputCount;
-		readonly int slotCount;
 
-		// The chip as single-bit nodes, by slot * PinBits + bit.
-		readonly Dictionary<int, int> nodeOfBit = new();
-		readonly List<Kind> kindList = new();
-		readonly List<int> firstList = new();
-		readonly List<int> secondList = new();
-		readonly List<int> bitList = new();
-		Kind[] kinds;
-		int[] first;
-		int[] second;
-		int[] bitOfNode;
-		int[] readerStart;
-		int[] readers;
+		// The chip as single-bit nodes, see BitCircuit.
+		readonly BitCircuit circuit;
+		readonly Dictionary<int, int> nodeOfBit;
+		readonly Kind[] kinds;
+		readonly int[] first;
+		readonly int[] second;
+		readonly int[] bitOfNode;
+		readonly int[] readerStart;
+		readonly int[] readers;
+		readonly int[] order;
+		readonly bool[] reachesLatch;
+		readonly int[] orderToLatches;
+		readonly int[] wiringOperations;
 
-		// The latches: enough gates that without them the rest has no loops. Each has a bit in
-		// the state words.
-		int[] latches;
+		// The latches, each with a bit in the state words.
+		readonly int[] latches;
 		int[] latchWord;
 		int[] latchBit;
-		// All other nodes that are not inputs or constants, each after the ones it reads.
-		int[] order;
-		// Whether a node has any effect on a latch, and those of order that do.
-		bool[] reachesLatch;
-		int[] orderToLatches;
-		// Splitters, mergers and buses, for WriteGates.
-		int[] wiringOperations;
+		int[] latchNumber;
 		// Words of a State: 0, then the inputs now, then the inputs before, then the latches.
 		int wordCount;
 
-		// The outputs: a node per bit, the node that connects a tri-state output (-1 for none),
-		// or the input that is passed on unchanged (-1 for none).
 		readonly int[] outputSlots;
 		readonly uint[] outputConstants;
-		int[][] outputNodes;
-		int[] outputEnable;
-		int[] outputInput;
-		// Inputs with a way to an output that passes no gate. A disconnected one would show
-		// there, which nodes leave out, so then the gates have to do it.
-		bool[] mustBeConnected;
-		// The flags of disconnected pins that an output always carries, see FlagsOf.
-		uint[] outputFlags;
+		readonly int[][] outputNodes;
+		readonly int[] outputEnable;
+		readonly int[] outputInput;
+		// Of a disconnected input on its way to an output, which nodes leave out: then the gates
+		// have to do it.
+		readonly bool[] mustBeConnected;
+		readonly uint[] outputFlags;
 
 		// Which bits of each input the gates read, and whether the input steers the chip.
-		uint[] usedBits;
+		readonly uint[] usedBits;
 		bool[] steers;
 		int[] steeringShift;
 		int[] dataFlag;
@@ -151,12 +130,12 @@ namespace DLS.Simulation
 		readonly Stopwatch working = new();
 
 		// Working memory of Work. Nothing stays marked.
-		int[] values;
-		bool[] marked;
+		readonly int[] values;
+		readonly bool[] marked;
 		int[] markedList;
 		int[] batch;
-		int[] stagedNode;
-		int[] stagedValue;
+		readonly int[] stagedNode;
+		readonly int[] stagedValue;
 
 		// What a change of the inputs does. For each word that changes:
 		// [word, bits that stay, number of moves, of formulas and of trees, then all of those]
@@ -190,157 +169,46 @@ namespace DLS.Simulation
 			internal ulong Steering;
 		}
 
-		// Null when the chip uses something that cannot be expressed in single bits, or when its
-		// transitions would not be simpler than its gates.
-		public static StateShortcut TryCreate(GateProgram program, int slotCount, int inputCount, int[] outputSlots, uint[] outputConstants)
+		// Null when the transitions of the chip would not be simpler than its gates.
+		public static StateShortcut TryCreate(BitCircuit circuit, GateProgram program, int inputCount, int[] outputSlots, uint[] outputConstants)
 		{
 			int nands = 0;
 			for (int i = 0; i < program.OperationCount; i++)
 			{
-				if (program.KindOf(i) == (int)GateProgram.Op.Rom) return null;
 				if (program.KindOf(i) == (int)GateProgram.Op.Nand) nands++;
 			}
 			if (nands < MinNands) return null;
 
-			StateShortcut shortcut = new(program, slotCount, inputCount, outputSlots, outputConstants);
-			return shortcut.Build() && shortcut.ChooseSteering() ? shortcut : null;
+			StateShortcut shortcut = new(circuit, program, inputCount, outputSlots, outputConstants);
+			return shortcut.ChooseSteering() ? shortcut : null;
 		}
 
-		StateShortcut(GateProgram program, int slotCount, int inputCount, int[] outputSlots, uint[] outputConstants)
+		StateShortcut(BitCircuit circuit, GateProgram program, int inputCount, int[] outputSlots, uint[] outputConstants)
 		{
+			this.circuit = circuit;
 			this.program = program;
-			this.slotCount = slotCount;
 			this.inputCount = inputCount;
 			this.outputSlots = outputSlots;
 			this.outputConstants = outputConstants;
-		}
-
-		// ---- The chip as single-bit nodes ----
-
-		bool Build()
-		{
-			int[] operationOf = new int[slotCount];
-			Array.Fill(operationOf, -1);
-			for (int i = 0; i < program.OperationCount; i++) operationOf[program.DestinationOf(i)] = i;
-
-			Queue<int> open = new();
-			int zero = AddNode(Kind.Zero, -1);
-			int one = AddNode(Kind.One, -1);
-
-			int BitOf(int operand, int bit)
-			{
-				if (bit < 0 || bit >= PinBits) return zero;
-				if (operand < 0) return ((program.ConstantOf(operand) >> bit) & 1) != 0 ? one : zero;
-				if (operand >= inputCount && operationOf[operand] < 0) return zero;
-				int key = operand * PinBits + bit;
-				if (nodeOfBit.TryGetValue(key, out int node)) return node;
-				node = AddNode(Kind.Input, key);
-				nodeOfBit.Add(key, node);
-				// Not an input: its kind follows below.
-				if (operand >= inputCount) open.Enqueue(node);
-				return node;
-			}
-
-			List<int> wiring = new();
-			for (int i = 0; i < program.OperationCount; i++)
-			{
-				if (program.KindOf(i) == (int)GateProgram.Op.Nand) BitOf(program.DestinationOf(i), 0);
-				else wiring.Add(i);
-			}
-			wiringOperations = wiring.ToArray();
-
-			mustBeConnected = new bool[inputCount];
-			outputFlags = new uint[outputSlots.Length];
-			outputNodes = new int[outputSlots.Length][];
-			outputEnable = new int[outputSlots.Length];
-			outputInput = new int[outputSlots.Length];
-			for (int i = 0; i < outputSlots.Length; i++)
-			{
-				outputEnable[i] = outputInput[i] = -1;
-				int slot = outputSlots[i];
-				if (slot < 0) continue;
-				if (slot < inputCount)
-				{
-					outputInput[i] = slot;
-					continue;
-				}
-
-				int operation = operationOf[slot];
-				if (operation < 0) return false;
-				if (program.KindOf(operation) == (int)GateProgram.Op.TriState)
-				{
-					program.OperandsOf(operation, out int data, out int enable, out _);
-					slot = data;
-					outputEnable[i] = BitOf(enable, 0);
-				}
-				int flags = FlagsOf(slot, operationOf, 0);
-				if (flags < 0) return false;
-				outputFlags[i] = (uint)flags << PinBits;
-				slot = outputSlots[i];
-
-				outputNodes[i] = new int[PinBits];
-				for (int bit = 0; bit < PinBits; bit++) outputNodes[i][bit] = BitOf(slot, bit);
-			}
-
-			while (open.Count > 0)
-			{
-				int node = open.Dequeue();
-				int operation = operationOf[bitList[node] / PinBits];
-				int bit = bitList[node] % PinBits;
-				program.OperandsOf(operation, out int a, out int b, out int argument);
-				Kind kind = Kind.Copy;
-				int x = zero, y = -1;
-				switch ((GateProgram.Op)program.KindOf(operation))
-				{
-					case GateProgram.Op.Nand:
-						if (bit > 0) break;
-						kind = Kind.Nand;
-						x = BitOf(a, 0);
-						y = BitOf(b, 0);
-						break;
-					case GateProgram.Op.TriState:
-						kind = Kind.And;
-						x = BitOf(a, bit);
-						y = BitOf(b, 0);
-						break;
-					case GateProgram.Op.ShiftMask:
-						if (bit == 0) x = BitOf(a, argument);
-						break;
-					case GateProgram.Op.Nibble:
-						if (bit < 4) x = BitOf(a, argument + bit);
-						break;
-					case GateProgram.Op.Merge4To8:
-						kind = Kind.Or;
-						x = BitOf(b, bit);
-						y = BitOf(a, bit - 4);
-						break;
-					case GateProgram.Op.MergeBits:
-						program.IsMerge(operation, out List<int> bits);
-						if (bit < bits.Count) x = BitOf(bits[bit], 0);
-						break;
-					case GateProgram.Op.Copy:
-						x = BitOf(a, bit);
-						break;
-				}
-
-				kindList[node] = kind;
-				firstList[node] = x;
-				secondList[node] = y < 0 ? x : y;
-			}
-
-			kinds = kindList.ToArray();
-			first = firstList.ToArray();
-			second = secondList.ToArray();
-			bitOfNode = bitList.ToArray();
-			BuildReaders();
-
-			usedBits = new uint[inputCount];
-			for (int node = 0; node < kinds.Length; node++)
-			{
-				if (kinds[node] == Kind.Input) usedBits[bitOfNode[node] / PinBits] |= 1u << (bitOfNode[node] % PinBits);
-			}
-
-			if (!FindLatches()) return false;
+			nodeOfBit = circuit.NodeOfBit;
+			kinds = circuit.Kinds;
+			first = circuit.First;
+			second = circuit.Second;
+			bitOfNode = circuit.BitOfNode;
+			readerStart = circuit.ReaderStart;
+			readers = circuit.Readers;
+			order = circuit.Order;
+			reachesLatch = circuit.ReachesLatch;
+			orderToLatches = circuit.OrderToLatches;
+			wiringOperations = circuit.WiringOperations;
+			outputNodes = circuit.OutputNodes;
+			outputEnable = circuit.OutputEnable;
+			outputInput = circuit.OutputInput;
+			mustBeConnected = circuit.MustBeConnected;
+			outputFlags = circuit.OutputFlags;
+			usedBits = circuit.UsedBits;
+			// LayOutState sorts them.
+			latches = (int[])circuit.Latches.Clone();
 			LayOutState();
 
 			values = new int[kinds.Length];
@@ -349,244 +217,6 @@ namespace DLS.Simulation
 			batch = new int[kinds.Length];
 			stagedNode = new int[kinds.Length];
 			stagedValue = new int[kinds.Length];
-			return true;
-		}
-
-		int AddNode(Kind kind, int bit)
-		{
-			kindList.Add(kind);
-			firstList.Add(-1);
-			secondList.Add(-1);
-			bitList.Add(bit);
-			return kindList.Count - 1;
-		}
-
-		// The flags of disconnected pins that a signal always carries, such as those of the bits
-		// of a bus that nothing drives; nodes leave them out. -1 if they come and go. The inputs
-		// that this marks are taken as connected.
-		int FlagsOf(int slot, int[] operationOf, int depth)
-		{
-			if (slot < 0) return (int)(program.ConstantOf(slot) >> PinBits);
-			if (slot < inputCount)
-			{
-				mustBeConnected[slot] = true;
-				return 0;
-			}
-			int operation = operationOf[slot];
-			if (operation < 0) return 0;
-			if (depth > 32) return -1;
-
-			program.OperandsOf(operation, out int a, out int b, out int argument);
-			GateProgram.Op kind = (GateProgram.Op)program.KindOf(operation);
-			switch (kind)
-			{
-				case GateProgram.Op.Nand: return 0;
-				case GateProgram.Op.MergeBits:
-				{
-					program.IsMerge(operation, out List<int> bits);
-					int merged = 0;
-					for (int bit = 0; bit < bits.Count; bit++)
-					{
-						int one = FlagsOf(bits[bit], operationOf, depth + 1);
-						if (one < 0) return -1;
-						merged |= (one & 1) << bit;
-					}
-					return merged;
-				}
-				case GateProgram.Op.ShiftMask or GateProgram.Op.Nibble or GateProgram.Op.Copy or GateProgram.Op.Merge4To8:
-				{
-					int flags = FlagsOf(a, operationOf, depth + 1);
-					if (flags < 0 || kind == GateProgram.Op.Copy) return flags;
-					if (kind != GateProgram.Op.Merge4To8) return (flags >> argument) & (kind == GateProgram.Op.Nibble ? 0xF : 1);
-					int low = FlagsOf(b, operationOf, depth + 1);
-					return low < 0 ? -1 : (low & 0xF) | ((flags & 0xF) << 4);
-				}
-				default: return -1;
-			}
-		}
-
-		void BuildReaders()
-		{
-			readerStart = new int[kinds.Length + 1];
-			for (int node = 0; node < kinds.Length; node++)
-			{
-				if (first[node] < 0) continue;
-				readerStart[first[node] + 1]++;
-				if (second[node] != first[node]) readerStart[second[node] + 1]++;
-			}
-			for (int i = 0; i < kinds.Length; i++) readerStart[i + 1] += readerStart[i];
-
-			readers = new int[readerStart[kinds.Length]];
-			int[] fill = (int[])readerStart.Clone();
-			for (int node = 0; node < kinds.Length; node++)
-			{
-				if (first[node] < 0) continue;
-				readers[fill[first[node]]++] = node;
-				if (second[node] != first[node]) readers[fill[second[node]]++] = node;
-			}
-		}
-
-		// Picks NANDs until the rest has no loops: one of every two that feed each other (a
-		// latch), then what the remaining loops need. More than necessary does no harm.
-		bool FindLatches()
-		{
-			int count = kinds.Length;
-			bool[] cut = new bool[count];
-
-			int ReaderCount(int node) => readerStart[node + 1] - readerStart[node];
-			for (int node = 0; node < count; node++)
-			{
-				if (kinds[node] != Kind.Nand) continue;
-				for (int side = 0; side < 2 && !cut[node]; side++)
-				{
-					int other = side == 0 ? first[node] : second[node];
-					if (kinds[other] != Kind.Nand || cut[other]) continue;
-					if (first[other] != node && second[other] != node) continue;
-					cut[ReaderCount(other) > ReaderCount(node) ? other : node] = true;
-				}
-			}
-
-			// In each part of the rest that has loops, cut the busiest NAND and look again.
-			int[] region = new int[count];
-			List<int> all = new();
-			for (int node = 0; node < count; node++)
-			{
-				if (first[node] >= 0 && !cut[node]) all.Add(node);
-			}
-			Stack<List<int>> open = new();
-			open.Push(all);
-			int regionNumber = 0;
-			long work = 0;
-			while (open.Count > 0)
-			{
-				List<int> nodes = open.Pop();
-				regionNumber++;
-				foreach (int node in nodes) region[node] = regionNumber;
-				work += nodes.Count;
-				if (work > 5_000_000) return false;
-
-				foreach (List<int> loop in LoopsIn(nodes, region, regionNumber))
-				{
-					HashSet<int> inside = new(loop);
-					int best = -1;
-					long bestWeight = -1;
-					foreach (int node in loop)
-					{
-						if (kinds[node] != Kind.Nand) continue;
-						long inputs = (inside.Contains(first[node]) ? 1 : 0) + (second[node] != first[node] && inside.Contains(second[node]) ? 1 : 0);
-						long outputs = 0;
-						for (int i = readerStart[node]; i < readerStart[node + 1]; i++)
-						{
-							if (inside.Contains(readers[i])) outputs++;
-						}
-						if (inputs * outputs <= bestWeight) continue;
-						bestWeight = inputs * outputs;
-						best = node;
-					}
-
-					if (best < 0) return false;
-					cut[best] = true;
-					loop.Remove(best);
-					if (loop.Count > 0) open.Push(loop);
-				}
-			}
-
-			List<int> latchList = new();
-			for (int node = 0; node < count; node++)
-			{
-				if (cut[node]) latchList.Add(node);
-			}
-			latches = latchList.ToArray();
-			if (latches.Length == 0) return false;
-
-			int[] waiting = new int[count];
-			Queue<int> ready = new();
-			for (int node = 0; node < count; node++)
-			{
-				if (first[node] < 0 || cut[node]) ready.Enqueue(node);
-				else waiting[node] = first[node] == second[node] ? 1 : 2;
-			}
-			List<int> sorted = new();
-			while (ready.Count > 0)
-			{
-				int node = ready.Dequeue();
-				if (first[node] >= 0 && !cut[node]) sorted.Add(node);
-				for (int i = readerStart[node]; i < readerStart[node + 1]; i++)
-				{
-					int reader = readers[i];
-					if (!cut[reader] && --waiting[reader] == 0) ready.Enqueue(reader);
-				}
-			}
-			order = sorted.ToArray();
-
-			reachesLatch = new bool[count];
-			Stack<int> behind = new(latches);
-			while (behind.Count > 0)
-			{
-				int node = behind.Pop();
-				if (reachesLatch[node]) continue;
-				reachesLatch[node] = true;
-				if (first[node] < 0) continue;
-				behind.Push(first[node]);
-				behind.Push(second[node]);
-			}
-			orderToLatches = Array.FindAll(order, node => reachesLatch[node]);
-			return Array.TrueForAll(waiting, w => w == 0);
-		}
-
-		// The strongly connected parts with a loop among the given nodes, which are those of a
-		// region (Tarjan's algorithm, without recursion).
-		List<List<int>> LoopsIn(List<int> nodes, int[] region, int number)
-		{
-			List<List<int>> loops = new();
-			Dictionary<int, int> index = new(nodes.Count);
-			Dictionary<int, int> low = new(nodes.Count);
-			HashSet<int> onStack = new();
-			Stack<int> stack = new();
-			Stack<(int node, int next)> path = new();
-
-			void Enter(int node)
-			{
-				int number = index.Count;
-				index[node] = number;
-				low[node] = number;
-				stack.Push(node);
-				onStack.Add(node);
-				path.Push((node, readerStart[node]));
-			}
-
-			foreach (int root in nodes)
-			{
-				if (index.ContainsKey(root)) continue;
-				Enter(root);
-				while (path.Count > 0)
-				{
-					(int node, int next) = path.Pop();
-					if (next < readerStart[node + 1])
-					{
-						path.Push((node, next + 1));
-						int reader = readers[next];
-						if (region[reader] != number) continue;
-						if (!index.ContainsKey(reader)) Enter(reader);
-						else if (onStack.Contains(reader)) low[node] = Math.Min(low[node], index[reader]);
-						continue;
-					}
-
-					if (path.Count > 0) low[path.Peek().node] = Math.Min(low[path.Peek().node], low[node]);
-					if (low[node] != index[node]) continue;
-					List<int> part = new();
-					int member;
-					do
-					{
-						member = stack.Pop();
-						onStack.Remove(member);
-						part.Add(member);
-					} while (member != node);
-					if (part.Count > 1 || first[node] == node || second[node] == node) loops.Add(part);
-				}
-			}
-
-			return loops;
 		}
 
 		// Latches that play the same part lie side by side in the state words, in the order of
@@ -801,18 +431,6 @@ namespace DLS.Simulation
 
 		// ---- Working out a transition ----
 
-		int Evaluate(int node, int[] values)
-		{
-			int a = values[first[node]];
-			switch (kinds[node])
-			{
-				case Kind.Nand: return formulas.Nand(a, values[second[node]]);
-				case Kind.And: return formulas.Not(formulas.Nand(a, values[second[node]]));
-				case Kind.Or: return formulas.Nand(formulas.Not(a), formulas.Not(values[second[node]]));
-				default: return a;
-			}
-		}
-
 		void LimitFormulas()
 		{
 			if (formulas.Count <= MaxFormulas && (long)resting.Count * kinds.Length <= MaxRestingInts) return;
@@ -833,41 +451,9 @@ namespace DLS.Simulation
 			return rest;
 		}
 
-		// A formula for every node (the latches and the ones in nodes) of the chip at rest, in
-		// the latches and those inputs that are variables (the ones before the change). At rest
-		// every gate gives what its inputs say, so putting one into the other is right in any
-		// order. Null when that does not come to an end.
-		int[] Rest(uint[] inputs, bool[] variable, int[] nodes)
-		{
-			int[] values = new int[kinds.Length];
-			for (int node = 0; node < kinds.Length; node++)
-			{
-				if (kinds[node] == Kind.One) values[node] = 1;
-				if (kinds[node] != Kind.Input) continue;
-				int input = bitOfNode[node] / PinBits, bit = bitOfNode[node] % PinBits;
-				values[node] = variable[input] ? formulas.Variable(variableBefore[input] + bit) : (int)((inputs[input] >> bit) & 1);
-			}
-			for (int i = 0; i < latches.Length; i++) values[latches[i]] = formulas.Variable(firstLatchVariable + i);
-
-			const int maxPasses = 12;
-			bool changed = true;
-			for (int pass = 0; changed && pass < maxPasses && !formulas.Failed; pass++)
-			{
-				changed = false;
-				foreach (int[] part in new[] { nodes, latches })
-				{
-					foreach (int node in part)
-					{
-						int value = Evaluate(node, values);
-						if (value == values[node]) continue;
-						values[node] = value;
-						changed = true;
-					}
-				}
-			}
-
-			return changed || formulas.Failed ? null : values;
-		}
+		// See BitCircuit.Rest; variable inputs are those before the change.
+		int[] Rest(uint[] inputs, bool[] variable, int[] nodes) =>
+			circuit.Rest(formulas, (input, bit) => variable[input] ? formulas.Variable(variableBefore[input] + bit) : (int)((inputs[input] >> bit) & 1), latches, firstLatchVariable, nodes);
 
 		// What the change from rest to these inputs does. Null when that is left to the gates.
 		Transition Work(int[] rest, uint[] now, Predicate<int> dataChanged)
@@ -925,7 +511,7 @@ namespace DLS.Simulation
 					int node = batch[i];
 					marked[node] = false;
 					if (tooMuch) continue;
-					int value = Evaluate(node, values);
+					int value = circuit.Evaluate(node, values, formulas);
 					if (value == values[node]) continue;
 					stagedNode[staged] = node;
 					stagedValue[staged++] = value;
@@ -1289,6 +875,19 @@ namespace DLS.Simulation
 
 		// ---- Running ----
 
+		// What a latch of the circuit holds.
+		public bool Read(State state, int latch)
+		{
+			if (latchNumber == null)
+			{
+				int[] numbers = new int[kinds.Length];
+				for (int i = 0; i < latches.Length; i++) numbers[latches[i]] = i;
+				latchNumber = numbers;
+			}
+			int number = latchNumber[latch];
+			return ((state.Words[latchWord[number]] >> latchBit[number]) & 1) != 0;
+		}
+
 		public bool CanTakeOver(uint[] inputs)
 		{
 			for (int i = 0; i < inputCount; i++)
@@ -1577,127 +1176,6 @@ namespace DLS.Simulation
 				Size += part.Length;
 				places.Add(part, at);
 				return at;
-			}
-		}
-
-		// Boolean functions as reduced ordered decision diagrams: equal functions are the same
-		// number, and 0 and 1 are the constants.
-		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
-		sealed class Bdd
-		{
-			int[] variable = new int[1024];
-			int[] low = new int[1024];
-			int[] high = new int[1024];
-			// Functions with the same hash, from heads on; 0 ends the chain.
-			int[] chain = new int[1024];
-			int[] heads = new int[1024];
-			// Results of Nand that were needed lately.
-			const int CacheBits = 14;
-			readonly ulong[] cacheKey = new ulong[1 << CacheBits];
-			readonly int[] cacheValue = new int[1 << CacheBits];
-			int limit = int.MaxValue;
-
-			public int Count { get; private set; }
-			// Set when there were too many functions; what was computed since Allow is wrong.
-			public bool Failed { get; private set; }
-
-			public Bdd() => Clear();
-
-			public void Clear()
-			{
-				Count = 2;
-				variable[0] = variable[1] = int.MaxValue;
-				Array.Clear(heads, 0, heads.Length);
-				Array.Clear(cacheKey, 0, cacheKey.Length);
-				Failed = false;
-			}
-
-			public void Allow(int more)
-			{
-				limit = Count + more;
-				Failed = false;
-			}
-
-			public int VariableOf(int f) => variable[f];
-			public int Low(int f) => low[f];
-			public int High(int f) => high[f];
-			public int Variable(int v) => Make(v, 0, 1);
-			public int Not(int f) => Nand(f, f);
-
-			// The function that f is when a variable has this value.
-			public int With(int f, int v, bool value)
-			{
-				if (variable[f] > v) return f;
-				if (variable[f] == v) return value ? high[f] : low[f];
-				return Make(variable[f], With(low[f], v, value), With(high[f], v, value));
-			}
-
-			int Bucket(int v, int l, int h)
-			{
-				uint hash = unchecked((uint)v * 0x9E3779B1u ^ (uint)l * 0x85EBCA77u ^ (uint)h * 0xC2B2AE3Du);
-				return (int)((hash ^ (hash >> 15)) & (uint)(heads.Length - 1));
-			}
-
-			int Make(int v, int l, int h)
-			{
-				if (l == h) return l;
-				for (int f = heads[Bucket(v, l, h)]; f != 0; f = chain[f])
-				{
-					if (variable[f] == v && low[f] == l && high[f] == h) return f;
-				}
-				if (Count >= limit)
-				{
-					Failed = true;
-					return 0;
-				}
-
-				if (Count == variable.Length) Grow();
-				int added = Count++;
-				variable[added] = v;
-				low[added] = l;
-				high[added] = h;
-				int bucket = Bucket(v, l, h);
-				chain[added] = heads[bucket];
-				heads[bucket] = added;
-				return added;
-			}
-
-			void Grow()
-			{
-				int size = variable.Length * 2;
-				Array.Resize(ref variable, size);
-				Array.Resize(ref low, size);
-				Array.Resize(ref high, size);
-				Array.Resize(ref chain, size);
-				heads = new int[size];
-				for (int f = 2; f < Count; f++)
-				{
-					int bucket = Bucket(variable[f], low[f], high[f]);
-					chain[f] = heads[bucket];
-					heads[bucket] = f;
-				}
-			}
-
-			public int Nand(int a, int b)
-			{
-				if (a == 0 || b == 0) return 1;
-				if (a == 1) a = b;
-				else if (b == 1) b = a;
-				if (a == 1 || Failed) return 0;
-				if (a > b) (a, b) = (b, a);
-
-				ulong key = ((ulong)(uint)a << 32) | (uint)b;
-				int entry = (int)(unchecked(key * 0x9E3779B97F4A7C15UL) >> (64 - CacheBits));
-				if (cacheKey[entry] == key) return cacheValue[entry];
-
-				int v = Math.Min(variable[a], variable[b]);
-				int l = Nand(variable[a] == v ? low[a] : a, variable[b] == v ? low[b] : b);
-				int h = Nand(variable[a] == v ? high[a] : a, variable[b] == v ? high[b] : b);
-				int result = Make(v, l, h);
-				if (Failed) return 0;
-				cacheKey[entry] = key;
-				cacheValue[entry] = result;
-				return result;
 			}
 		}
 	}

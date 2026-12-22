@@ -80,13 +80,40 @@ namespace DLS.Simulation
 		// The range in blocks of each gate and split word.
 		readonly int[] blockStart;
 
-		// Working memory of Settle, shared by the executors: empty between converged settles.
-		readonly bool[] dirty;
-		int[] dirtyList;
-		int[] batch;
-		int dirtyCount;
-		readonly int[] stagedRecord;
-		readonly uint[] stagedValue;
+		readonly int recordWords;
+
+		// The records to evaluate in the next sweep, and room for their results.
+		internal sealed class Work
+		{
+			internal readonly bool[] Dirty;
+			internal int[] DirtyList;
+			internal int DirtyCount;
+			internal int[] Batch;
+			internal readonly int[] StagedRecord;
+			internal readonly uint[] StagedValue;
+
+			// Whether the next sweep has anything to do.
+			public bool Pending => DirtyCount > 0;
+
+			internal Work(LaneProgram program)
+			{
+				int records = program.table.Length / Stride;
+				Dirty = new bool[program.table.Length];
+				DirtyList = new int[records];
+				Batch = new int[records];
+				StagedRecord = new int[records];
+				StagedValue = new uint[program.recordWords];
+			}
+
+			internal void Clear()
+			{
+				Array.Clear(Dirty, 0, Dirty.Length);
+				DirtyCount = 0;
+			}
+		}
+
+		// For the executors that only call Settle: nothing is marked between converged settles.
+		public readonly Work SharedWork;
 
 		// Length of the state array Settle works on.
 		public int StateLength { get; }
@@ -467,7 +494,6 @@ namespace DLS.Simulation
 			for (int w = 0; w < wordCount; w++) blockStart[w + 1] += blockStart[w];
 
 			table = new int[records.Count * Stride];
-			int recordWords = 0;
 			for (int i = 0; i < records.Count; i++)
 			{
 				int at = i * Stride;
@@ -479,11 +505,7 @@ namespace DLS.Simulation
 				recordWords += records[i].words;
 			}
 
-			dirty = new bool[table.Length];
-			dirtyList = new int[records.Count];
-			batch = new int[records.Count];
-			stagedRecord = new int[records.Count];
-			stagedValue = new uint[recordWords];
+			SharedWork = new Work(this);
 		}
 
 		// The operations that take the bits off the same bus, as the slots of its bits (-1 for
@@ -528,7 +550,7 @@ namespace DLS.Simulation
 		}
 
 		// Fills the words from the slots. The slots must be a settled state.
-		public void Pack(uint[] state)
+		public void Pack(uint[] state, Work work)
 		{
 			for (int g = 0; g < gateWordCount; g++)
 			{
@@ -543,20 +565,39 @@ namespace DLS.Simulation
 			{
 				if (table[record] == Split) state[table[record + 2]] = SplitWord(state[table[record + 1]], unchecked((uint)table[record + 3]));
 			}
-			for (int w = 0; w < laneSlots.Length; w++) CopyBlocks(state, blockStart[w], blockStart[w + 1], state[slotCount + w]);
+			for (int w = 0; w < laneSlots.Length; w++) CopyBlocks(state, work, blockStart[w], blockStart[w + 1], state[slotCount + w]);
 			for (int slot = 0; slot < slotCount; slot++)
 			{
 				for (int i = linkStart[slot]; i < linkStart[slot + 1]; i += 2) SetLane(state, links[i], links[i + 1], state[slot]);
 			}
 
 			// Nothing has changed, so nothing is marked.
-			ClearMarks();
+			work.Clear();
 		}
 
-		void ClearMarks()
+		// Where the lane of each slot is, for Read: the word and the lane, or -1 and the slot.
+		(int word, int lane)[] places;
+
+		// What the gate in a slot gives, without Unpack.
+		public bool Read(uint[] state, int slot)
 		{
-			Array.Clear(dirty, 0, dirty.Length);
-			dirtyCount = 0;
+			if (places == null)
+			{
+				(int word, int lane)[] found = new (int, int)[slotCount];
+				for (int i = 0; i < slotCount; i++) found[i] = (-1, i);
+				for (int w = 0; w < laneSlots.Length; w++)
+				{
+					for (int lane = 0; lane < laneSlots[w].Length; lane++)
+					{
+						if (laneSlots[w][lane] >= 0) found[laneSlots[w][lane]] = (slotCount + w, lane);
+					}
+				}
+				foreach ((int twinSlot, int twin) in twins) found[twinSlot] = found[twin];
+				places = found;
+			}
+
+			(int word, int bit) = places[slot];
+			return ((word < 0 ? state[bit] : state[word] >> bit) & 1) != 0;
 		}
 
 		// Brings every slot up to date with the words.
@@ -607,24 +648,24 @@ namespace DLS.Simulation
 		}
 
 		// Sets a slot and marks what reads it, directly or through wiring, for the next sweep.
-		public void SetSlot(uint[] state, int slot, uint value)
+		public void SetSlot(uint[] state, Work work, int slot, uint value)
 		{
 			state[slot] = value;
-			Mark(readerStart[slot], readerStart[slot + 1]);
-			Follow(state, linkStart[slot], linkStart[slot + 1], value);
+			Mark(work, readers, readerStart[slot], readerStart[slot + 1]);
+			Follow(state, work, linkStart[slot], linkStart[slot + 1], value);
 		}
 
 		// Sets a gate or split word and marks what reads it, as SetSlot does.
-		void SetWord(uint[] state, int word, uint value)
+		void SetWord(uint[] state, Work work, int word, uint value)
 		{
 			uint changed = state[word] ^ value;
 			if (changed == 0) return;
 			state[word] = value;
-			Mark(readerStart[word], readerStart[word + 1]);
+			Mark(work, readers, readerStart[word], readerStart[word + 1]);
 
 			int index = word - slotCount;
 			int block = blockStart[index], end = blockStart[index + 1];
-			if (block != end) CopyBlocks(state, block, end, value);
+			if (block != end) CopyBlocks(state, work, block, end, value);
 
 			bool split = index >= gateWordCount;
 			if (split) changed |= changed >> 16;
@@ -634,23 +675,23 @@ namespace DLS.Simulation
 			uint laneMask = split ? PinState.SingleBitMask : 1u;
 			for (int lane = 0; changed != 0; lane++, changed >>= 1)
 			{
-				if ((changed & 1u) != 0) SetSlot(state, slots[lane], (value >> lane) & laneMask);
+				if ((changed & 1u) != 0) SetSlot(state, work, slots[lane], (value >> lane) & laneMask);
 			}
 		}
 
-		void Follow(uint[] state, int link, int end, uint value)
+		void Follow(uint[] state, Work work, int link, int end, uint value)
 		{
 			for (; link < end; link += 2)
 			{
 				int word = links[link];
 				uint before = state[word];
 				SetLane(state, word, links[link + 1], value);
-				if (state[word] != before) Mark(readerStart[word], readerStart[word + 1]);
+				if (state[word] != before) Mark(work, readers, readerStart[word], readerStart[word + 1]);
 			}
 		}
 
 		// Brings the wiring words that take lanes of a word up to date, given its value.
-		void CopyBlocks(uint[] state, int block, int end, uint value)
+		void CopyBlocks(uint[] state, Work work, int block, int end, uint value)
 		{
 			for (; block < end; block += BlockStride)
 			{
@@ -663,105 +704,110 @@ namespace DLS.Simulation
 				uint after = (before & ~(mask << shift)) | (lanes << shift);
 				if (after == before) continue;
 				state[word] = after;
-				Mark(readerStart[word], readerStart[word + 1]);
+				Mark(work, readers, readerStart[word], readerStart[word + 1]);
 			}
 		}
 
-		void Mark(int reader, int end)
+		static void Mark(Work work, int[] readers, int reader, int end)
 		{
 			for (; reader < end; reader++)
 			{
 				int record = readers[reader];
-				if (dirty[record]) continue;
-				dirty[record] = true;
-				dirtyList[dirtyCount++] = record;
+				if (work.Dirty[record]) continue;
+				work.Dirty[record] = true;
+				work.DirtyList[work.DirtyCount++] = record;
 			}
 		}
 
 		// GateProgram.Settle on slots and words. Without convergence nothing stays marked; the
 		// caller must Unpack and start again from GateProgram.
-		public int Settle(uint[] state, int maxSweeps, out bool converged)
+		public int Settle(uint[] state, Work work, int maxSweeps, out bool converged)
 		{
-			int[] table = this.table;
-			bool[] dirty = this.dirty;
-			int[] stagedRecord = this.stagedRecord;
-			uint[] stagedValue = this.stagedValue;
-
 			for (int sweep = 0; sweep < maxSweeps; sweep++)
 			{
-				int batchCount = dirtyCount;
-				(batch, dirtyList) = (dirtyList, batch);
-				dirtyCount = 0;
-				int[] current = batch;
+				if (Sweep(state, work)) continue;
+				converged = true;
+				return sweep + 1;
+			}
 
-				int staged = 0;
-				int values = 0;
-				for (int i = 0; i < batchCount; i++)
+			work.Clear();
+			converged = false;
+			return maxSweeps;
+		}
+
+		// One gate delay: evaluates the marked records and marks the readers of what changed.
+		// False if nothing did.
+		public bool Sweep(uint[] state, Work work)
+		{
+			int[] table = this.table;
+			bool[] dirty = work.Dirty;
+			int[] stagedRecord = work.StagedRecord;
+			uint[] stagedValue = work.StagedValue;
+
+			int batchCount = work.DirtyCount;
+			int[] batch = work.DirtyList;
+			(work.Batch, work.DirtyList) = (batch, work.Batch);
+			work.DirtyCount = 0;
+
+			int staged = 0;
+			int values = 0;
+			for (int i = 0; i < batchCount; i++)
+			{
+				int record = batch[i];
+				dirty[record] = false;
+				int a = table[record];
+				int b = table[record + 1];
+				int destination = table[record + 2];
+				uint mask = unchecked((uint)table[record + 3]);
+				int last = table[record + 4] - 1;
+				if (last > 0)
 				{
-					int record = current[i];
-					dirty[record] = false;
-					int a = table[record];
-					int b = table[record + 1];
-					int destination = table[record + 2];
-					uint mask = unchecked((uint)table[record + 3]);
-					int last = table[record + 4] - 1;
-					if (last > 0)
+					uint difference = 0;
+					for (int w = 0; w < last; w++)
 					{
-						uint difference = 0;
-						for (int w = 0; w < last; w++)
-						{
-							uint lanes = ~(state[a + w] & state[b + w]);
-							stagedValue[values + w] = lanes;
-							difference |= lanes ^ state[destination + w];
-						}
-						uint lastLanes = ~(state[a + last] & state[b + last]) & mask;
-						stagedValue[values + last] = lastLanes;
-						difference |= lastLanes ^ state[destination + last];
-						if (difference == 0) continue;
-						stagedRecord[staged++] = record;
-						values += last + 1;
-						continue;
+						uint lanes = ~(state[a + w] & state[b + w]);
+						stagedValue[values + w] = lanes;
+						difference |= lanes ^ state[destination + w];
 					}
-
-					uint value = a >= 0
-						? ~(state[a] & state[b]) & mask
-						: a == SingleOperation
-							? program.Evaluate(b, state)
-							: a == Split
-								? SplitWord(state[b], mask)
-								: MergeWord(a, state[b], unchecked((int)mask));
-					if (value == state[destination]) continue;
+					uint lastLanes = ~(state[a + last] & state[b + last]) & mask;
+					stagedValue[values + last] = lastLanes;
+					difference |= lastLanes ^ state[destination + last];
+					if (difference == 0) continue;
 					stagedRecord[staged++] = record;
-					stagedValue[values++] = value;
+					values += last + 1;
+					continue;
 				}
 
-				if (staged == 0)
+				uint value = a >= 0
+					? ~(state[a] & state[b]) & mask
+					: a == SingleOperation
+						? program.Evaluate(b, state)
+						: a == Split
+							? SplitWord(state[b], mask)
+							: MergeWord(a, state[b], unchecked((int)mask));
+				if (value == state[destination]) continue;
+				stagedRecord[staged++] = record;
+				stagedValue[values++] = value;
+			}
+
+			values = 0;
+			for (int i = 0; i < staged; i++)
+			{
+				int record = stagedRecord[i];
+				int destination = table[record + 2];
+				if (destination < slotCount)
 				{
-					converged = true;
-					return sweep + 1;
+					SetSlot(state, work, destination, stagedValue[values++]);
+					continue;
 				}
 
-				values = 0;
-				for (int i = 0; i < staged; i++)
+				for (int end = destination + table[record + 4]; destination < end; destination++)
 				{
-					int record = stagedRecord[i];
-					int destination = table[record + 2];
-					if (destination < slotCount)
-					{
-						SetSlot(state, destination, stagedValue[values++]);
-						continue;
-					}
-
-					for (int end = destination + table[record + 4]; destination < end; destination++)
-					{
-						SetWord(state, destination, stagedValue[values++]);
-					}
+					SetWord(state, work, destination, stagedValue[values++]);
 				}
 			}
 
-			ClearMarks();
-			converged = false;
-			return maxSweeps;
+			return staged > 0;
 		}
 	}
 }

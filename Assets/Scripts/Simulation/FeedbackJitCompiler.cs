@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -45,6 +46,8 @@ namespace DLS.Simulation
 
 		static readonly object programCacheLock = new();
 		static ConditionalWeakTable<ChipDescription, ProgramHolder> programs = new();
+		// Those of chips without memory, for PrepareStepping.
+		static ConditionalWeakTable<ChipDescription, ProgramHolder> plainPrograms = new();
 
 		public static string LastFailureReason { get; private set; } = string.Empty;
 
@@ -53,6 +56,7 @@ namespace DLS.Simulation
 			lock (programCacheLock)
 			{
 				programs = new ConditionalWeakTable<ChipDescription, ProgramHolder>();
+				plainPrograms = new ConditionalWeakTable<ChipDescription, ProgramHolder>();
 			}
 		}
 
@@ -77,13 +81,55 @@ namespace DLS.Simulation
 			if (executor != null) simChip.FeedbackExecutor = executor;
 		}
 
+		// Gets a closed chip ready to run gate delay by gate delay, whether it has memory or not.
+		// False if it cannot, so its gates have to be simulated in the open.
+		internal static bool PrepareStepping(SimChip chip)
+		{
+			if (chip.StepExecutor != null && (chip.FeedbackExecutor == null || chip.StepExecutor == chip.FeedbackExecutor)) return true;
+			if (chip.FeedbackExecutor != null)
+			{
+				chip.StepExecutor = chip.FeedbackExecutor;
+				return true;
+			}
+
+			chip.StepExecutor = PlainProgramOf(chip)?.CreateExecutor(chip);
+			return chip.StepExecutor != null;
+		}
+
+		// The gates of a chip, whether it has memory or not. Null if it has something in it that a
+		// closed chip cannot contain.
+		internal static CompiledFeedbackProgram PlainProgramOf(SimChip chip)
+		{
+			ProgramHolder holder;
+			lock (programCacheLock) plainPrograms.TryGetValue(chip.Description, out holder);
+			if (holder == null)
+			{
+				CompiledFeedbackProgram program = null;
+				try
+				{
+					program = CompileProgram(chip, false);
+				}
+				catch (Exception e)
+				{
+					LastFailureReason = e.GetType().Name + ": " + e.Message;
+				}
+
+				lock (programCacheLock)
+				{
+					if (!plainPrograms.TryGetValue(chip.Description, out holder)) plainPrograms.Add(chip.Description, holder = new ProgramHolder(program));
+				}
+			}
+
+			return holder.Program;
+		}
+
 		// Compiles a private program for one chip, outside the program cache. Null when the chip
 		// is not supported. Used by the tests.
 		internal static CompiledFeedbackProgram TryCompileStandalone(SimChip root, string chipName)
 		{
 			try
 			{
-				return CompileProgram(root, chipName);
+				return CompileProgram(root, true);
 			}
 			catch (Exception)
 			{
@@ -104,7 +150,7 @@ namespace DLS.Simulation
 			CompiledFeedbackProgram program;
 			try
 			{
-				program = CompileProgram(representative, description.Name);
+				program = CompileProgram(representative, true);
 			}
 			catch (Exception e)
 			{
@@ -123,11 +169,12 @@ namespace DLS.Simulation
 			return program;
 		}
 
-		static CompiledFeedbackProgram CompileProgram(SimChip root, string chipName)
+		// onlyMemory: null for a chip without loops, and for one that runs faster in parts.
+		static CompiledFeedbackProgram CompileProgram(SimChip root, bool onlyMemory)
 		{
 			if (root == null || root.ChipType != ChipType.Custom) return null;
 
-			if (HasDeepCombinationalPart(root)) return null;
+			if (onlyMemory && HasDeepCombinationalPart(root)) return null;
 
 			Stopwatch timer = Stopwatch.StartNew();
 
@@ -145,7 +192,7 @@ namespace DLS.Simulation
 			}
 
 			primitiveChips.RemoveAll(c => c.OutputPins.Length == 0);
-			if (primitiveChips.Count < MinPrimitiveNodeCount) return null;
+			if (onlyMemory && primitiveChips.Count < MinPrimitiveNodeCount) return null;
 			if (primitiveChips.Count > MaxPrimitiveNodeCount) return null;
 
 			Dictionary<SimPin, SimPin> incomingSource = BuildIncomingSourceMap(localPins, localPinSet);
@@ -201,7 +248,8 @@ namespace DLS.Simulation
 
 			// This accelerator is intentionally reserved for graphs that really contain a
 			// cycle. Acyclic custom chips are handled more efficiently by the existing JIT.
-			if (!ContainsCycle(indegree, outgoing)) return null;
+			bool hasLoops = ContainsCycle(indegree, outgoing);
+			if (onlyMemory && !hasLoops) return null;
 
 			SignalRef[] rootOutputs = new SignalRef[root.OutputPins.Length];
 			for (int i = 0; i < root.OutputPins.Length; i++) rootOutputs[i] = resolver.Resolve(root.OutputPins[i]);
@@ -228,7 +276,35 @@ namespace DLS.Simulation
 				outputSlots,
 				outputConstants,
 				orderedPrimitiveOutputs.Count,
+				hasLoops,
 				timer.Elapsed.TotalMilliseconds);
+		}
+
+		static readonly Dictionary<ChipType, CompiledFeedbackProgram> primitivePrograms = new();
+
+		// A built-in chip as a program of its own, to look at with the same means as a closed
+		// chip. Null if it is not one that a closed chip can contain.
+		internal static CompiledFeedbackProgram ProgramOfPrimitive(SimChip chip)
+		{
+			if (!IsSupportedPrimitive(chip.ChipType)) return null;
+			lock (programCacheLock)
+			{
+				if (primitivePrograms.TryGetValue(chip.ChipType, out CompiledFeedbackProgram known)) return known;
+
+				int inputCount = chip.InputPins.Length;
+				SignalRef[] inputs = new SignalRef[inputCount];
+				for (int i = 0; i < inputCount; i++) inputs[i] = SignalRef.FromSlot(i, -1);
+				SignalRef[] outputs = new SignalRef[chip.OutputPins.Length];
+				int[] outputSlots = new int[outputs.Length];
+				for (int i = 0; i < outputs.Length; i++) outputs[i] = SignalRef.FromSlot(outputSlots[i] = inputCount + i, 0);
+
+				GateProgram.Builder builder = new();
+				// What a ROM holds makes no difference.
+				AddNode(builder, new CompiledNode(chip.ChipType, inputs, outputs, chip.ChipType == ChipType.Rom_256x16 ? new uint[256] : null));
+				CompiledFeedbackProgram program = new(builder.Build(), inputCount + outputs.Length, inputCount, outputs.Length, 1, outputSlots, new uint[outputs.Length], outputs.Length, false, 0);
+				primitivePrograms.Add(chip.ChipType, program);
+				return program;
+			}
 		}
 
 		static bool HasDeepCombinationalPart(SimChip chip)
@@ -243,6 +319,16 @@ namespace DLS.Simulation
 			}
 
 			return false;
+		}
+
+		// The same in every copy of a chip: Simulator.StepChipReorder moves them about in the
+		// copies that it runs.
+		internal static SimChip[] SubChipsInOrder(SimChip chip)
+		{
+			SimChip[] subChips = chip.SubChips;
+			bool sorted = true;
+			for (int i = 1; i < subChips.Length && sorted; i++) sorted = subChips[i - 1].ID <= subChips[i].ID;
+			return sorted ? subChips : subChips.OrderBy(subChip => subChip.ID).ToArray();
 		}
 
 		static void CollectLocalGraph(
@@ -264,10 +350,7 @@ namespace DLS.Simulation
 
 			if (chip.ChipType == ChipType.Custom)
 			{
-				for (int i = 0; i < chip.SubChips.Length; i++)
-				{
-					CollectLocalGraph(chip.SubChips[i], pins, pinSet, primitiveChips);
-				}
+				foreach (SimChip subChip in SubChipsInOrder(chip)) CollectLocalGraph(subChip, pins, pinSet, primitiveChips);
 			}
 			else
 			{
@@ -530,6 +613,8 @@ namespace DLS.Simulation
 		public readonly int OutputCount;
 		public readonly int PrimitiveNodeCount;
 		public readonly int PrimitiveOutputCount;
+		// Whether the chip has memory.
+		public readonly bool HasLoops;
 		public readonly double CompileMilliseconds;
 
 		public readonly GateProgram Program;
@@ -543,6 +628,140 @@ namespace DLS.Simulation
 		volatile bool shortcutPrepared;
 		bool shortcutRequested;
 
+		readonly object analysisLock = new();
+		bool analysed;
+		BitCircuit bits;
+		TimingProof timing;
+		int[,] delays;
+		ulong[][] bitsBehind;
+
+		// The chip as single-bit nodes; null if it cannot be expressed like that.
+		public BitCircuit Bits
+		{
+			get
+			{
+				lock (analysisLock)
+				{
+					if (analysed) return bits;
+					analysed = true;
+					try
+					{
+						bits = BitCircuit.TryCreate(Program, ScratchCount, InputCount, outputSlots);
+						if (bits != null && HasLoops) timing = new TimingProof(bits, InputCount, OutputCount);
+					}
+					catch (Exception)
+					{
+						// The gates do it, as ever.
+					}
+					return bits;
+				}
+			}
+		}
+
+		// Tells whether it matters when the inputs change. Null if that cannot be found out.
+		public TimingProof Timing => Bits == null ? null : timing;
+
+		// The fewest gate delays from an input to an output; -1 if there is no way that passes a
+		// gate.
+		public int DelayOf(int input, int output)
+		{
+			lock (analysisLock)
+			{
+				delays ??= FindDelays();
+				return delays[input, output];
+			}
+		}
+
+		int[,] FindDelays()
+		{
+			List<int>[] readers = new List<int>[ScratchCount];
+			for (int i = 0; i < Program.OperationCount; i++)
+			{
+				foreach (int operand in Program.OperandsOfOperation(i))
+				{
+					if (operand >= 0) (readers[operand] ??= new List<int>()).Add(Program.DestinationOf(i));
+				}
+			}
+
+			int[,] found = new int[InputCount, OutputCount];
+			int[] distance = new int[ScratchCount];
+			Queue<int> open = new();
+			for (int input = 0; input < InputCount; input++)
+			{
+				Array.Fill(distance, -1);
+				distance[input] = 0;
+				open.Enqueue(input);
+				while (open.Count > 0)
+				{
+					int slot = open.Dequeue();
+					if (readers[slot] == null) continue;
+					foreach (int reader in readers[slot])
+					{
+						if (distance[reader] >= 0) continue;
+						distance[reader] = distance[slot] + 1;
+						open.Enqueue(reader);
+					}
+				}
+
+				for (int output = 0; output < OutputCount; output++)
+				{
+					int slot = outputSlots[output];
+					found[input, output] = slot < InputCount ? -1 : distance[slot];
+				}
+			}
+
+			return found;
+		}
+
+		// The bits of the inputs that a bit of an output follows from, as a set of
+		// input * PinBits + bit. Null for none.
+		public ulong[] BitsBehind(int output, int bit)
+		{
+			lock (analysisLock)
+			{
+				if (bitsBehind == null)
+				{
+					bitsBehind = new ulong[OutputCount * BitCircuit.PinBits][];
+					int[] operationOf = new int[ScratchCount];
+					Array.Fill(operationOf, -1);
+					for (int i = 0; i < Program.OperationCount; i++) operationOf[Program.DestinationOf(i)] = i;
+					for (int i = 0; i < bitsBehind.Length; i++) bitsBehind[i] = FindBitsBehind(outputSlots[i / BitCircuit.PinBits], i % BitCircuit.PinBits, operationOf);
+				}
+				return bitsBehind[output * BitCircuit.PinBits + bit];
+			}
+		}
+
+		ulong[] FindBitsBehind(int outputSlot, int outputBit, int[] operationOf)
+		{
+			// Passed on over nothing but wires: those are wires of the circuit around it, too.
+			if (outputSlot < InputCount) return null;
+			ulong[] found = null;
+			HashSet<int> seen = new();
+			Stack<int> open = new();
+			List<(int slot, int bit)> read = new();
+			open.Push(outputSlot * BitCircuit.PinBits + outputBit);
+			while (open.Count > 0)
+			{
+				int next = open.Pop();
+				int operation = operationOf[next / BitCircuit.PinBits];
+				if (operation < 0) continue;
+				read.Clear();
+				Program.BitsRead(operation, next % BitCircuit.PinBits, read);
+				foreach ((int slot, int bit) in read)
+				{
+					if (slot < 0 || bit < 0 || bit >= BitCircuit.PinBits) continue;
+					int key = slot * BitCircuit.PinBits + bit;
+					if (!seen.Add(key)) continue;
+					if (slot >= InputCount) open.Push(key);
+					else (found ??= new ulong[(InputCount * BitCircuit.PinBits + 63) / 64])[key / 64] |= 1UL << key % 64;
+				}
+			}
+			return found;
+		}
+
+		// The input that an output passes on over nothing but wires, or -1.
+		public int InputPassedOnBy(int output) => outputSlots[output] < InputCount ? outputSlots[output] : -1;
+
 		public CompiledFeedbackProgram(
 			GateProgram program,
 			int scratchCount,
@@ -552,6 +771,7 @@ namespace DLS.Simulation
 			int[] outputSlots,
 			uint[] outputConstants,
 			int primitiveOutputCount,
+			bool hasLoops,
 			double compileMilliseconds)
 		{
 			Program = program;
@@ -563,6 +783,7 @@ namespace DLS.Simulation
 			OutputCount = outputCount;
 			PrimitiveNodeCount = primitiveNodeCount;
 			PrimitiveOutputCount = primitiveOutputCount;
+			HasLoops = hasLoops;
 			CompileMilliseconds = compileMilliseconds;
 		}
 
@@ -577,7 +798,7 @@ namespace DLS.Simulation
 				{
 					try
 					{
-						shortcut = StateShortcut.TryCreate(Program, ScratchCount, InputCount, outputSlots, outputConstants);
+						if (HasLoops && Bits != null) shortcut = StateShortcut.TryCreate(Bits, Program, InputCount, outputSlots, outputConstants);
 					}
 					catch (Exception)
 					{
@@ -622,11 +843,12 @@ namespace DLS.Simulation
 			return new CompiledFeedbackExecutor(this, primitiveOutputs.ToArray(), fullSweeps);
 		}
 
-		static void CollectPrimitiveOutputs(SimChip chip, List<SimPin> outputs)
+		// The pins behind the slots from InputCount on.
+		public static void CollectPrimitiveOutputs(SimChip chip, List<SimPin> outputs)
 		{
 			if (chip.ChipType == ChipType.Custom)
 			{
-				for (int i = 0; i < chip.SubChips.Length; i++) CollectPrimitiveOutputs(chip.SubChips[i], outputs);
+				foreach (SimChip subChip in FeedbackJitCompiler.SubChipsInOrder(chip)) CollectPrimitiveOutputs(subChip, outputs);
 				return;
 			}
 
@@ -675,6 +897,8 @@ namespace DLS.Simulation
 		// and their slots are stale until lanes.Unpack. Null: every gate lives in its slot.
 		readonly LaneProgram lanes;
 		bool packed;
+		// What Step has left to do in lanes.
+		LaneProgram.Work laneWork;
 		// While shortcut is set, the chip's memory is in shortcutState, and current and the
 		// words are stale until WriteGates. The gates run first, and again after a change that
 		// the shortcut cannot do: longer each time if that happens often.
@@ -689,9 +913,13 @@ namespace DLS.Simulation
 		public bool Ready { get; private set; }
 		public bool Disabled => disabled;
 		public bool RuntimeActive { get; private set; }
+		public CompiledFeedbackProgram Program => program;
+		public int InputPassedOnBy(int output) => program.InputPassedOnBy(output);
 		public int PrimitiveNodeCount => program.PrimitiveNodeCount;
 		public double CompileMilliseconds => program.CompileMilliseconds;
 		public int LastSweepCount { get; private set; }
+		// As of the last Evaluate or Step.
+		public uint[] Outputs => outputs;
 		internal bool UsesShortcut => shortcut;
 
 		public CompiledFeedbackExecutor(CompiledFeedbackProgram program, SimPin[] primitiveOutputPins, bool fullSweeps = false)
@@ -723,6 +951,16 @@ namespace DLS.Simulation
 			packed = false;
 			shortcut = false;
 			Ready = true;
+		}
+
+		// After SynchronizeFromChipTree: what the gates give, on the outputs of the chip.
+		public void WriteOutputPins(SimChip chip)
+		{
+			program.WriteOutputs(current, outputs);
+			for (int i = 0; i < outputs.Length && i < chip.OutputPins.Length; i++)
+			{
+				if (program.InputPassedOnBy(i) < 0) chip.OutputPins[i].State = outputs[i];
+			}
 		}
 
 		public void SetRuntimeActive(bool active)
@@ -757,6 +995,11 @@ namespace DLS.Simulation
 		internal void TryUseShortcut(bool wait = false)
 		{
 			gateSettles = 0;
+			if (!program.HasLoops)
+			{
+				gateSettlesWanted = int.MaxValue;
+				return;
+			}
 			if (!program.PrepareShortcut(wait)) return;
 			if (program.Shortcut == null)
 			{
@@ -801,6 +1044,100 @@ namespace DLS.Simulation
 			}
 
 			return false;
+		}
+
+		// ---- Gate delay by gate delay ----
+		//
+		// Instead of settling at once, the chip can run along with the gates around it, one gate
+		// delay at a time: every signal leaves it in the same delta cycle as if it were open.
+
+		// Gets a chip at rest ready for Step, before any of its inputs change.
+		public void PrepareStep(SimChip chip)
+		{
+			if (shortcut) LeaveShortcut();
+			// Without memory, the inputs tell what every gate gives.
+			else if (!program.HasLoops) Evaluate(chip, out _, out _);
+		}
+
+		// One gate delay. more: it has not come to rest, so it wants another one.
+		public uint[] Step(SimChip chip, out bool more)
+		{
+			if (shortcut) LeaveShortcut();
+			GateProgram gates = program.Program;
+			if (!packed && settled && lanes != null && !settleState.Pending)
+			{
+				laneWork ??= new LaneProgram.Work(lanes);
+				lanes.Pack(current, laneWork);
+				packed = true;
+			}
+
+			int inputCount = Math.Min(program.InputCount, chip.InputPins.Length);
+			if (packed)
+			{
+				laneWork ??= new LaneProgram.Work(lanes);
+				for (int i = 0; i < inputCount; i++)
+				{
+					uint state = chip.InputPins[i].State;
+					if (current[i] != state) lanes.SetSlot(current, laneWork, i, state);
+					lastStableInputs[i] = state;
+				}
+
+				lanes.Sweep(current, laneWork);
+				more = laneWork.Pending;
+			}
+			else
+			{
+				if (!settled) gates.MarkAll(settleState);
+				settled = true;
+				for (int i = 0; i < inputCount; i++)
+				{
+					uint state = chip.InputPins[i].State;
+					if (current[i] != state) gates.MarkReaders(settleState, i);
+					current[i] = lastStableInputs[i] = state;
+				}
+
+				gates.Settle(current, settleState, 1, out _);
+				more = settleState.Pending;
+			}
+
+			// Evaluate goes on from here once the chip is at rest.
+			hasStableInputSnapshot = inputCount == lastStableInputs.Length;
+			program.WriteOutputs(current, outputs);
+			return outputs;
+		}
+
+		// What a latch of program.Bits holds, while the chip is at rest.
+		public bool ReadLatch(int node)
+		{
+			if (shortcut) return program.Shortcut.Read(shortcutState, node);
+			int slot = program.Bits.BitOfNode[node] / BitCircuit.PinBits;
+			return packed ? lanes.Read(current, slot) : (current[slot] & 1) != 0;
+		}
+
+		// All steps until the chip comes to rest, or gates that keep oscillating one at a time.
+		public uint[] FinishSteps(SimChip chip, out bool converged)
+		{
+			int steps = Math.Clamp(program.PrimitiveNodeCount + 64, 256, 4096);
+			bool more = true;
+			for (int i = 0; more && i < steps; i++) Step(chip, out more);
+			converged = !more;
+			if (more)
+			{
+				AbandonSteps();
+				if (packed) lanes.Unpack(current);
+				packed = false;
+				converged = SettleOneAtATime();
+				settled = converged;
+				program.WriteOutputs(current, outputs);
+			}
+			return outputs;
+		}
+
+		// Forgets what is left to do.
+		public void AbandonSteps()
+		{
+			laneWork?.Clear();
+			GateProgram.ClearMarks(settleState);
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -854,10 +1191,10 @@ namespace DLS.Simulation
 				for (int i = 0; i < inputCount; i++)
 				{
 					uint state = chip.InputPins[i].State;
-					if (current[i] != state) lanes.SetSlot(current, i, state);
+					if (current[i] != state) lanes.SetSlot(current, lanes.SharedWork, i, state);
 				}
 
-				sweepCount = lanes.Settle(current, maxSweeps, out converged);
+				sweepCount = lanes.Settle(current, lanes.SharedWork, maxSweeps, out converged);
 				if (!converged)
 				{
 					lanes.Unpack(current);
@@ -883,7 +1220,7 @@ namespace DLS.Simulation
 				if (!converged) GateProgram.ClearMarks(settleState);
 				if (converged && lanes != null)
 				{
-					lanes.Pack(current);
+					lanes.Pack(current, lanes.SharedWork);
 					packed = true;
 				}
 			}

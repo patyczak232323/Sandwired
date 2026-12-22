@@ -263,6 +263,42 @@ namespace DLS.Simulation
 
 		internal uint ConstantOf(int operand) => constants[~operand];
 
+		// The bits that a bit of an operation's result follows from. A constant has a negative
+		// slot, and bits that no pin has can come up.
+		internal void BitsRead(int operation, int bit, List<(int slot, int bit)> read)
+		{
+			OperandsOf(operation, out int a, out int b, out int argument);
+			switch ((Op)KindOf(operation))
+			{
+				case Op.Nand when bit == 0:
+					read.Add((a, 0));
+					read.Add((b, 0));
+					break;
+				case Op.TriState:
+					read.Add((a, bit));
+					read.Add((b, 0));
+					break;
+				case Op.ShiftMask when bit == 0:
+				case Op.Nibble when bit < 4:
+					read.Add((a, argument + bit));
+					break;
+				case Op.Merge4To8:
+					read.Add((b, bit));
+					read.Add((a, bit - 4));
+					break;
+				case Op.MergeBits:
+					IsMerge(operation, out List<int> bits);
+					if (bit < bits.Count) read.Add((bits[bit], 0));
+					break;
+				case Op.Copy:
+					read.Add((a, bit));
+					break;
+				case Op.Rom:
+					for (int i = 0; i < 8; i++) read.Add((a, i));
+					break;
+			}
+		}
+
 		public void Run(uint[] read, uint[] write)
 		{
 			int[] code = this.code;
@@ -437,6 +473,9 @@ namespace DLS.Simulation
 			internal int[] Batch;
 			internal readonly int[] StagedRecord;
 			internal readonly uint[] StagedValue;
+
+			// Whether the next sweep has anything to do.
+			public bool Pending => DirtyCount > 0;
 
 			public SettleState(GateProgram program)
 			{

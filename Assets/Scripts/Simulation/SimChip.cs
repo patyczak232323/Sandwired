@@ -24,6 +24,8 @@ namespace DLS.Simulation
 		internal CombinationalChipMemoCache MemoCache;
 		internal CompiledChipExecutor CompiledExecutor;
 		internal CompiledFeedbackExecutor FeedbackExecutor;
+		// Simulates the closed chip gate delay by gate delay: FeedbackExecutor if there is one.
+		internal CompiledFeedbackExecutor StepExecutor;
 
 
 		public SimChip()

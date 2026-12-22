@@ -40,6 +40,42 @@ namespace DLS.Simulation
 		// Custom chips the current topology runs as a LUT or native JIT. Their outputs are
 		// live, but the gate pins inside them are not updated (see RefreshAcceleratedInternals).
 		static readonly List<SimChip> acceleratedCombinationalChips = new();
+		// By runtime chip: whether it is a closed custom chip, evaluated as one.
+		static bool[] isClosed = Array.Empty<bool>();
+		static readonly List<int> closedChips = new();
+		// Those with memory answer at once as well, but what they give is held back until all
+		// others have come to rest: in there, a clock is faster than what it changes.
+		static bool[] holdsBack = Array.Empty<bool>();
+		static bool[] isHeldBack = Array.Empty<bool>();
+		static readonly List<int> heldBack = new();
+		// Open chips with memory that have no closed ones in them, and their pins: the first of
+		// the inputs, of the outputs and of what is inside, and the end.
+		static readonly List<(SimChip chip, int inputs, int outputs, int inside, int end)> openMemories = new();
+		// All gates, those in closed chips included.
+		static int gateCount;
+
+		// Closed chips answer at once when that cannot change the result (TimingAnalysis), else
+		// they run gate delay by gate delay, along with everything around them.
+		static TimingAnalysis timing;
+		static bool stepping;
+		// For tests.
+		internal static bool ClosedChipsStep => stepping;
+		internal static int ClosedChipCount => closedChips.Count;
+		internal static bool IsClosed(SimChip chip) => closedChips.Exists(index => runtimeChips[index].Chip == chip);
+		// The settles to stay with it before asking again: getting closed chips ready takes a
+		// moment, so they should not go back and forth all the time.
+		const int FirstSteppedSettles = 8;
+		const int MaxSteppedSettles = 1 << 16;
+		static int steppedSettlesLeft;
+		static int steppedSettles = FirstSteppedSettles;
+		static int settlesAtOnce;
+		static bool finishSteps;
+		// Whether the last settle came to an end.
+		static bool atRest = true;
+		static readonly List<TimingAnalysis.Source> changedSources = new();
+		static readonly List<int> changedDisplays = new();
+		static readonly List<int> clockPins = new();
+
 		static readonly List<SimPin> allPins = new();
 		static readonly List<int> pinOwnerCombinationalIndexBuild = new();
 
@@ -240,8 +276,12 @@ namespace DLS.Simulation
 			LastSettleConverged = true;
 			LastNonConvergenceDetails = string.Empty;
 
-			ApplyExternalInputs(inputPins);
-			UpdateFrameSources();
+			// The closed chips have all they need: they were made ready with the topology.
+			stepping = closedChips.Count > 0;
+			steppedSettlesLeft = 0;
+			StageExternalInputs(inputPins);
+			StageFrameSources();
+			CommitPendingOutputs();
 
 			bool initConverged;
 			int initDeltaCycles = 0;
@@ -331,14 +371,18 @@ namespace DLS.Simulation
 
 			Simulator.simulationFrame++;
 
-			ApplyExternalInputs(inputPins);
-			UpdateFrameSources();
+			StageExternalInputs(inputPins);
+			StageFrameSources();
+			ChooseStepping();
+			CommitPendingOutputs();
 
 			(bool preConverged, int preDelta) = SettleCombinational();
 			LastDeltaCycles += preDelta;
 			LastSettleConverged &= preConverged;
 
 			AdvanceSequentialComponents();
+			ChooseStepping();
+			CommitPendingOutputs();
 
 			(bool postConverged, int postDelta) = SettleCombinational();
 			LastDeltaCycles += postDelta;
@@ -465,6 +509,16 @@ namespace DLS.Simulation
 			nandOutputIndex = Array.Empty<int>();
 			targetQueue = new PinQueue(0);
 			stateChangeSerial = 0;
+			closedChips.Clear();
+			openMemories.Clear();
+			isClosed = Array.Empty<bool>();
+			holdsBack = Array.Empty<bool>();
+			isHeldBack = Array.Empty<bool>();
+			heldBack.Clear();
+			clockPins.Clear();
+			timing = null;
+			stepping = false;
+			atRest = true;
 			initializationOrder.Clear();
 			boundInputPins = null;
 			boundInputPinSnapshot = Array.Empty<DevPinInstance>();
@@ -578,6 +632,10 @@ namespace DLS.Simulation
 			pinOwnerCombinationalIndexBuild.Clear();
 			pinIndices.Clear();
 			initializationOrder.Clear();
+			closedChips.Clear();
+			openMemories.Clear();
+			gateCount = 0;
+			timing = null;
 			runtimeDiagnosticPaths.Clear();
 			ClearWorkQueues();
 
@@ -603,6 +661,19 @@ namespace DLS.Simulation
 
 			List<int>[] targetBuild = new List<int>[allPins.Count];
 			List<int>[] sourceBuild = new List<int>[allPins.Count];
+
+			// Wires have no delay, not even those that lead right through a closed chip.
+			foreach (int index in closedChips)
+			{
+				RuntimeChip closed = combinationalChips[index];
+				for (int output = 0; output < closed.Chip.OutputPins.Length; output++)
+				{
+					int input = closed.Chip.StepExecutor.InputPassedOnBy(output);
+					if (input < 0) continue;
+					(targetBuild[closed.InputStart + input] ??= new List<int>()).Add(closed.OutputStart + output);
+					(sourceBuild[closed.OutputStart + output] ??= new List<int>()).Add(closed.InputStart + input);
+				}
+			}
 
 			for (int i = 0; i < allPins.Count; i++)
 			{
@@ -643,6 +714,8 @@ namespace DLS.Simulation
 				targetIsPassThrough[i] =
 					targetIsCustomBoundary[i] &&
 					sourceOffsetsByTarget[i + 1] - sourceOffsetsByTarget[i] == 1;
+				// An input of a closed chip that leads right through it.
+				if (targetOwnerCombinationalIndex[i] >= 0 && targetOffsetsBySource[i + 1] > targetOffsetsBySource[i]) targetIsCustomBoundary[i] = true;
 			}
 
 			pins = allPins.ToArray();
@@ -651,6 +724,15 @@ namespace DLS.Simulation
 			nandInputA = new SimPin[combinationalChips.Count];
 			nandInputB = new SimPin[combinationalChips.Count];
 			nandOutputIndex = new int[combinationalChips.Count];
+			isClosed = new bool[combinationalChips.Count];
+			holdsBack = new bool[combinationalChips.Count];
+			isHeldBack = new bool[combinationalChips.Count];
+			foreach (int index in closedChips)
+			{
+				isClosed[index] = true;
+				holdsBack[index] = combinationalChips[index].Chip.StepExecutor.Program.HasLoops;
+			}
+			PrepareTiming(root);
 			for (int i = 0; i < combinationalChips.Count; i++)
 			{
 				RuntimeChip runtimeChip = combinationalChips[i];
@@ -673,6 +755,96 @@ namespace DLS.Simulation
 
 			BindExternalInputs(root, inputPins);
 			OpenPorts();
+		}
+
+		static void PrepareTiming(SimChip root)
+		{
+			timing = null;
+			clockPins.Clear();
+			steppedSettles = FirstSteppedSettles;
+			if (closedChips.Count == 0) return;
+
+			List<int> sourcePins = new();
+			for (int i = 0; i < root.InputPins.Length; i++) sourcePins.Add(pinIndices[root.InputPins[i]]);
+			foreach (List<RuntimeChip> chips in new[] { sourceChips, sequentialChips })
+			{
+				foreach (RuntimeChip chip in chips)
+				{
+					for (int i = 0; i < chip.Chip.OutputPins.Length; i++) sourcePins.Add(chip.OutputStart + i);
+					if (chip.Chip.ChipType == ChipType.Clock) clockPins.Add(chip.OutputStart);
+				}
+			}
+
+			TimingAnalysis.Unit[] units = new TimingAnalysis.Unit[combinationalChips.Count + openMemories.Count];
+			int[] unitOfInput = (int[])targetOwnerCombinationalIndex.Clone();
+			for (int i = 0; i < combinationalChips.Count; i++)
+			{
+				RuntimeChip chip = combinationalChips[i];
+				units[i] = new TimingAnalysis.Unit
+				{
+					Type = chip.Chip.ChipType,
+					Program = isClosed[i] ? chip.Chip.StepExecutor.Program : FeedbackJitCompiler.ProgramOfPrimitive(chip.Chip),
+					FirstInput = chip.InputStart,
+					InputCount = chip.Chip.InputPins.Length,
+					FirstOutput = chip.OutputStart,
+					OutputCount = chip.Chip.OutputPins.Length,
+					Closed = isClosed[i]
+				};
+			}
+
+			// A latch made of open gates is looked at as a whole, too. It stands for its gates.
+			bool[] isInside = new bool[allPins.Count];
+			List<SimPin>[] gatesOfOpen = new List<SimPin>[openMemories.Count];
+			for (int i = 0; i < openMemories.Count; i++)
+			{
+				(SimChip chip, int inputs, int outputs, int inside, int end) = openMemories[i];
+				for (int pin = inside; pin < end; pin++)
+				{
+					isInside[pin] = true;
+					if (unitOfInput[pin] >= 0) units[unitOfInput[pin]] = default;
+					unitOfInput[pin] = -1;
+				}
+				for (int pin = inputs; pin < outputs; pin++) unitOfInput[pin] = combinationalChips.Count + i;
+				units[combinationalChips.Count + i] = new TimingAnalysis.Unit
+				{
+					Type = chip.ChipType,
+					Program = FeedbackJitCompiler.PlainProgramOf(chip),
+					FirstInput = inputs,
+					InputCount = chip.InputPins.Length,
+					FirstOutput = outputs,
+					OutputCount = chip.OutputPins.Length
+				};
+				CompiledFeedbackProgram.CollectPrimitiveOutputs(chip, gatesOfOpen[i] = new List<SimPin>());
+			}
+
+			int closedCount = combinationalChips.Count;
+			bool ReadLatch(int unit, int node)
+			{
+				if (unit < closedCount) return runtimeChips[unit].Chip.FeedbackExecutor.ReadLatch(node);
+				CompiledFeedbackProgram program = units[unit].Program;
+				return (gatesOfOpen[unit - closedCount][program.Bits.BitOfNode[node] / BitCircuit.PinBits - program.InputCount].State & 1) != 0;
+			}
+
+			(int[] targetStart, int[] targets) = WithoutInside(targetOffsetsBySource, targetIndicesBySource, isInside);
+			(int[] sourceStart, int[] sources) = WithoutInside(sourceOffsetsByTarget, sourceIndicesByTarget, isInside);
+			timing = new TimingAnalysis(targetStart, targets, sourceStart, sources, units, unitOfInput, sourcePins, clockPins, ReadLatch, pin => pins[pin].State);
+		}
+
+		// The wires as lists of ends by pin, without those that touch a pin inside.
+		static (int[] start, int[] ends) WithoutInside(int[] start, int[] ends, bool[] isInside)
+		{
+			if (openMemories.Count == 0) return (start, ends);
+			int[] newStart = new int[start.Length];
+			List<int> newEnds = new();
+			for (int pin = 0; pin < isInside.Length; pin++)
+			{
+				for (int i = start[pin]; i < start[pin + 1]; i++)
+				{
+					if (!isInside[pin] && !isInside[ends[i]]) newEnds.Add(ends[i]);
+				}
+				newStart[pin + 1] = newEnds.Count;
+			}
+			return (newStart, newEnds.ToArray());
 		}
 
 		// Set when a PORT chip's number was edited; the circuit's ports are opened again.
@@ -776,6 +948,7 @@ namespace DLS.Simulation
 
 			bool hasVisibleDisplaySurface = (chip.Description?.Displays?.Length ?? 0) > 0;
 
+			// Every closed chip has to be able to run gate delay by gate delay as well.
 			bool acceleratedCustom =
 				!needsPowerOnSettle &&
 				allowMemoCache &&
@@ -785,7 +958,8 @@ namespace DLS.Simulation
 				!SimulationWaveformRecorder.ContainsProbeInSubtree(chip) &&
 				((chip.MemoCache != null && chip.MemoCache.Ready) ||
 				 chip.CompiledExecutor != null ||
-				 feedbackAccelerationAvailable);
+				 feedbackAccelerationAvailable) &&
+				FeedbackJitCompiler.PrepareStepping(chip);
 
 			bool feedbackAccelerationSelected =
 				acceleratedCustom &&
@@ -800,6 +974,9 @@ namespace DLS.Simulation
 				chip.FeedbackExecutor.SynchronizeFromChipTree();
 				chip.FeedbackExecutor.SetRuntimeActive(true);
 			}
+			else if (acceleratedCustom) chip.StepExecutor.SynchronizeFromChipTree();
+			// Its own pins may be out of date if it was in a closed chip until now.
+			if (acceleratedCustom) chip.StepExecutor.WriteOutputPins(chip);
 
 			bool isCombinational =
 				acceleratedCustom ||
@@ -823,6 +1000,7 @@ namespace DLS.Simulation
 
 			if (chip.ChipType == ChipType.Custom && !acceleratedCustom)
 			{
+				int inside = allPins.Count, closedBefore = closedChips.Count, memoriesBefore = openMemories.Count;
 				for (int i = 0; i < chip.SubChips.Length; i++)
 				{
 					SimChip child = chip.SubChips[i];
@@ -830,6 +1008,10 @@ namespace DLS.Simulation
 					CollectTopologyRecursive(child, childPath, true);
 				}
 
+				if (allowMemoCache && !needsPowerOnSettle && closedChips.Count == closedBefore && openMemories.Count == memoriesBefore && FeedbackJitCompiler.PlainProgramOf(chip) is { HasLoops: true })
+				{
+					openMemories.Add((chip, inputStart, outputStart, inside, allPins.Count));
+				}
 				return;
 			}
 
@@ -837,6 +1019,8 @@ namespace DLS.Simulation
 
 			if (isCombinational)
 			{
+				gateCount += acceleratedCustom ? chip.StepExecutor.PrimitiveNodeCount : 1;
+				if (acceleratedCustom) closedChips.Add(combinationalIndex);
 				combinationalChips.Add(runtimeChip);
 			}
 
@@ -934,8 +1118,10 @@ namespace DLS.Simulation
 			return true;
 		}
 
-		static void ApplyExternalInputs(DevPinInstance[] inputPins)
+		static void StageExternalInputs(DevPinInstance[] inputPins)
 		{
+			pendingPinStates.Clear();
+
 			for (int i = 0; i < inputPins.Length; i++)
 			{
 				DevPinInstance input = inputPins[i];
@@ -944,25 +1130,15 @@ namespace DLS.Simulation
 				int pinIndex = i < boundInputPinIndices.Length ? boundInputPinIndices[i] : -1;
 				if (pinIndex >= 0)
 				{
-					SimPin simPin = allPins[pinIndex];
-					uint newState = input.Pin.PlayerInputState;
-
-					if (simPin.State != newState)
-					{
-						simPin.State = newState;
-						stateChangeSerial++;
-						QueueFanout(pinIndex);
-					}
+					StageOutput(pinIndex, input.Pin.PlayerInputState);
 				}
 
 				input.Pin.State = input.Pin.PlayerInputState;
 			}
 		}
 
-		static void UpdateFrameSources()
+		static void StageFrameSources()
 		{
-			pendingPinStates.Clear();
-
 			for (int i = 0; i < sourceChips.Count; i++)
 			{
 				RuntimeChip runtimeChip = sourceChips[i];
@@ -997,8 +1173,68 @@ namespace DLS.Simulation
 					}
 				}
 			}
+		}
 
-			CommitPendingOutputs();
+		// Decides how the closed chips take part in the coming settle, from what changes: the
+		// staged pins and the displays that show something new. Nothing is committed yet, so the
+		// closed chips are still at rest.
+		static void ChooseStepping()
+		{
+			if (closedChips.Count == 0) return;
+			if (stepping && steppedSettlesLeft > 0)
+			{
+				steppedSettlesLeft--;
+				return;
+			}
+
+			changedSources.Clear();
+			for (int i = 0; i < pendingPinStates.Count; i++)
+			{
+				int pin = pendingPinStates.PinIndex(i);
+				if (targetOffsetsBySource[pin] == targetOffsetsBySource[pin + 1]) continue;
+				uint state = pendingPinStates.State(i);
+				changedSources.Add(new TimingAnalysis.Source
+				{
+					Pin = pin,
+					Known = (state | pins[pin].State) == PinState.LogicHigh,
+					After = state == PinState.LogicHigh
+				});
+			}
+			changedDisplays.Clear();
+			for (int i = 0; i < dirtyChips.Count; i++)
+			{
+				RuntimeChip display = runtimeChips[dirtyChips[i]];
+				if (targetOffsetsBySource[display.OutputStart] != targetOffsetsBySource[display.OutputStart + display.Chip.OutputPins.Length]) changedDisplays.Add(dirtyChips[i]);
+			}
+
+			// Nothing changes, so it makes no difference.
+			if (changedSources.Count == 0 && changedDisplays.Count == 0) return;
+
+			bool clockHigh = clockPins.Count > 0 && pins[clockPins[0]].State == PinState.LogicHigh;
+			// Gates that contradict their inputs are not at rest, which is what the analysis is about.
+			TimingAnalysis.Verdict verdict = atRest ? timing.Judge(changedSources, changedDisplays, clockHigh) : TimingAnalysis.Verdict.TimingMatters;
+			if (verdict == TimingAnalysis.Verdict.AnyTiming)
+			{
+				stepping = false;
+				settlesAtOnce++;
+				return;
+			}
+
+			if (!stepping)
+			{
+				for (int i = 0; i < closedChips.Count; i++)
+				{
+					SimChip chip = runtimeChips[closedChips[i]].Chip;
+					chip.StepExecutor.PrepareStep(chip);
+				}
+				stepping = true;
+			}
+			// While it is being worked out, ask again each time.
+			if (verdict == TimingAnalysis.Verdict.Pending) return;
+			// Longer each time if that happens often.
+			steppedSettles = settlesAtOnce < steppedSettles * 8L ? Math.Min(steppedSettles * 2, MaxSteppedSettles) : FirstSteppedSettles;
+			steppedSettlesLeft = steppedSettles;
+			settlesAtOnce = 0;
 		}
 
 		static void AdvanceSequentialComponents()
@@ -1033,8 +1269,6 @@ namespace DLS.Simulation
 						break;
 				}
 			}
-
-			CommitPendingOutputs();
 		}
 
 		static void AdvancePulse(RuntimeChip runtimeChip)
@@ -1160,18 +1394,34 @@ namespace DLS.Simulation
 			return false;
 		}
 
-		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 		static (bool converged, int deltaCycles) SettleCombinational()
 		{
+			(bool converged, int deltaCycles) = SettleAll();
+			atRest = converged;
+			if (!converged && stepping)
+			{
+				for (int i = 0; i < closedChips.Count; i++) runtimeChips[closedChips[i]].Chip.StepExecutor.AbandonSteps();
+			}
+			return (converged, deltaCycles);
+		}
+
+		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
+		static (bool converged, int deltaCycles) SettleAll()
+		{
 			int deltaCycles = 0;
-			int maxDeltaCycles = Math.Max(256, combinationalChips.Count + 64);
+			int maxDeltaCycles = Math.Max(256, (stepping ? gateCount : combinationalChips.Count) + 64);
 			int currentEvaluationEpoch = BeginEvaluationEpoch();
 
-			while (targetQueue.Count > 0 || dirtyChips.Count > 0)
+			while (true)
 			{
 				DrainTargetQueue();
 
-				if (dirtyChips.Count == 0) continue;
+				if (dirtyChips.Count == 0)
+				{
+					if (heldBack.Count == 0) break;
+					ReleaseHeldBack();
+					continue;
+				}
 
 				if (deltaCycles >= maxDeltaCycles)
 				{
@@ -1196,7 +1446,8 @@ namespace DLS.Simulation
 				for (int i = 0; i < batch.Count; i++)
 				{
 					int chipIndex = batch[i];
-					if (!TryBeginChipEvaluation(chipIndex, currentEvaluationEpoch))
+					// A stepping chip is evaluated for as long as any of its gates switches.
+					if (!(stepping && isClosed[chipIndex]) && !TryBeginChipEvaluation(chipIndex, currentEvaluationEpoch))
 					{
 						// Nothing of this delta was committed: evaluate all of it again.
 						pendingPinStates.Clear();
@@ -1239,6 +1490,20 @@ namespace DLS.Simulation
 			return (true, deltaCycles);
 		}
 
+		static void ReleaseHeldBack()
+		{
+			pendingPinStates.Clear();
+			for (int i = 0; i < heldBack.Count; i++)
+			{
+				RuntimeChip chip = runtimeChips[heldBack[i]];
+				isHeldBack[heldBack[i]] = false;
+				uint[] outputs = chip.Chip.FeedbackExecutor.Outputs;
+				for (int o = 0; o < outputs.Length; o++) StageOutput(chip.OutputStart + o, outputs[o]);
+			}
+			heldBack.Clear();
+			CommitPendingOutputs();
+		}
+
 		// Settles a circuit that keeps oscillating. Because all gates switch at the same moment,
 		// a latch set and reset at once flips both of its gates back and forth for ever, where
 		// in a real one the slightly faster gate wins. Giving up would leave its gates with
@@ -1246,6 +1511,20 @@ namespace DLS.Simulation
 		// with the same result), which lets one win. False for a circuit that really oscillates,
 		// such as a ring of three inverters.
 		static bool SettleOneAtATime()
+		{
+			finishSteps = true;
+			ReleaseHeldBack();
+			try
+			{
+				return SettleInTurns();
+			}
+			finally
+			{
+				finishSteps = false;
+			}
+		}
+
+		static bool SettleInTurns()
 		{
 			Queue<int> turn = new();
 			int budget = -1;
@@ -1410,11 +1689,9 @@ namespace DLS.Simulation
 			if (targetIsCustomBoundary[targetIndex])
 			{
 				QueueFanout(targetIndex);
+				if (targetOwnerCombinationalIndex[targetIndex] < 0) return;
 			}
-			else
-			{
-				MarkDirty(targetOwnerCombinationalIndex[targetIndex]);
-			}
+			MarkDirty(targetOwnerCombinationalIndex[targetIndex]);
 		}
 
 		[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
@@ -1481,6 +1758,12 @@ namespace DLS.Simulation
 
 			if (chip.ChipType == ChipType.Custom)
 			{
+				if (stepping)
+				{
+					EvaluateStepping(chipIndex, chip, outputStart);
+					return;
+				}
+
 				// A ready LUT is still the cheapest path. Native JIT acts as the immediate
 				// accelerator while an async LUT is loading/building and as the permanent
 				// path for chips that are intentionally not using a LUT.
@@ -1514,8 +1797,19 @@ namespace DLS.Simulation
 					LastFeedbackJitHits++;
 					LastFeedbackJitSweeps += sweepCount;
 
-					int count = Math.Min(feedbackOutputs.Length, chip.OutputPins.Length);
-					for (int i = 0; i < count; i++) StageOutput(outputStart + i, feedbackOutputs[i]);
+					if (holdsBack[chipIndex] && !finishSteps)
+					{
+						if (!isHeldBack[chipIndex])
+						{
+							isHeldBack[chipIndex] = true;
+							heldBack.Add(chipIndex);
+						}
+					}
+					else
+					{
+						int count = Math.Min(feedbackOutputs.Length, chip.OutputPins.Length);
+						for (int i = 0; i < count; i++) StageOutput(outputStart + i, feedbackOutputs[i]);
+					}
 
 					if (!converged)
 					{
@@ -1670,6 +1964,30 @@ namespace DLS.Simulation
 
 					break;
 				}
+			}
+		}
+
+		static void EvaluateStepping(int chipIndex, SimChip chip, int outputStart)
+		{
+			uint[] outputs;
+			if (finishSteps)
+			{
+				// In turns: the chip as one, as if it were a gate.
+				outputs = chip.StepExecutor.FinishSteps(chip, out bool converged);
+				if (!converged) LastSettleConverged = false;
+			}
+			else
+			{
+				outputs = chip.StepExecutor.Step(chip, out bool more);
+				if (more) MarkDirty(chipIndex);
+			}
+
+			int count = Math.Min(outputs.Length, chip.OutputPins.Length);
+			for (int i = 0; i < count; i++) StageOutput(outputStart + i, outputs[i]);
+			if (chip.StepExecutor == chip.FeedbackExecutor)
+			{
+				LastFeedbackJitHits++;
+				LastFeedbackJitSweeps++;
 			}
 		}
 
@@ -1936,6 +2254,8 @@ namespace DLS.Simulation
 			if (dirtyChipFlags.Length > 0) Array.Clear(dirtyChipFlags, 0, dirtyChipFlags.Length);
 			evaluationBatch.Clear();
 			pendingPinStates.Clear();
+			heldBack.Clear();
+			if (isHeldBack.Length > 0) Array.Clear(isHeldBack, 0, isHeldBack.Length);
 		}
 
 		static void UpdateAudioState()

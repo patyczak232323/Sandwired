@@ -96,7 +96,7 @@ namespace DLS.Tests
 			SandwiredEngine.PrepareForSnapshotRestore(root);
 			Assert.IsTrue(start.Restore(root, out string failure), failure);
 			SandwiredEngine.RestoreSimulationFrame(startFrame);
-			// The GPU joins NANDs only inside chips that have one of these.
+			// With these, too, every NAND has to keep its delay.
 			foreach ((SimChip c, CompiledChipExecutor executor) in executors) c.CompiledExecutor = executor;
 			GpuSimulator.SelectedDevice = device;
 
@@ -312,24 +312,41 @@ namespace DLS.Tests
 		}
 
 		// A pulse as long as three gate delays, from a signal and its late inverse, sets a latch.
-		// It only exists if every NAND keeps its delay.
+		// It only exists if every NAND keeps its delay, inside a chip or not.
 		[Test]
-		public void GateDelaysOutsideChipsAreKept()
+		public void GateDelaysAreKept([Values] bool insideChip)
 		{
-			ChipLibrary library = Builtins;
+			static PinAddress AddPulse(ChipBuilder b, PinAddress a)
+			{
+				PinAddress wire = a;
+				for (int i = 0; i < 3; i++) wire = ChipBuilder.NandOutput(b.Nand(wire, wire));
+				return ChipBuilder.NandOutput(b.Nand(a, wire));
+			}
+
+			ChipBuilder inner = new("EDGE");
+			inner.Wire(AddPulse(inner, inner.Input("IN")), inner.Output("OUT"));
+			ChipDescription edge = inner.Build();
+			ChipLibrary library = TestLibrary.Create(edge);
 			ChipBuilder b = new("Pulse");
 			PinAddress a = b.Input("A");
 			PinAddress reset = b.Input("R");
-			PinAddress wire = a;
-			for (int i = 0; i < 3; i++) wire = ChipBuilder.NandOutput(b.Nand(wire, wire));
-			int pulse = b.Nand(a, wire);
+			PinAddress pulse;
+			if (insideChip)
+			{
+				int chip = b.Chip(edge.Name);
+				b.Wire(a, new PinAddress(chip, edge.InputPins[0].ID));
+				pulse = new PinAddress(chip, edge.OutputPins[0].ID);
+			}
+			else pulse = AddPulse(b, a);
+
 			int q = b.Chip(ChipTypeHelper.GetName(ChipType.Nand));
 			int notQ = b.Nand(ChipBuilder.NandOutput(q), reset);
-			b.Wire(ChipBuilder.NandOutput(pulse), In(library, ChipType.Nand, q, 0));
+			b.Wire(pulse, In(library, ChipType.Nand, q, 0));
 			b.Wire(ChipBuilder.NandOutput(notQ), In(library, ChipType.Nand, q, 1));
 			b.Wire(ChipBuilder.NandOutput(q), b.Output("Q"));
 
 			TestCircuit t = new(b.Build(), library);
+			if (insideChip) Assert.IsNotNull(t.Root.SubChips.Single(c => c.ChipType == ChipType.Custom).CompiledExecutor);
 			GpuSimulator.SelectedDevice = device;
 			t.Set("R", 0);
 			t.Step(3);

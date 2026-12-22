@@ -60,6 +60,20 @@ On the example projects this made the Computer about 6 times and the Clock about
 
 It is checked by running the same chip both ways, side by side, and comparing the outputs and every gate inside after each change: every chip with memory of the example projects, and hundreds of circuits of randomly wired NANDs, with races and oscillations nobody would build. The whole Computer is also compared step by step, while its RAM is opened and closed.
 
+## Closed chips and short pulses
+
+A gate takes one delta cycle, so a chip made of gates can give a short pulse while it settles: `(A or B) and (not A or C)` is 0 before and after `A` rises, and 1 for a moment in between. A latch outside the chip catches such a pulse. A closed chip that answers at once, with a table, compiled code or a transition, has no pulses, so it may do that **only where nobody could tell the difference**. `TimingAnalysis` finds out from the wires and the gates, never from the name of a chip:
+
+- from what changes now (the clock rises, a switch is turned) it follows which signals can change at all;
+- for each chip with memory that such a signal gets to, `TimingProof` runs the chip's own gates with a third value, *unknown*, for inputs that may do anything on the way to their final value, and with formulas for everything else. If all latches come out known, they do so whatever the inputs did in between. A register passes, as it looks at its data only while the clock rises; a latch that catches pulses does not;
+- `SignalLoops` checks bit by bit that no signal hangs on itself, given what the latches hold.
+
+If all of that holds, the circuit can come to rest in one way only, and the closed chips answer at once. Those with memory give their results only when everything else has come to rest, because the clock of a register gets there before the data of the next one changes. Often the proof needs some facts, such as "the write signal is off". It is then kept together with the fewest facts that it needs, and checking those is all that the next change of that kind takes. Big circuits are worked out in the background.
+
+If there is no proof, or not yet, all closed chips run **gate delay by gate delay** along with everything around them, for that change. The result is always that of the gates; a circuit in which the timing really matters, such as a clock that goes through a gate and gets to a register after its data, is slower.
+
+The tests build thousands of random circuits with closed chips in them, some nested, with gated clocks and with chips that are opened and closed while they run, and compare every signal outside after each change with the same circuit simulated gate by gate.
+
 ## Android and the browser: the gate program interpreter
 
 The combinational JIT needs to generate code while the app runs. Android and WebGL builds are compiled ahead of time with **IL2CPP**, which cannot do that, so those platforms run the same compiled operation lists on an interpreter, `GateProgram`, which also runs every feedback chip:
