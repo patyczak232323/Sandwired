@@ -187,7 +187,139 @@ namespace DLS.Tests
 			AssertCacheMatchesReference(harness, rebuilt);
 		}
 
+		// Chips put together at random from gates, buffers, splits, merges and one another, some of
+		// which hand an input straight on. Every input is 0, 1 or disconnected, bit by bit; the
+		// table has to give the same outputs as the gates, disconnected ones included.
+		[Test]
+		public void FullLutMatchesReferenceWithDisconnectedInputs()
+		{
+			System.Random random = new(2718);
+			int hits = 0, misses = 0;
+			for (int round = 0; round < 60; round++)
+			{
+				library = TestLibrary.Create();
+				library.NotifyChipSaved(RandomChip("Part", random, null), false);
+				library.NotifyChipSaved(RandomChip("Mixed", random, "Part"), false);
+				ChipDescription harness = DisconnectingHarness("Mixed");
+				CombinationalChipCacheManager.NotifyProjectDescriptionsChanged();
+
+				(uint data, uint enabled)[] stimulus = Enumerable.Range(0, 150).Select(_ => ((uint)random.Next(256), (uint)random.Next(256))).ToArray();
+				uint[][] expected = Run(EnginePath.Reference, false);
+				uint[][] actual = Run(EnginePath.FullLut, true);
+				for (int i = 0; i < stimulus.Length; i++)
+				{
+					CollectionAssert.AreEqual(expected[i], actual[i], $"chip {round}, step {i}: data {stimulus[i].data:X2}, enabled {stimulus[i].enabled:X2}");
+				}
+
+				uint[][] Run(EnginePath path, bool count)
+				{
+					TestCircuit circuit = new(harness, library, EnginePaths.Force(path));
+					return stimulus.Select(x =>
+					{
+						circuit.Set("DATA", x.data);
+						circuit.Set("ENABLED", x.enabled);
+						circuit.Step();
+						if (count) hits += circuit.Diagnostics.CacheHits;
+						if (count) misses += circuit.Diagnostics.CacheMisses;
+						return circuit.Root.OutputPins.Select(pin => pin.State).ToArray();
+					}).ToArray();
+				}
+			}
+
+			Assert.Greater(hits, 1000, "chips without a passed on input should use the table");
+			Assert.Greater(misses, 100, "chips that pass an input on should not");
+		}
+
 		// ---- helpers ----
+
+		// Inputs: 1, 1, 1, 1 and 4 bits; outputs: 1, 1 and 4 bits
+		static ChipDescription RandomChip(string name, System.Random random, string part)
+		{
+			ChipBuilder chip = new(name);
+			List<PinAddress> bits = new() { chip.Input("A"), chip.Input("B"), chip.Input("C"), chip.Input("D") };
+			List<PinAddress> nibbles = new() { chip.Input("N", PinBitCount.Bit4) };
+			PinAddress Bit() => bits[random.Next(bits.Count)];
+			PinAddress Nibble() => nibbles[random.Next(nibbles.Count)];
+
+			int parts = random.Next(3, 14);
+			for (int i = 0; i < parts; i++)
+			{
+				switch (random.Next(part == null ? 9 : 10))
+				{
+					case 0:
+					{
+						int buffer = chip.Chip(ChipTypeHelper.GetName(ChipType.TriStateBuffer));
+						chip.Wire(Bit(), new PinAddress(buffer, 0));
+						chip.Wire(Bit(), new PinAddress(buffer, 1));
+						bits.Add(new PinAddress(buffer, 2));
+						break;
+					}
+					case 1:
+					{
+						int split = chip.Chip(ChipTypeHelper.GetName(ChipType.Split_4To1Bit));
+						chip.Wire(Nibble(), new PinAddress(split, 0));
+						for (int k = 0; k < 4; k++) bits.Add(new PinAddress(split, 1 + k));
+						break;
+					}
+					case 2:
+					{
+						int merge = chip.Chip(ChipTypeHelper.GetName(ChipType.Merge_1To4Bit));
+						for (int k = 0; k < 4; k++) if (random.Next(5) > 0) chip.Wire(Bit(), new PinAddress(merge, k));
+						nibbles.Add(new PinAddress(merge, 4));
+						break;
+					}
+					case 9:
+					{
+						// Pins 1 to 4 and 5 go in, the last three come out.
+						int inner = chip.Chip(part);
+						for (int k = 1; k <= 4; k++) chip.Wire(Bit(), new PinAddress(inner, k));
+						chip.Wire(Nibble(), new PinAddress(inner, 5));
+						int first = PartOutputs[part];
+						bits.Add(new PinAddress(inner, first));
+						bits.Add(new PinAddress(inner, first + 1));
+						nibbles.Add(new PinAddress(inner, first + 2));
+						break;
+					}
+					default:
+						bits.Add(ChipBuilder.NandOutput(chip.Nand(Bit(), Bit())));
+						break;
+				}
+			}
+
+			PinAddress x = chip.Output("X"), y = chip.Output("Y"), m = chip.Output("M", PinBitCount.Bit4);
+			PartOutputs[name] = x.PinOwnerID;
+			chip.Wire(Bit(), x);
+			chip.Wire(bits[^1], y);
+			chip.Wire(nibbles[^1], m);
+			return chip.Build();
+		}
+
+		// The first output pin of each random chip
+		static readonly Dictionary<string, int> PartOutputs = new();
+
+		// DATA reaches the chip through eight buffers, which let the bits of ENABLED through.
+		static ChipDescription DisconnectingHarness(string chipName)
+		{
+			ChipBuilder harness = new("Harness");
+			int data = harness.Chip(ChipTypeHelper.GetName(ChipType.Split_8To1Bit)), enabled = harness.Chip(ChipTypeHelper.GetName(ChipType.Split_8To1Bit));
+			harness.Wire(harness.Input("DATA", PinBitCount.Bit8), new PinAddress(data, 0));
+			harness.Wire(harness.Input("ENABLED", PinBitCount.Bit8), new PinAddress(enabled, 0));
+			int chip = harness.Chip(chipName), nibble = harness.Chip(ChipTypeHelper.GetName(ChipType.Merge_1To4Bit));
+			for (int i = 0; i < 8; i++)
+			{
+				int buffer = harness.Chip(ChipTypeHelper.GetName(ChipType.TriStateBuffer));
+				harness.Wire(new PinAddress(data, 1 + i), new PinAddress(buffer, 0));
+				harness.Wire(new PinAddress(enabled, 1 + i), new PinAddress(buffer, 1));
+				harness.Wire(new PinAddress(buffer, 2), i < 4 ? new PinAddress(chip, 1 + i) : new PinAddress(nibble, i - 4));
+			}
+
+			harness.Wire(new PinAddress(nibble, 4), new PinAddress(chip, 5));
+			int first = PartOutputs[chipName];
+			harness.Wire(new PinAddress(chip, first), harness.Output("X"));
+			harness.Wire(new PinAddress(chip, first + 1), harness.Output("Y"));
+			harness.Wire(new PinAddress(chip, first + 2), harness.Output("M", PinBitCount.Bit4));
+			return harness.Build();
+		}
 
 		sealed class Trace
 		{

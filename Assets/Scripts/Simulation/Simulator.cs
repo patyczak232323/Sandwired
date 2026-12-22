@@ -6,9 +6,11 @@ using System.IO;
 using DLS.Description;
 using DLS.Game;
 using Random = System.Random;
+using Unity.IL2CPP.CompilerServices;
 
 namespace DLS.Simulation
 {
+	[Il2CppEagerStaticClassConstruction]
 	internal static class Simulator
 	{
 		const int Address8BitMask = 0xFF;

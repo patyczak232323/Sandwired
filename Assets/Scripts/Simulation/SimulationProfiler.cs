@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using Unity.IL2CPP.CompilerServices;
 
 namespace DLS.Simulation
 {
@@ -90,6 +91,7 @@ namespace DLS.Simulation
 	// Optional low-overhead-at-rest profiler. When disabled, the deterministic hot path
 	// performs only one boolean check per evaluated chip. Timing and dictionary work are
 	// done only while profiling is explicitly enabled.
+	[Il2CppEagerStaticClassConstruction]
 	public static class SimulationProfiler
 	{
 		sealed class MutableChipStats

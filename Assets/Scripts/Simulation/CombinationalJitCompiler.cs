@@ -5,6 +5,7 @@ using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using DLS.Description;
 using DLS.Game;
+using Unity.IL2CPP.CompilerServices;
 
 namespace DLS.Simulation
 {
@@ -883,6 +884,7 @@ namespace DLS.Simulation
 		}
 	}
 
+	[Il2CppSetOption(Option.NullChecks, false), Il2CppSetOption(Option.ArrayBoundsChecks, false)]
 	internal sealed class CompiledChipExecutor
 	{
 		readonly CompiledCombinationalProgram program;

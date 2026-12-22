@@ -27,4 +27,13 @@ namespace Unity.IL2CPP.CompilerServices
 			Value = value;
 		}
 	}
+
+	// IL2CPP otherwise checks before every use of a static field whether the static fields of the
+	// class are set up yet. With this they are set up when the game starts. Only for classes whose
+	// static fields start as constants or plain .NET objects: no Unity calls, and nothing of
+	// another class with this attribute.
+	[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+	internal sealed class Il2CppEagerStaticClassConstructionAttribute : Attribute
+	{
+	}
 }
