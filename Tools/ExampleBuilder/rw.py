@@ -168,6 +168,7 @@ class Part:
         self.mirror = mirror
         self.internal = None
         self.rom_file = None
+        self.rom_start = 0
         self.colour_info = None
 
     def __getitem__(self, name):
@@ -657,6 +658,13 @@ class Router:
             else:
                 start = tn
                 bdir = (t.outward, 0)
+                path = self.tap(net, t, tree, s, opt)
+                if path is not None:
+                    self.commit(net, path)
+                    parent, segi = tree[path[0]]
+                    out.append((t, "branch", path, (parent, segi)))
+                    self._index(tree, len(out) - 1, path, 1)
+                    continue
 
                 def goal(node, d=None):
                     if node == "h":
@@ -678,6 +686,52 @@ class Router:
                 out.append((t, "branch", path, (parent, segi)))
                 self._index(tree, len(out) - 1, path, 1)
         return [(net, src, t, kind, path, link) for t, kind, path, link in out]
+
+    def tap(self, net, t, tree, s, opt):
+        """From a target along the rail and the lane floorplan.py gave the net, to where
+        they meet the wire that is already there. None: there is no such way."""
+        rail, lane = opt.get("tap", {}).get((t.owner, t.pin_id), (None, None))
+        if rail is None:
+            return None
+        at = pin_node(t)
+        d = (t.outward, 0)
+        path = [at]
+        ends = [q for q in tree if q[0] == rail]
+        stops = [(rail, at[1])]
+        if stops[0] not in tree:
+            if ends:
+                stops.append(min(ends, key=lambda q: abs(q[1] - at[1])))
+            elif lane is not None:
+                on_lane = [q for q in tree if q[1] == lane]
+                first = opt.get("first rail")
+                near = [q for q in tree if q[0] == first]
+                stops.append((rail, lane))
+                if on_lane:
+                    stops.append(min(on_lane, key=lambda q: abs(q[0] - rail)))
+                elif near:      # the wire does not reach down to the lane yet
+                    stops += [(first, lane), min(near, key=lambda q: abs(q[1] - lane))]
+                else:
+                    return None
+            else:
+                return None
+        for stop in stops:
+            if stop == path[-1]:
+                continue
+            part = self.straight(net, path[-1], stop, d, len(path) > 1, None, set(path[:-1]))
+            if part is None:
+                return None
+            path += part[1:]
+            d = (path[-1][0] - path[-2][0], path[-1][1] - path[-2][1])
+        # the first point of the way that is already part of the wire is the junction
+        for k in range(1, len(path)):
+            if path[k] in tree:
+                path = path[:k + 1]
+                break
+        if path[-1] not in tree or path[-1] == s:
+            return None
+        if any(m != net for m in self.use.get(path[-1], {})):
+            return None
+        return path[::-1]
 
     @staticmethod
     def _index(tree, wire_i, path, first_point_index):
@@ -766,6 +820,8 @@ def build_chip(chip, library, route=True):
              "OutputPinColourInfo": info, "MirrorX": p.mirror, "MirrorY": False, "InternalData": p.internal}
         if p.rom_file:
             s["RomFile"] = p.rom_file
+            if p.rom_start:
+                s["RomFileStart"] = p.rom_start
         sub.append(s)
 
     def pin(p):

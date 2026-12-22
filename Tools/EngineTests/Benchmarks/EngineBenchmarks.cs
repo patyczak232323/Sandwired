@@ -122,6 +122,7 @@ namespace DLS.Benchmarks
 		[TestCase("Basics", 12000)]
 		[TestCase("Clock", 12000)]
 		[TestCase("Computer", 6000)]
+		[TestCase("Z80", 1000)]
 		public void BundledProject(string project, int steps)
 		{
 			string folder = Path.Combine(UnityEngine.Application.dataPath, "Resources", "BundledProjects", project);
