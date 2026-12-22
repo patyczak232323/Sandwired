@@ -55,6 +55,7 @@ namespace DLS.Graphics
 		static string[] allProjectNames;
 		static (bool compatible, string message)[] projectCompatibilities;
 		static string[] projectWarnings;
+		static string projectThatFailedToOpen;
 		static string[] projectSummaries;
 		// Indices of the projects, most recently used first.
 		static int[] projectOrder;
@@ -401,6 +402,7 @@ namespace DLS.Graphics
 		{
 			bool compatible = projectCompatibilities[i].compatible;
 			string warning = compatible ? projectWarnings[i] : projectCompatibilities[i].message;
+			if (allProjectNames[i] == projectThatFailedToOpen) warning = "This project could not be opened.";
 			bool hasWarning = !string.IsNullOrEmpty(warning);
 
 			const float gap = 0.4f;
@@ -428,13 +430,13 @@ namespace DLS.Graphics
 
 					selectedProjectIndex = i;
 					activePopup = popup;
+					if (popup is PopupKind.NamePopup_RenameProject or PopupKind.NamePopup_DuplicateProject) StartFromName(allProjectNames[i], popup);
 				}
 			}
 
 			UI.OverridePreviousBounds(row);
 			if (!pressed) return false;
-			Main.CreateOrLoadProject(allProjectNames[i], string.Empty);
-			return true;
+			return TryOpenProject(allProjectNames[i]);
 		}
 
 		// A row of the list: a name and a line about it. Returns whether it was clicked.
@@ -454,13 +456,42 @@ namespace DLS.Graphics
 			return pressed;
 		}
 
+		// The name field starts with the project's own name, selected so that typing replaces it.
+		static void StartFromName(string projectName, PopupKind popup)
+		{
+			string name = popup == PopupKind.NamePopup_DuplicateProject ? projectName + " COPY" : projectName;
+			if (name.Length > MaxProjectNameLength) name = name.Substring(0, MaxProjectNameLength);
+			InputFieldState field = UI.GetInputFieldState(ID_ProjectNameInput);
+			field.SetText(name);
+			field.SelectAll();
+		}
+
 		static DateTime LastUsed(ProjectDescription desc) => desc.LastSaveTime > desc.CreationTime ? desc.LastSaveTime : desc.CreationTime;
 
 		// Opens an example; one that was deleted is copied back first.
 		static void OpenExample(string name)
 		{
 			if (!Loader.ProjectExists(name) && !Main.InstallBundledProject(name)) return;
-			Main.CreateOrLoadProject(name, string.Empty);
+			TryOpenProject(name);
+		}
+
+		// A project that can't be opened (e.g. a damaged file) stays in the list and says so.
+		static bool TryOpenProject(string name)
+		{
+			try
+			{
+				Main.CreateOrLoadProject(name);
+				projectThatFailedToOpen = null;
+				return true;
+			}
+			catch (Exception e)
+			{
+				Debug.LogException(e);
+				UIDrawer.SetActiveMenu(UIDrawer.MenuType.MainMenu);
+				projectThatFailedToOpen = name;
+				ProjectsChanged = true;
+				return false;
+			}
 		}
 
 		static bool ProjectNameValidator(string inputString) => inputString.Length <= 20 && !SaveUtils.NameContainsForbiddenChar(inputString);
@@ -864,7 +895,8 @@ namespace DLS.Graphics
 					}
 				}
 
-				bool canCreateProject = validProjectName && !projectNameAlreadyExists;
+				bool unchanged = activePopup == PopupKind.NamePopup_RenameProject && string.Equals(projectName, SelectedProjectName, StringComparison.Ordinal);
+				bool canCreateProject = validProjectName && !projectNameAlreadyExists && !unchanged;
 
 				string confirmLabel = activePopup switch
 				{

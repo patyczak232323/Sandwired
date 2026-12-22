@@ -42,7 +42,8 @@ namespace DLS.Tests
 
 		// Messages put together from known sentences come out whole in Polish.
 		[TestCase("Are you sure you want to delete this chip? It is not used anywhere.", "Na pewno usunąć ten układ? Nigdzie go nie użyto.")]
-		[TestCase("This chip has changes that are not saved. Discard them?", "Ten układ ma niezapisane zmiany. Odrzucić je?")]
+		[TestCase("This chip has changes that are not saved. Save them first?", "Ten układ ma niezapisane zmiany. Zapisać je najpierw?")]
+		[TestCase("AT MOST 15", "Najwyżej 15")]
 		[TestCase("DISPLAY:", "Wyświetlanie:")]
 		[TestCase("PIN: CLK", "Pin: CLK")]
 		[TestCase("Single bit: OUT 3 is bit 3.", "Pojedynczy bit: OUT 3 to bit 3.")]

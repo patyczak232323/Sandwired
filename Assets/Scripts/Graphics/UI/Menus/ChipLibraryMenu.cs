@@ -407,7 +407,9 @@ namespace DLS.Graphics
 
 						if (buttonIndexEditCollection == 0) // Rename collection
 						{
-							UI.GetInputFieldState(ID_NameInput).ClearText();
+							InputFieldState nameField = UI.GetInputFieldState(ID_NameInput);
+							nameField.SetText(collection.Name);
+							nameField.SelectAll();
 							renamingCollection = true;
 						}
 						else if (buttonIndexEditCollection == 1) // Delete collection
@@ -485,7 +487,12 @@ namespace DLS.Graphics
 					if (!renamingCollection)
 					{
 						bool createNew = UI.Button("NEW COLLECTION", ActiveUITheme.ButtonTheme, topLeft, new Vector2(panelContentBounds.Width, 0), true, false, true, Anchor.TopLeft);
-						if (createNew) creatingNewCollection = true;
+						if (createNew)
+						{
+							UI.GetInputFieldState(ID_NameInput).ClearText();
+							creatingNewCollection = true;
+						}
+
 						if (!creatingNewCollection)
 						{
 							topLeft += Vector2.down * (UI.PrevBounds.Height + DefaultButtonSpacing * 1);
@@ -504,14 +511,15 @@ namespace DLS.Graphics
 							InputFieldTheme inputTheme = MenuHelper.Theme.ChipNameInputField;
 							inputTheme.fontSize = MenuHelper.Theme.FontSizeRegular;
 							InputFieldState nameField = UI.InputField(ID_NameInput, inputTheme, topLeft, new Vector2(panelContentBounds.Width, 2.5f), string.Empty, Anchor.TopLeft, 1, ValidateCollectionNameInput, true);
-							int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", renamingCollection ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, panelContentBounds.Width, true, true, IsValidCollectionName(nameField.text));
+							bool validName = IsValidCollectionName(nameField.text);
+							int button_cancelConfirm = MenuHelper.DrawButtonPair("CANCEL", renamingCollection ? "RENAME" : "CREATE", UI.PrevBounds.BottomLeft, panelContentBounds.Width, true, true, validName);
 							if (button_cancelConfirm == 0)
 							{
 								nameField.ClearText();
 								creatingNewCollection = false;
 								renamingCollection = false;
 							}
-							else if (button_cancelConfirm == 1 || KeyboardShortcuts.ConfirmShortcutTriggered)
+							else if (button_cancelConfirm == 1 || (validName && KeyboardShortcuts.ConfirmShortcutTriggered))
 							{
 								if (creatingNewCollection)
 								{
@@ -746,7 +754,7 @@ namespace DLS.Graphics
 			for (int i = 0; i < collections.Count; i++)
 			{
 				ChipCollection collection = collections[i];
-				if (i == selectedCollectionIndex) continue;
+				if (renamingCollection && i == selectedCollectionIndex) continue; // it may keep its own name
 
 				if (ChipDescription.NameMatch(collection.Name, name)) return false;
 			}

@@ -36,7 +36,7 @@ namespace DLS.Graphics
 			if (project == null) return false;
 			if (unsavedCheckTime < 0 || Time.realtimeSinceStartup - unsavedCheckTime > 0.5f)
 			{
-				int fingerprint = project.ViewedChipEditFingerprint();
+				int fingerprint = project.EditedChipFingerprint();
 				if (unsavedCheckTime < 0 || fingerprint != unsavedCheckFingerprint)
 				{
 					unsavedChanges = project.ActiveChipHasUnsavedChanges();

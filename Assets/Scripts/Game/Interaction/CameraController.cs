@@ -197,6 +197,11 @@ namespace DLS.Game
 			chipViewStateLookup.Remove(project.ViewedChip.ChipName);
 		}
 
+		public static void ForgetView(string chipName) => chipViewStateLookup.Remove(chipName);
+
+		// Views are kept by chip name, and another project can have chips of the same names.
+		public static void ForgetAllViews() => chipViewStateLookup.Clear();
+
 		// Zooms by a factor (below 1 zooms in) around a point given in screen pixels.
 		public static void ZoomAround(Vector2 screenPos, float factor)
 		{

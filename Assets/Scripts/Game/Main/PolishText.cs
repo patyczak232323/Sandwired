@@ -234,7 +234,7 @@ Clock speed now (Hz) = Prędkość teraz (Hz)
 
 UNSAVED CHANGES = Niezapisane zmiany
 This chip has changes that are not saved. = Ten układ ma niezapisane zmiany.
-Discard them? = Odrzucić je?
+Save them first? = Zapisać je najpierw?
 
 PORT SETTINGS = Ustawienia portu
 TCP port number = Numer portu TCP

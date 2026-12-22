@@ -1,5 +1,5 @@
 using System;
-using Seb.Helpers;
+using DLS.Game;
 using Seb.Types;
 using Seb.Vis;
 using Seb.Vis.UI;
@@ -15,7 +15,8 @@ namespace DLS.Graphics
 		{
 			MenuHelper.DrawBackgroundOverlay();
 
-			string text = "This chip has changes that are not saved.\nDiscard them?";
+			const float width = 36;
+			string text = "This chip has changes that are not saved.\nSave them first?";
 			Color textCol = new(1, 0.4f, 0.45f);
 			Vector2 textPos = MenuHelper.PopupCentre(5);
 
@@ -23,32 +24,70 @@ namespace DLS.Graphics
 			{
 				Draw.ID panelID = UI.ReservePanel();
 				Draw.ID textBGPanelID = UI.ReservePanel();
-				Bounds2D warningHeader = SandwiredUI.DrawSectionHeader("UNSAVED CHANGES", textPos + new Vector2(-18f, 5f), 36f, true);
+				SandwiredUI.DrawSectionHeader("UNSAVED CHANGES", textPos + new Vector2(-width / 2, 5f), width, true);
 				UI.DrawText(text, DrawSettings.ActiveUITheme.FontRegular, DrawSettings.ActiveUITheme.FontSizeRegular * 0.82f, textPos, Anchor.TextCentre, textCol);
-				UI.ModifyPanel(textBGPanelID, Bounds2D.Grow(UI.PrevBounds, 1.5f), SandwiredUI.Surface);
+				Bounds2D textBounds = Bounds2D.Grow(UI.PrevBounds, 1.5f);
+				Bounds2D background = Bounds2D.CreateFromCentreAndSize(textPos, new Vector2(width, textBounds.Height));
+				UI.ModifyPanel(textBGPanelID, background, SandwiredUI.Surface);
 
-				Vector2 topLeft = UI.PrevBounds.BottomLeft + Vector2.down * 1;
-				MenuHelper.CancelConfirmResult button = MenuHelper.DrawCancelConfirmButtons(topLeft, UI.PrevBounds.Width, false, confirmLabel: "DISCARD", danger: true);
+				const float gap = DrawSettings.DefaultButtonSpacing;
+				Vector2 size = new((width - gap * 2) / 3, MenuHelper.PopupButtonHeight);
+				Vector2 pos = background.BottomLeft + Vector2.down * 1;
+				bool cancel = Button("CANCEL", DrawSettings.ActiveUITheme.ButtonTheme);
+				bool discard = Button("DISCARD", MobileTheme.WithFontScale(MobileTheme.Danger, 1 / 0.86f));
+				bool save = Button("SAVE", MobileTheme.WithFontScale(MobileTheme.Primary, 1 / 0.86f));
 
 				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
 
-				if (button == MenuHelper.CancelConfirmResult.Cancel) // cancel
+				if (cancel || KeyboardShortcuts.CancelShortcutTriggered) Close(false);
+				else if (discard) Close(true);
+				else if (save || KeyboardShortcuts.ConfirmShortcutTriggered) SaveAndClose();
+
+				bool Button(string label, ButtonTheme theme)
 				{
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
-					onClosedCallback?.Invoke(false);
-				}
-				else if (button == MenuHelper.CancelConfirmResult.Confirm) // continue
-				{
-					UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
-					onClosedCallback?.Invoke(true);
+					bool pressed = UI.Button(label, theme, pos, size, true, false, false, Anchor.TopLeft);
+					pos.x += size.x + gap;
+					return pressed;
 				}
 			}
+		}
+
+		static void Close(bool proceed)
+		{
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			onClosedCallback?.Invoke(proceed);
+		}
+
+		static void SaveAndClose()
+		{
+			if (Project.ActiveProject.TrySaveEditedChip())
+			{
+				Close(true);
+				return;
+			}
+
+			// It has no name yet, or cannot be saved as it is: the save menu goes on from here.
+			Action<bool> callback = onClosedCallback;
+			ChipSaveMenu.OpenAndThen(() => callback?.Invoke(true));
 		}
 
 		public static void OpenPopup(Action<bool> callback)
 		{
 			onClosedCallback = callback;
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.UnsavedChanges);
+		}
+
+		// When the window is being closed. Cancel goes back to whatever menu was open.
+		public static void OpenBeforeQuit()
+		{
+			UIDrawer.MenuType menu = UIDrawer.ActiveMenu;
+			if (menu == UIDrawer.MenuType.UnsavedChanges) menu = UIDrawer.MenuType.None;
+
+			OpenPopup(quit =>
+			{
+				if (quit) Main.QuitWithoutAsking();
+				else UIDrawer.ReturnToMenu(menu);
+			});
 		}
 	}
 }

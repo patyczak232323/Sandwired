@@ -140,6 +140,7 @@ namespace DLS.Game
 			// Delete selected subchips/pins
 			if (SelectedElements.Count > 0)
 			{
+				CancelMovingSelectedItems(); // so that undo puts them back where they were
 				DeleteElements(SelectedElements);
 			}
 			// Delete wire under mouse
@@ -154,6 +155,7 @@ namespace DLS.Game
 				// Can't delete the point connecting a wire to another wire
 				if (!isWireToWireConnectionPoint)
 				{
+					ActiveDevChip.UndoController.BeginWireEdit();
 					foreach (WireInstance other in ActiveDevChip.Wires)
 					{
 						if (other.ConnectedWire == wireToEdit)
@@ -165,6 +167,7 @@ namespace DLS.Game
 					wireToEdit.DeleteWirePoint(wireEditPointIndex);
 					wireEditPointIndex = -1;
 					isMovingWireEditPoint = false;
+					ActiveDevChip.UndoController.EndWireEdit(wireToEdit);
 				}
 			}
 		}
@@ -766,6 +769,7 @@ namespace DLS.Game
 						if (wireEditCanInsertPoint)
 						{
 							(Vector2 point, int segmentIndex) = WireLayoutHelper.GetClosestPointOnWire(wireToEdit, InputHelper.MousePosWorld);
+							ActiveDevChip.UndoController.BeginWireEdit();
 							wireToEdit.InsertPoint(point, segmentIndex);
 							wireEditPointIndex = segmentIndex + 1;
 						}
@@ -797,6 +801,7 @@ namespace DLS.Game
 
 				if (wireToEdit != null && wireEditPointIndex != -1)
 				{
+					ActiveDevChip.UndoController.BeginWireEdit();
 					isMovingWireEditPoint = true;
 					wireEditPointSelectedIndex = wireEditPointIndex;
 					wireEditPointOld = wireToEdit.GetWirePoint(wireEditPointIndex);
@@ -912,6 +917,7 @@ namespace DLS.Game
 				wireToEdit.SetWirePoint(wireEditPointOld, wireEditPointSelectedIndex);
 			}
 
+			if (wireToEdit != null) ActiveDevChip.UndoController.EndWireEdit(wireToEdit);
 			wireToEdit = null;
 			isMovingWireEditPoint = false;
 			wireEditPointIndex = -1;
@@ -961,6 +967,7 @@ namespace DLS.Game
 			{
 				wireEditPointSelectedIndex = -1;
 				isMovingWireEditPoint = false;
+				ActiveDevChip.UndoController.EndWireEdit(wireToEdit);
 			}
 		}
 

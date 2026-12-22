@@ -12,6 +12,7 @@ namespace DLS.Game
 		readonly List<UndoAction> undoHistory = new();
 		int undoIndex = -1;
 		readonly DevChipInstance devChip;
+		FullWireState wiresBeforeEdit;
 
 		public UndoController(DevChipInstance devChip)
 		{
@@ -25,11 +26,17 @@ namespace DLS.Game
 		{
 			undoHistory.Clear();
 			undoIndex = -1;
+			wiresBeforeEdit = null;
 		}
+
+		// Whether undoing or redoing something would place this chip.
+		public bool Mentions(string chipName) => undoHistory.OfType<ElementExistenceAction>().Any(a => a.chipNames.Any(name => ChipDescription.NameMatch(name, chipName)));
 
 		public void TryUndo()
 		{
 			if (undoIndex == -1) return;
+			// Whatever is being moved or bent right now ends first, and may still be recorded.
+			Project.ActiveProject.controller.CancelEverything();
 
 			UndoAction action = undoHistory[undoIndex];
 			undoIndex--;
@@ -39,6 +46,8 @@ namespace DLS.Game
 
 		public void TryRedo()
 		{
+			if (undoIndex == undoHistory.Count - 1) return;
+			Project.ActiveProject.controller.CancelEverything();
 			if (undoIndex == undoHistory.Count - 1) return;
 
 			UndoAction action = undoHistory[undoIndex + 1];
@@ -71,6 +80,21 @@ namespace DLS.Game
 			RecordUndoAction(action);
 		}
 
+
+		// Adding, moving and deleting the bends of a wire: Begin is called before the first change, and
+		// End when it is finished or given up. It is recorded only if the wires are then different.
+		public void BeginWireEdit() => wiresBeforeEdit ??= CreateFullWireState(devChip, new HashSet<WireInstance>());
+
+		public void EndWireEdit(WireInstance wire)
+		{
+			if (wiresBeforeEdit == null) return;
+			FullWireState before = wiresBeforeEdit;
+			wiresBeforeEdit = null;
+			FullWireState after = CreateFullWireState(devChip, new HashSet<WireInstance>());
+			if (after.HasSameShape(before)) return;
+
+			RecordUndoAction(new WireEditAction { before = before, after = after, wireIndex = devChip.Wires.IndexOf(wire) });
+		}
 
 		public void RecordMoveElements(List<IMoveable> movedElements)
 		{
@@ -193,8 +217,6 @@ namespace DLS.Game
 
 		void UndoRedo(UndoAction action, bool undo)
 		{
-			Project.ActiveProject.controller.CancelEverything();
-
 			try
 			{
 				if (action is MoveUndoAction move)
@@ -212,6 +234,10 @@ namespace DLS.Game
 				else if (action is MirrorUndoAction mirror)
 				{
 					mirror.Trigger(devChip);
+				}
+				else if (action is WireEditAction wireEdit)
+				{
+					wireEdit.Trigger(undo, devChip);
 				}
 			}
 			catch (Exception e)
@@ -301,10 +327,38 @@ namespace DLS.Game
 			}
 		}
 
+		class WireEditAction : UndoAction
+		{
+			public FullWireState before;
+			public FullWireState after;
+			public int wireIndex;
+
+			public void Trigger(bool undo, DevChipInstance devChip)
+			{
+				(undo ? before : after).Restore(devChip);
+				// The bends stay in view, so several changes can be undone one after another.
+				Project.ActiveProject.controller.EnterWireEditMode(devChip.Wires[wireIndex]);
+			}
+		}
+
 		class FullWireState
 		{
 			public WireDescription[] wireDescriptions;
 			public bool[] createFlags;
+
+			public bool HasSameShape(FullWireState other)
+			{
+				if (wireDescriptions.Length != other.wireDescriptions.Length) return false;
+
+				for (int i = 0; i < wireDescriptions.Length; i++)
+				{
+					WireDescription a = wireDescriptions[i];
+					WireDescription b = other.wireDescriptions[i];
+					if (a.ConnectedWireSegmentIndex != b.ConnectedWireSegmentIndex || !a.Points.SequenceEqual(b.Points)) return false;
+				}
+
+				return true;
+			}
 
 			public void Restore(DevChipInstance devChip)
 			{

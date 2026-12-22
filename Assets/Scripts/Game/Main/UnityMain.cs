@@ -75,7 +75,8 @@ namespace DLS.Game
 			audioUnity.audioState = audioState;
 
 			Main.Init(audioState);
-
+			Application.wantsToQuit -= Main.WantsToQuit;
+			Application.wantsToQuit += Main.WantsToQuit;
 
 			if (openInMainMenu || !Application.isEditor) Main.LoadMainMenu();
 			else Main.CreateOrLoadProject(testProjectName, openA ? chipToOpenA : chipToOpenB);

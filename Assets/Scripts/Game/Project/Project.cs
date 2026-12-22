@@ -40,7 +40,9 @@ namespace DLS.Game
 		SimChip ViewedSimChip => ViewedChip.SimChip;
 
 		// The chip currently in view. This chip may be in view-only mode.
-		public DevChipInstance ViewedChip => chipViewStack.Peek();
+		// Kept beside the stack because the simulation thread reads it while the stack changes.
+		public DevChipInstance ViewedChip => viewedChip;
+		volatile DevChipInstance viewedChip;
 		public bool CanEditViewedChip => chipViewStack.Count == 1;
 		public string ActiveDevChipName => ViewedChip.ChipName;
 
@@ -79,6 +81,8 @@ namespace DLS.Game
 		}
 
 		volatile bool simThreadActive;
+		// Set by the simulation thread when it keeps failing on the circuit as it is.
+		volatile bool simulationRebuildNeeded;
 
 		// The simulation engine keeps its state in static fields, so a previous project's
 		// thread must have finished before a new project's thread starts using it.
@@ -172,6 +176,7 @@ namespace DLS.Game
 
 		public void Update()
 		{
+			if (simulationRebuildNeeded) RebuildFailedSimulation();
 			HandleProjectInput();
 
 			if (UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup)
@@ -251,6 +256,7 @@ namespace DLS.Game
 
 				controller.CancelEverything();
 				chipViewStack.Push(viewChip);
+				viewedChip = viewChip;
 				UpdateViewedChipsString();
 			}
 		}
@@ -260,6 +266,7 @@ namespace DLS.Game
 			if (chipViewStack.Count > 1)
 			{
 				chipViewStack.Pop();
+				viewedChip = chipViewStack.Peek();
 				controller.CancelEverything();
 				UpdateViewedChipsString();
 			}
@@ -387,14 +394,26 @@ namespace DLS.Game
 			return true;
 		}
 
-		public bool ActiveChipHasUnsavedChanges() => HasUnsavedChanges(ViewedChip, chipLibrary);
+		// Saves the chip being edited under the name it has. Returns false if it has no name yet or
+		// cannot be saved as it is; the save menu then says why.
+		public bool TrySaveEditedChip()
+		{
+			while (chipViewStack.Count > 1) ReturnToPreviousViewedChip();
+			if (!ChipHasBeenSavedBefore) return false;
+
+			bool saveGlobally = chipLibrary.IsGlobalChip(EditedChip.LastSavedDescription.Name);
+			return TrySaveFromDescription(DescriptionCreator.CreateChipDescription(EditedChip), SaveMode.Normal, saveGlobally, out _);
+		}
+
+		// Of the chip being edited, also while looking inside one of its parts.
+		public bool ActiveChipHasUnsavedChanges() => HasUnsavedChanges(EditedChip, chipLibrary);
 
 		// A cheap hash of everything DescriptionCreator.CreateChipDescription saves from the chip
 		// (plus the saved description it is compared with). When it has not changed, the result of
 		// the full comparison, which serializes the whole chip, has not changed either.
-		public int ViewedChipEditFingerprint()
+		public int EditedChipFingerprint()
 		{
-			DevChipInstance chip = ViewedChip;
+			DevChipInstance chip = EditedChip;
 			HashCode hash = new();
 			hash.Add(chip);
 			hash.Add(chip.LastSavedDescription);
@@ -467,6 +486,7 @@ namespace DLS.Game
 
 		public void CreateBlankDevChip()
 		{
+			CameraController.ForgetView(string.Empty); // the last chip without a name may have been anywhere
 			controller = new ChipInteractionController(this);
 			DevChipInstance devChip = new();
 			devChip.SetSimChip(new SimChip());
@@ -505,6 +525,7 @@ namespace DLS.Game
 			editModeChip = devChip;
 			chipViewStack.Clear();
 			chipViewStack.Push(devChip);
+			viewedChip = devChip;
 			viewedChipsString = string.Empty;
 
 			if (devChip.LastSavedDescription != null)
@@ -586,9 +607,9 @@ namespace DLS.Game
 			// restart the simulation in this case (this is not ideal though, since state of latches etc will be lost)
 			bool simReloadRequired = ChipContainsSubchipIndirectly(ViewedChip, chipToDeleteName);
 
-			if (ChipContainsSubChipDirectly(ViewedChip, chipToDeleteName))
+			if (ChipContainsSubChipDirectly(ViewedChip, chipToDeleteName) || ViewedChip.UndoController.Mentions(chipToDeleteName))
 			{
-				// if deleted chip is a subchip of the current chip, clear undo history as it may now be invalid
+				// if deleted chip is (or was) a subchip of the current chip, clear undo history as it may now be invalid
 				// (Todo: maybe handle more gracefully...)
 				ViewedChip.UndoController.Clear();
 			}
@@ -725,12 +746,12 @@ namespace DLS.Game
 					// Detect deleted dev pins, and remove any connections to the corresponding subchip pins in the affected chip
 					foreach (PinDescription p in root_desc.InputPins)
 					{
-						if (!newDesc_AllDevPinIDs.Contains(p.ID)) anyChanges |= devChip.DeleteWiresAttachedToPinOfSubChip(p.ID);
+						if (!newDesc_AllDevPinIDs.Contains(p.ID)) anyChanges |= devChip.DeleteWiresAttachedToPinOfSubChip(root_desc.Name, p.ID);
 					}
 
 					foreach (PinDescription p in root_desc.OutputPins)
 					{
-						if (!newDesc_AllDevPinIDs.Contains(p.ID)) anyChanges |= devChip.DeleteWiresAttachedToPinOfSubChip(p.ID);
+						if (!newDesc_AllDevPinIDs.Contains(p.ID)) anyChanges |= devChip.DeleteWiresAttachedToPinOfSubChip(root_desc.Name, p.ID);
 					}
 				}
 
@@ -881,7 +902,52 @@ namespace DLS.Game
 			PortHub.CloseAll();
 		}
 
+		// Keeps the simulation going until the project closes. Without this an exception, e.g. from an
+		// edit that arrives at a bad moment, would end the thread and freeze the circuit for good.
 		void SimThread()
+		{
+			const int healthyRunMs = 2000;
+			const int failuresBeforeRebuild = 3;
+			int failures = 0;
+			string lastFailure = null;
+
+			while (simThreadActive)
+			{
+				Stopwatch run = Stopwatch.StartNew();
+				try
+				{
+					RunSimulationLoop();
+				}
+				catch (Exception e) when (e is not ThreadAbortException)
+				{
+					if (run.ElapsedMilliseconds > healthyRunMs) failures = 0;
+					failures++;
+
+					string failure = e.ToString();
+					if (failure != lastFailure) Debug.LogWarning("The simulation stopped and is started again: " + failure);
+					lastFailure = failure;
+
+					if (failures == failuresBeforeRebuild) simulationRebuildNeeded = true;
+					Thread.Sleep(failures < failuresBeforeRebuild ? 20 : 250);
+				}
+			}
+		}
+
+		// The circuit in the simulation no longer works: builds it again from the chip on the board.
+		void RebuildFailedSimulation()
+		{
+			simulationRebuildNeeded = false;
+			try
+			{
+				RestartSimulation();
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning("Could not build the simulation again: " + e.Message);
+			}
+		}
+
+		void RunSimulationLoop()
 		{
 			const int performanceTimeWindowMs = (int)(SimulationPerformanceTimeWindowSec * 1000);
 			Queue<long> tickCounterOverTimeWindow = new();
@@ -914,7 +980,8 @@ namespace DLS.Game
 					// Update graphical state from sim
 					// Note: update graphical state even when paused so that subchips are automatically if viewed
 					SandwiredEngine.SynchronizePins();
-					ViewedChip.UpdateStateFromSim(ViewedSimChip, !CanEditViewedChip);
+					DevChipInstance viewed = ViewedChip;
+					viewed.UpdateStateFromSim(viewed.SimChip, !CanEditViewedChip);
 
 					// Log sim time
 					if (debug_logSimTime)

@@ -130,7 +130,7 @@ namespace DLS.Graphics
 			}
 			else if (element is DevPinInstance devPin)
 			{
-				string name = string.IsNullOrWhiteSpace(devPin.Name) ? "PIN" : devPin.Name;
+				string name = string.IsNullOrWhiteSpace(devPin.Pin.Name) ? "PIN" : devPin.Pin.Name;
 				y = Title(name, left, y, width, null);
 				string kind = (devPin.IsInputPin ? "input of this chip" : "output of this chip") + ", " + BitText(devPin.BitCount);
 				y = Line(kind, left, y, width, SandwiredUI.DimText);
@@ -210,7 +210,7 @@ namespace DLS.Graphics
 		static void DrawPlacing(Project project, float left, float top, float width)
 		{
 			List<IMoveable> placing = project.controller.SelectedElements;
-			string name = placing.Count == 1 && placing[0] is SubChipInstance s ? s.Description.Name : placing.Count == 1 && placing[0] is DevPinInstance p ? p.Name : placing.Count + " PARTS";
+			string name = placing.Count == 1 && placing[0] is SubChipInstance s ? s.Description.Name : placing.Count == 1 && placing[0] is DevPinInstance p ? p.Pin.Name : placing.Count + " PARTS";
 			float y = Title("PLACING " + name, left, top, width, null);
 			Paragraph("Click on the board to put it down. Hold Shift to place several. Esc cancels.", left, y, width);
 		}

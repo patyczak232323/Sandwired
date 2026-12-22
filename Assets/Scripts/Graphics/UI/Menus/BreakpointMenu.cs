@@ -82,7 +82,11 @@ namespace DLS.Graphics
 				InputFieldTheme fieldTheme = theme.ChipNameInputField;
 				fieldTheme.fontSize = theme.FontSizeRegular;
 				InputFieldState valueField = UI.InputField(ID_Value, fieldTheme, pos, new Vector2(fieldWidth, buttonHeight), "0", Anchor.TopLeft, 1, valueValidator);
-				bool equals = UI.Button("EQUALS THIS VALUE", theme.ButtonTheme, pos + Vector2.right * (fieldWidth + gap), new Vector2(width - fieldWidth - gap, buttonHeight), canSet, false, false, Anchor.TopLeft);
+				// A larger value than the pin can have would never be reached.
+				uint largest = pin == null ? 1 : (1u << (int)pin.bitCount) - 1;
+				uint.TryParse(valueField.text, out uint value);
+				bool possible = value <= largest;
+				bool equals = UI.Button(possible ? "EQUALS THIS VALUE" : $"AT MOST {largest}", theme.ButtonTheme, pos + Vector2.right * (fieldWidth + gap), new Vector2(width - fieldWidth - gap, buttonHeight), canSet && possible, false, false, Anchor.TopLeft);
 				pos += Vector2.down * (buttonHeight + gap * 3);
 
 				float halfWidth = (width - gap) / 2;
@@ -94,11 +98,7 @@ namespace DLS.Graphics
 				if (change) SetAndClose(project, BreakCondition.Change, 0);
 				else if (rise) SetAndClose(project, BreakCondition.Rising, 0);
 				else if (fall) SetAndClose(project, BreakCondition.Falling, 0);
-				else if (equals)
-				{
-					uint.TryParse(valueField.text, out uint value);
-					SetAndClose(project, BreakCondition.Equals, value);
-				}
+				else if (equals) SetAndClose(project, BreakCondition.Equals, value);
 				else if (remove)
 				{
 					SimulationBreakpoints.Remove(simPin);

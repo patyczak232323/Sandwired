@@ -167,6 +167,7 @@ namespace DLS.Game
 			Pattern(@"^It is used by (.+)\.$", m => $"Używa go {Translate(m.Groups[1].Value)}."),
 			Pattern(@"^Are you sure you want to delete this collection\? The chips inside of it will be moved to (.+)\.$", m => $"Na pewno usunąć tę kolekcję? Jej układy trafią do {m.Groups[1].Value}."),
 			Pattern(@"^Programs connect to (.+)$", m => "Programy łączą się z " + m.Groups[1].Value),
+			Pattern(@"^AT MOST (\d+)$", m => "Najwyżej " + m.Groups[1].Value),
 			Pattern(@"^A number from (\d+) to (\d+)$", m => $"Liczba od {m.Groups[1].Value} do {m.Groups[2].Value}"),
 			Pattern(@"^line (\d+): not an Intel HEX record$", m => $"wiersz {m.Groups[1].Value}: to nie jest rekord Intel HEX"),
 			Pattern(@"^line (\d+): the checksum is wrong$", m => $"wiersz {m.Groups[1].Value}: zła suma kontrolna"),

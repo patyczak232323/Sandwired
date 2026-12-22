@@ -41,6 +41,15 @@ namespace DLS.Graphics
 		};
 
 		static readonly bool[] ButtonGroupInteractStates = { true, true, true, true };
+		// What the unsaved changes popup was asked about, done once the chip is saved.
+		static Action afterSave;
+
+		public static void OpenAndThen(Action whenSaved)
+		{
+			afterSave = whenSaved;
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave);
+		}
+
 		public static ChipDescription ActiveCustomizeDescription => ActiveCustomizeChip.Description;
 
 		public static void OnMenuOpened()
@@ -113,7 +122,7 @@ namespace DLS.Graphics
 
 				bool saveButtonEnabled = IsValidSaveName(inputFieldState.text);
 				ButtonGroupInteractStates[SaveButtonIndex] = saveButtonEnabled;
-				ButtonGroupInteractStates[SaveAsButtonIndex] = saveButtonEnabled;
+				ButtonGroupInteractStates[SaveAsButtonIndex] = saveButtonEnabled && !IsNameOfActiveChip(inputFieldState.text);
 				string[] buttonGroupNames = renaming ? CancelRenameSaveButtonNames : CancelSaveButtonNames;
 				int buttonIndex = UI.HorizontalButtonGroup(buttonGroupNames, ButtonGroupInteractStates, theme.ButtonTheme, buttonTopLeft, UI.PrevBounds.Width, DrawSettings.DefaultButtonSpacing, 0, Anchor.TopLeft);
 				bool confirmShortcut = !renaming && saveButtonEnabled && KeyboardShortcuts.ConfirmShortcutTriggered;
@@ -230,7 +239,7 @@ namespace DLS.Graphics
 					return;
 				}
 
-				if (MobileTheme.Button("SAVE AS", MobileTheme.Neutral, topLeft + Vector2.right * ((third + gap) * 2f), new Vector2(third, buttonHeight), canSave))
+				if (MobileTheme.Button("SAVE AS", MobileTheme.Neutral, topLeft + Vector2.right * ((third + gap) * 2f), new Vector2(third, buttonHeight), canSave && !IsNameOfActiveChip(newName)))
 				{
 					Save(Project.SaveMode.SaveAs);
 					return;
@@ -337,12 +346,13 @@ namespace DLS.Graphics
 
 			bool validName = !string.IsNullOrWhiteSpace(chipName) && SaveUtils.ValidFileName(chipName);
 			bool nameAlreadyUsed = project.chipLibrary.HasChip(chipName);
-			bool isNameOfActiveChip = ChipDescription.NameMatch(project.ActiveDevChipName, chipName);
-
-			bool isValid = validName && (!nameAlreadyUsed || isNameOfActiveChip);
+			bool isValid = validName && (!nameAlreadyUsed || IsNameOfActiveChip(chipName));
 
 			return isValid;
 		}
+
+		// Also with other capital letters: that can only be a rename, as a copy would share its file.
+		static bool IsNameOfActiveChip(string chipName) => ChipDescription.NameMatch(Project.ActiveProject.ActiveDevChipName, chipName);
 
 		static void InitUIFromDescription(ChipDescription chipDesc)
 		{
@@ -362,7 +372,9 @@ namespace DLS.Graphics
 				    SaveGlobally,
 				    out string error))
 			{
+				Action next = afterSave;
 				CloseMenu();
+				next?.Invoke();
 			}
 			else saveErrorMessage = error;
 		}
@@ -374,12 +386,14 @@ namespace DLS.Graphics
 
 		static void CloseMenu()
 		{
+			afterSave = null;
 			ActiveCustomizeChip = null;
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}
 
 		public static void Reset()
 		{
+			afterSave = null;
 			ActiveCustomizeChip = null;
 			CustomizeStateBeforeEnteringCustomizeMenu = null;
 			saveErrorMessage = string.Empty;
