@@ -23,6 +23,7 @@ namespace DLS.Tests
 		}
 
 		[TestCase("Computer", 6000)]
+		[TestCase("Z80", 1000)]
 		[TestCase("Clock", 3000)]
 		public void InterpreterAndJitGiveTheSameRun(string project, int steps)
 		{

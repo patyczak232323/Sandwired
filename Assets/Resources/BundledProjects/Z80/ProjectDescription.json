@@ -1,0 +1,385 @@
+{
+  "ProjectName": "Z80",
+  "DLSVersion_LastSaved": "2.1.6",
+  "DLSVersion_EarliestCompatible": "2.0.0",
+  "CreationTime": "2026-12-11T00:00:00.000",
+  "LastSaveTime": "2026-12-11T00:00:00.000",
+  "Prefs_MainPinNamesDisplayMode": 1,
+  "Prefs_ChipPinNamesDisplayMode": 1,
+  "Prefs_GridDisplayMode": 0,
+  "Prefs_Snapping": 0,
+  "Prefs_StraightWires": 0,
+  "Prefs_SimPaused": false,
+  "Prefs_SimTargetStepsPerSecond": 100000,
+  "Prefs_SimStepsPerClockTick": 1,
+  "Prefs_SimOwnClockSpeed": true,
+  "AllCustomChipNames": [
+    "NOT",
+    "AND",
+    "OR",
+    "XOR",
+    "MUX",
+    "AND 3",
+    "NAND 3",
+    "OR 3",
+    "OR 4",
+    "AND 4",
+    "NAND 4",
+    "AND 6",
+    "NAND 6",
+    "NAND 8",
+    "NAND 12",
+    "NAND 16",
+    "NOR 6",
+    "AND 8",
+    "OR 8",
+    "XOR 8",
+    "FILL 8",
+    "MUX 8",
+    "SELECT 4",
+    "SELECT 8",
+    "DECODER 2",
+    "DECODER 3",
+    "HALF ADDER",
+    "FULL ADDER",
+    "ADDER 4",
+    "ADDER 8",
+    "INC 8",
+    "IS ZERO",
+    "PARITY",
+    "ARITHMETIC",
+    "SHIFTER",
+    "BIT UNIT",
+    "NIBBLES",
+    "DAA",
+    "RESULT CODE",
+    "ALU",
+    "OFFSET",
+    "D LATCH",
+    "D FLIP-FLOP",
+    "CLOCK GATE",
+    "BIT",
+    "STATE",
+    "REGISTER 8",
+    "PAIR",
+    "SWAP",
+    "BANK",
+    "GENERAL REGISTERS",
+    "INDEX REGISTERS",
+    "REFRESH",
+    "SPECIAL REGISTERS",
+    "VECTOR",
+    "INDEX CONTROL",
+    "REGISTERS",
+    "ACCUMULATOR",
+    "FLAG REGISTER",
+    "ADDRESS UNIT",
+    "OPCODE",
+    "OPCODE FIELDS",
+    "DECODE LOW",
+    "DECODE HIGH",
+    "DECODE ED",
+    "FAMILIES",
+    "INDEX BYTE",
+    "DECODER",
+    "NEXT PREFIX",
+    "PREFIXES",
+    "LENGTHS",
+    "NEXT STEP",
+    "STEPS",
+    "SEQUENCER",
+    "ADDRESS STEPS",
+    "ADDRESS CODES",
+    "ADDRESS CONTROL",
+    "READ KIND",
+    "READ CODE",
+    "WRITE KIND",
+    "WRITE CODE",
+    "WRITE ENABLE",
+    "REGISTER CONTROL",
+    "ALU STEP",
+    "ALU LINES",
+    "FLAG LOADS",
+    "FLAG LOADS 2",
+    "ALU CONTROL",
+    "BUS STEPS",
+    "BUS PINS",
+    "BUS CONTROL",
+    "INTERRUPT TAKE",
+    "INTERRUPT NEXT",
+    "INTERRUPT LINES",
+    "INTERRUPTS",
+    "NEW FLAGS",
+    "CONDITION",
+    "FLAGS",
+    "Z80",
+    "RAM BYTE",
+    "RAM 8",
+    "RAM 64",
+    "HOLD 8",
+    "RAM 256",
+    "ROM 4K",
+    "COUNTER 8",
+    "SCREEN",
+    "BUS",
+    "COMPUTER"
+  ],
+  "StarredList": [
+    {
+      "Name": "IN/OUT",
+      "IsCollection": true
+    },
+    {
+      "Name": "NAND",
+      "IsCollection": false
+    },
+    {
+      "Name": "GATES",
+      "IsCollection": true
+    },
+    {
+      "Name": "8 BITS",
+      "IsCollection": true
+    },
+    {
+      "Name": "ARITHMETIC",
+      "IsCollection": true
+    },
+    {
+      "Name": "REGISTERS",
+      "IsCollection": true
+    },
+    {
+      "Name": "CONTROL",
+      "IsCollection": true
+    },
+    {
+      "Name": "COMPUTER",
+      "IsCollection": true
+    }
+  ],
+  "ChipCollections": [
+    {
+      "Chips": [
+        "NAND",
+        "CLOCK",
+        "PULSE",
+        "KEY",
+        "3-STATE BUFFER"
+      ],
+      "IsToggledOpen": false,
+      "Name": "BASIC"
+    },
+    {
+      "Chips": [
+        "IN-1",
+        "IN-4",
+        "IN-8",
+        "OUT-1",
+        "OUT-4",
+        "OUT-8"
+      ],
+      "IsToggledOpen": false,
+      "Name": "IN/OUT"
+    },
+    {
+      "Chips": [
+        "1-4BIT",
+        "1-8BIT",
+        "4-8BIT",
+        "4-1BIT",
+        "8-4BIT",
+        "8-1BIT"
+      ],
+      "IsToggledOpen": false,
+      "Name": "MERGE/SPLIT"
+    },
+    {
+      "Chips": [
+        "BUS-1",
+        "BUS-4",
+        "BUS-8"
+      ],
+      "IsToggledOpen": false,
+      "Name": "BUS"
+    },
+    {
+      "Chips": [
+        "7-SEGMENT",
+        "DOT DISPLAY",
+        "RGB DISPLAY",
+        "RGB DISPLAY 64",
+        "LED"
+      ],
+      "IsToggledOpen": false,
+      "Name": "DISPLAY"
+    },
+    {
+      "Chips": [
+        "ROM 256×16"
+      ],
+      "IsToggledOpen": false,
+      "Name": "MEMORY"
+    },
+    {
+      "Chips": [
+        "BUZZER"
+      ],
+      "IsToggledOpen": false,
+      "Name": "AUDIO"
+    },
+    {
+      "Chips": [
+        "PORT"
+      ],
+      "IsToggledOpen": false,
+      "Name": "PROGRAMS"
+    },
+    {
+      "Chips": [
+        "NOT",
+        "AND",
+        "OR",
+        "XOR",
+        "MUX",
+        "AND 3",
+        "NAND 3",
+        "OR 3",
+        "OR 4",
+        "AND 4",
+        "NAND 4",
+        "AND 6",
+        "NAND 6",
+        "NAND 8",
+        "NAND 12",
+        "NAND 16",
+        "NOR 6"
+      ],
+      "IsToggledOpen": false,
+      "Name": "GATES"
+    },
+    {
+      "Chips": [
+        "AND 8",
+        "OR 8",
+        "XOR 8",
+        "FILL 8",
+        "MUX 8",
+        "SELECT 4",
+        "SELECT 8",
+        "DECODER 2",
+        "DECODER 3"
+      ],
+      "IsToggledOpen": false,
+      "Name": "8 BITS"
+    },
+    {
+      "Chips": [
+        "HALF ADDER",
+        "FULL ADDER",
+        "ADDER 4",
+        "ADDER 8",
+        "INC 8",
+        "IS ZERO",
+        "PARITY",
+        "ARITHMETIC",
+        "SHIFTER",
+        "BIT UNIT",
+        "NIBBLES",
+        "DAA",
+        "RESULT CODE",
+        "ALU",
+        "OFFSET"
+      ],
+      "IsToggledOpen": false,
+      "Name": "ARITHMETIC"
+    },
+    {
+      "Chips": [
+        "D LATCH",
+        "D FLIP-FLOP",
+        "CLOCK GATE",
+        "BIT",
+        "STATE",
+        "REGISTER 8",
+        "PAIR",
+        "SWAP",
+        "BANK",
+        "GENERAL REGISTERS",
+        "INDEX REGISTERS",
+        "REFRESH",
+        "SPECIAL REGISTERS",
+        "VECTOR",
+        "INDEX CONTROL",
+        "REGISTERS",
+        "ACCUMULATOR",
+        "FLAG REGISTER",
+        "ADDRESS UNIT"
+      ],
+      "IsToggledOpen": false,
+      "Name": "REGISTERS"
+    },
+    {
+      "Chips": [
+        "OPCODE",
+        "OPCODE FIELDS",
+        "DECODE LOW",
+        "DECODE HIGH",
+        "DECODE ED",
+        "FAMILIES",
+        "INDEX BYTE",
+        "DECODER",
+        "NEXT PREFIX",
+        "PREFIXES",
+        "LENGTHS",
+        "NEXT STEP",
+        "STEPS",
+        "SEQUENCER",
+        "ADDRESS STEPS",
+        "ADDRESS CODES",
+        "ADDRESS CONTROL",
+        "READ KIND",
+        "READ CODE",
+        "WRITE KIND",
+        "WRITE CODE",
+        "WRITE ENABLE",
+        "REGISTER CONTROL",
+        "ALU STEP",
+        "ALU LINES",
+        "FLAG LOADS",
+        "FLAG LOADS 2",
+        "ALU CONTROL",
+        "BUS STEPS",
+        "BUS PINS",
+        "BUS CONTROL",
+        "INTERRUPT TAKE",
+        "INTERRUPT NEXT",
+        "INTERRUPT LINES",
+        "INTERRUPTS",
+        "NEW FLAGS",
+        "CONDITION",
+        "FLAGS",
+        "Z80"
+      ],
+      "IsToggledOpen": false,
+      "Name": "CONTROL"
+    },
+    {
+      "Chips": [
+        "RAM BYTE",
+        "RAM 8",
+        "RAM 64",
+        "HOLD 8",
+        "RAM 256",
+        "ROM 4K",
+        "COUNTER 8",
+        "SCREEN",
+        "BUS",
+        "COMPUTER"
+      ],
+      "IsToggledOpen": false,
+      "Name": "COMPUTER"
+    }
+  ],
+  "StartupChipName": "COMPUTER"
+}

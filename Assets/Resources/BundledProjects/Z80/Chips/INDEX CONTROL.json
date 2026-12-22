@@ -1,0 +1,2605 @@
+{
+  "DLSVersion": "2.1.6",
+  "Name": "INDEX CONTROL",
+  "NameLocation": 0,
+  "ChipType": 0,
+  "CacheMode": 0,
+  "Size": {
+    "x": 1.48,
+    "y": 8.0
+  },
+  "Colour": {
+    "r": 0.45,
+    "g": 0.28,
+    "b": 0.55,
+    "a": 1
+  },
+  "InputPins": [
+    {
+      "Name": "WP ON",
+      "ID": 1,
+      "Position": {
+        "x": 0.0,
+        "y": -1.25
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WP2",
+      "ID": 2,
+      "Position": {
+        "x": 0.0,
+        "y": -2.0
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WP1",
+      "ID": 4,
+      "Position": {
+        "x": 0.0,
+        "y": -3.0
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "IX/IY",
+      "ID": 6,
+      "Position": {
+        "x": 0.0,
+        "y": -4.0
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WB ON",
+      "ID": 8,
+      "Position": {
+        "x": 0.0,
+        "y": -4.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WB3",
+      "ID": 9,
+      "Position": {
+        "x": 0.0,
+        "y": -5.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WB2",
+      "ID": 11,
+      "Position": {
+        "x": 0.0,
+        "y": -6.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "INDEX BYTE",
+      "ID": 13,
+      "Position": {
+        "x": 0.0,
+        "y": -7.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WP0",
+      "ID": 15,
+      "Position": {
+        "x": 0.0,
+        "y": -8.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WB1",
+      "ID": 17,
+      "Position": {
+        "x": 0.0,
+        "y": -9.25
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "WB0",
+      "ID": 19,
+      "Position": {
+        "x": 0.0,
+        "y": -10.0
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "RP2",
+      "ID": 21,
+      "Position": {
+        "x": 0.0,
+        "y": -11.0
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "RP1",
+      "ID": 23,
+      "Position": {
+        "x": 0.0,
+        "y": -11.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "RP0",
+      "ID": 24,
+      "Position": {
+        "x": 0.0,
+        "y": -12.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "RB2",
+      "ID": 26,
+      "Position": {
+        "x": 0.0,
+        "y": -13.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "RB1",
+      "ID": 27,
+      "Position": {
+        "x": 0.0,
+        "y": -14.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    }
+  ],
+  "OutputPins": [
+    {
+      "Name": "GEN PAIR",
+      "ID": 32,
+      "Position": {
+        "x": 16.75,
+        "y": -1.25
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "GEN BYTE",
+      "ID": 36,
+      "Position": {
+        "x": 16.75,
+        "y": -3.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "W PAIR",
+      "ID": 38,
+      "Position": {
+        "x": 16.75,
+        "y": -5.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "W HI",
+      "ID": 40,
+      "Position": {
+        "x": 16.75,
+        "y": -7.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "W LO",
+      "ID": 42,
+      "Position": {
+        "x": 16.75,
+        "y": -9.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "READ PAIR",
+      "ID": 44,
+      "Position": {
+        "x": 16.75,
+        "y": -11.5
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "READ SP",
+      "ID": 46,
+      "Position": {
+        "x": 16.75,
+        "y": -12.75
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "READ REG",
+      "ID": 48,
+      "Position": {
+        "x": 16.75,
+        "y": -13.875
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    },
+    {
+      "Name": "READ A/T",
+      "ID": 50,
+      "Position": {
+        "x": 16.75,
+        "y": -15.0
+      },
+      "BitCount": 1,
+      "Colour": 0,
+      "ValueDisplayMode": 0
+    }
+  ],
+  "SubChips": [
+    {
+      "Name": "NOT",
+      "ID": 3,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -2.0
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 5,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -3.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 7,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -4.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 10,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -5.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 12,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -7.0
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 14,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -8.0
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 16,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -8.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 18,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -9.25
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 20,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -10.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 22,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -11.0
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 25,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -13.25
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NOT",
+      "ID": 28,
+      "Label": "",
+      "Position": {
+        "x": 2.25,
+        "y": -15.0
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 3
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NAND 3",
+      "ID": 29,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -0.875
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 6
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NAND 3",
+      "ID": 30,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -1.875
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 6
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NAND",
+      "ID": 31,
+      "Label": "",
+      "Position": {
+        "x": 13.75,
+        "y": -1.25
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 2
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NAND 3",
+      "ID": 33,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -3.125
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 6
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NAND 3",
+      "ID": 34,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -4.125
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 6
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "NAND",
+      "ID": 35,
+      "Label": "",
+      "Position": {
+        "x": 13.75,
+        "y": -3.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 2
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND 6",
+      "ID": 37,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -5.75
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 4
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND 6",
+      "ID": 39,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -7.75
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 4
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND 6",
+      "ID": 41,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -9.75
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 4
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND 4",
+      "ID": 43,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -11.5
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 4
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND",
+      "ID": 45,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -12.75
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 5
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND 3",
+      "ID": 47,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -13.875
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 6
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    },
+    {
+      "Name": "AND",
+      "ID": 49,
+      "Label": "",
+      "Position": {
+        "x": 10.75,
+        "y": -15.0
+      },
+      "OutputPinColourInfo": [
+        {
+          "PinColour": 0,
+          "PinID": 5
+        }
+      ],
+      "MirrorX": false,
+      "MirrorY": false,
+      "InternalData": null
+    }
+  ],
+  "Wires": [
+    {
+      "SourcePinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 30
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 31
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 12.0,
+          "y": -1.875
+        },
+        {
+          "x": 12.0,
+          "y": -1.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 29
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 31
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 12.25,
+          "y": -0.875
+        },
+        {
+          "x": 12.25,
+          "y": -1.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 34
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 35
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 12.0,
+          "y": -4.125
+        },
+        {
+          "x": 12.0,
+          "y": -3.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 33
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 35
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 12.25,
+          "y": -3.125
+        },
+        {
+          "x": 12.25,
+          "y": -3.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 1
+      },
+      "TargetPinAddress": {
+        "PinID": 5,
+        "PinOwnerID": 37
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 3.5,
+          "y": -1.25
+        },
+        {
+          "x": 3.5,
+          "y": -5.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 1
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 30
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 4,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 3.5,
+          "y": -1.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 1
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 29
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 4,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 3.5,
+          "y": -1.25
+        },
+        {
+          "x": 3.5,
+          "y": -0.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 3
+      },
+      "TargetPinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 37
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 3.75,
+          "y": -2.0
+        },
+        {
+          "x": 3.75,
+          "y": -5.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 3
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 30
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 7,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 3.75,
+          "y": -2.0
+        },
+        {
+          "x": 3.75,
+          "y": -1.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 3
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 29
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 8,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 3.75,
+          "y": -1.875
+        },
+        {
+          "x": 3.75,
+          "y": -0.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 4
+      },
+      "TargetPinAddress": {
+        "PinID": 7,
+        "PinOwnerID": 37
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4.0,
+          "y": -3.0
+        },
+        {
+          "x": 4.0,
+          "y": -5.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 4
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 5
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 10,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -3.0
+        },
+        {
+          "x": 1.5,
+          "y": -3.5
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 5
+      },
+      "TargetPinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 29
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4.25,
+          "y": -3.5
+        },
+        {
+          "x": 4.25,
+          "y": -1.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 6
+      },
+      "TargetPinAddress": {
+        "PinID": 8,
+        "PinOwnerID": 43
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4.5,
+          "y": -4.0
+        },
+        {
+          "x": 4.5,
+          "y": -11.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 6
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 7
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 13,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -4.0
+        },
+        {
+          "x": 1.5,
+          "y": -4.5
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 6
+      },
+      "TargetPinAddress": {
+        "PinID": 9,
+        "PinOwnerID": 37
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 13,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 4.5,
+          "y": -6.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 6
+      },
+      "TargetPinAddress": {
+        "PinID": 10,
+        "PinOwnerID": 37
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 13,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 4.5,
+          "y": -6.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 7
+      },
+      "TargetPinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 30
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 4.75,
+          "y": -4.5
+        },
+        {
+          "x": 4.75,
+          "y": -2.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 8
+      },
+      "TargetPinAddress": {
+        "PinID": 5,
+        "PinOwnerID": 41
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 1.5,
+          "y": -4.75
+        },
+        {
+          "x": 1.5,
+          "y": -5.0
+        },
+        {
+          "x": 3.25,
+          "y": -5.0
+        },
+        {
+          "x": 3.25,
+          "y": -4.75
+        },
+        {
+          "x": 5.0,
+          "y": -4.75
+        },
+        {
+          "x": 5.0,
+          "y": -9.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 8
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 34
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 18,
+      "ConnectedWireSegmentIndex": 4,
+      "Points": [
+        {
+          "x": 5.0,
+          "y": -4.75
+        },
+        {
+          "x": 5.0,
+          "y": -3.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 8
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 33
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 19,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 5.0,
+          "y": -3.875
+        },
+        {
+          "x": 5.0,
+          "y": -2.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 8
+      },
+      "TargetPinAddress": {
+        "PinID": 5,
+        "PinOwnerID": 39
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 18,
+      "ConnectedWireSegmentIndex": 5,
+      "Points": [
+        {
+          "x": 5.0,
+          "y": -7.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 10
+      },
+      "TargetPinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 41
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 5.25,
+          "y": -5.5
+        },
+        {
+          "x": 5.25,
+          "y": -9.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 10
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 34
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 22,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 5.25,
+          "y": -5.5
+        },
+        {
+          "x": 5.25,
+          "y": -4.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 10
+      },
+      "TargetPinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 39
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 22,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 5.25,
+          "y": -7.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 10
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 33
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 23,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 5.25,
+          "y": -4.125
+        },
+        {
+          "x": 5.25,
+          "y": -3.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 11
+      },
+      "TargetPinAddress": {
+        "PinID": 7,
+        "PinOwnerID": 41
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 5.5,
+          "y": -6.5
+        },
+        {
+          "x": 5.5,
+          "y": -9.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 11
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 12
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 26,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -6.5
+        },
+        {
+          "x": 1.5,
+          "y": -7.0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 11
+      },
+      "TargetPinAddress": {
+        "PinID": 7,
+        "PinOwnerID": 39
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 26,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 5.5,
+          "y": -7.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 12
+      },
+      "TargetPinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 33
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 5.75,
+          "y": -7.0
+        },
+        {
+          "x": 5.75,
+          "y": -3.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 13
+      },
+      "TargetPinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 47
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6.0,
+          "y": -7.5
+        },
+        {
+          "x": 6.0,
+          "y": -14.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 13
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 14
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 30,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -7.5
+        },
+        {
+          "x": 1.5,
+          "y": -8.0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 13
+      },
+      "TargetPinAddress": {
+        "PinID": 10,
+        "PinOwnerID": 39
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 30,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 6.0,
+          "y": -8.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 13
+      },
+      "TargetPinAddress": {
+        "PinID": 10,
+        "PinOwnerID": 41
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 30,
+      "ConnectedWireSegmentIndex": 1,
+      "Points": [
+        {
+          "x": 6.0,
+          "y": -10.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 14
+      },
+      "TargetPinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 34
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6.25,
+          "y": -8.0
+        },
+        {
+          "x": 6.25,
+          "y": -4.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 16
+      },
+      "TargetPinAddress": {
+        "PinID": 8,
+        "PinOwnerID": 37
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6.5,
+          "y": -8.5
+        },
+        {
+          "x": 6.5,
+          "y": -5.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 18
+      },
+      "TargetPinAddress": {
+        "PinID": 8,
+        "PinOwnerID": 39
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 6.75,
+          "y": -9.25
+        },
+        {
+          "x": 6.75,
+          "y": -7.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 18
+      },
+      "TargetPinAddress": {
+        "PinID": 8,
+        "PinOwnerID": 41
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 36,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 6.75,
+          "y": -9.25
+        },
+        {
+          "x": 6.75,
+          "y": -9.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 19
+      },
+      "TargetPinAddress": {
+        "PinID": 9,
+        "PinOwnerID": 41
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 7.0,
+          "y": -10.0
+        },
+        {
+          "x": 7.0,
+          "y": -10.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 19
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 20
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 38,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -10.0
+        },
+        {
+          "x": 1.5,
+          "y": -10.5
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 20
+      },
+      "TargetPinAddress": {
+        "PinID": 9,
+        "PinOwnerID": 39
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 7.25,
+          "y": -10.5
+        },
+        {
+          "x": 7.25,
+          "y": -8.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 22
+      },
+      "TargetPinAddress": {
+        "PinID": 5,
+        "PinOwnerID": 43
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 7.5,
+          "y": -11.0
+        },
+        {
+          "x": 7.5,
+          "y": -11.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 23
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 45
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 7.75,
+          "y": -11.75
+        },
+        {
+          "x": 7.75,
+          "y": -12.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 23
+      },
+      "TargetPinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 43
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 42,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 7.75,
+          "y": -11.75
+        },
+        {
+          "x": 7.75,
+          "y": -11.375
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 24
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 45
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 8.0,
+          "y": -12.75
+        },
+        {
+          "x": 8.0,
+          "y": -12.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 24
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 25
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 44,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -12.75
+        },
+        {
+          "x": 1.5,
+          "y": -13.25
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 25
+      },
+      "TargetPinAddress": {
+        "PinID": 7,
+        "PinOwnerID": 43
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 8.25,
+          "y": -13.25
+        },
+        {
+          "x": 8.25,
+          "y": -11.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 26
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 49
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 1.5,
+          "y": -13.5
+        },
+        {
+          "x": 1.5,
+          "y": -13.75
+        },
+        {
+          "x": 8.5,
+          "y": -13.75
+        },
+        {
+          "x": 8.5,
+          "y": -13.5
+        },
+        {
+          "x": 8.625,
+          "y": -13.5
+        },
+        {
+          "x": 8.625,
+          "y": -14.875
+        },
+        {
+          "x": 8.5,
+          "y": -14.875
+        },
+        {
+          "x": 8.5,
+          "y": -15.0
+        },
+        {
+          "x": 10.0,
+          "y": -15.0
+        },
+        {
+          "x": 10.0,
+          "y": -14.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 26
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 47
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 47,
+      "ConnectedWireSegmentIndex": 5,
+      "Points": [
+        {
+          "x": 8.625,
+          "y": -13.625
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 27
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 49
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 8.75,
+          "y": -14.5
+        },
+        {
+          "x": 8.75,
+          "y": -15.125
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 27
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 28
+      },
+      "ConnectionType": 1,
+      "ConnectedWireIndex": 49,
+      "ConnectedWireSegmentIndex": 0,
+      "Points": [
+        {
+          "x": 1.5,
+          "y": -14.5
+        },
+        {
+          "x": 1.5,
+          "y": -15.0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 3,
+        "PinOwnerID": 28
+      },
+      "TargetPinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 47
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 8.375,
+          "y": -15.0
+        },
+        {
+          "x": 8.375,
+          "y": -15.375
+        },
+        {
+          "x": 9.0,
+          "y": -15.375
+        },
+        {
+          "x": 9.0,
+          "y": -13.875
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 31
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 32
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 2,
+        "PinOwnerID": 35
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 36
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 4,
+        "PinOwnerID": 37
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 38
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 4,
+        "PinOwnerID": 39
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 40
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 4,
+        "PinOwnerID": 41
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 42
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 4,
+        "PinOwnerID": 43
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 44
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 5,
+        "PinOwnerID": 45
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 46
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 6,
+        "PinOwnerID": 47
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 48
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 5,
+        "PinOwnerID": 49
+      },
+      "TargetPinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 50
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 2
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 3
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 9
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 10
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 15
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 16
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 17
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 18
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "SourcePinAddress": {
+        "PinID": 0,
+        "PinOwnerID": 21
+      },
+      "TargetPinAddress": {
+        "PinID": 1,
+        "PinOwnerID": 22
+      },
+      "ConnectionType": 0,
+      "ConnectedWireIndex": -1,
+      "ConnectedWireSegmentIndex": -1,
+      "Points": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 0,
+          "y": 0
+        }
+      ]
+    }
+  ],
+  "Displays": null
+}

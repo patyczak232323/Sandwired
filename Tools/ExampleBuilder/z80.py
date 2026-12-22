@@ -1780,6 +1780,10 @@ def project():
         names = []
         for f in makers:
             ch = f(p)
+            # Sandwired keeps a table of all results of a chip with up to 24 input bits. These
+            # chips only ever run as part of a bigger one, and their tables would take 650 MB.
+            if sum(q.bits for q in ch.ins) > 17:
+                ch.cache_mode = 1
             p.add(ch)
             names.append(ch.name)
         p.collections.append((group, names))

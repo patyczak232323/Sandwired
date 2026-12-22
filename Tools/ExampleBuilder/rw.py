@@ -168,6 +168,7 @@ class Part:
         self.mirror = mirror
         self.internal = None
         self.rom_file = None
+        self.rom_start = 0
         self.colour_info = None
 
     def __getitem__(self, name):
@@ -819,6 +820,8 @@ def build_chip(chip, library, route=True):
              "OutputPinColourInfo": info, "MirrorX": p.mirror, "MirrorY": False, "InternalData": p.internal}
         if p.rom_file:
             s["RomFile"] = p.rom_file
+            if p.rom_start:
+                s["RomFileStart"] = p.rom_start
         sub.append(s)
 
     def pin(p):
