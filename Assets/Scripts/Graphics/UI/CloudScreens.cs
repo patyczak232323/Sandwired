@@ -55,7 +55,7 @@ namespace DLS.Graphics
 		public static string Subtitle => page switch
 		{
 			Page.Gallery => "Projects people made. Open a copy, look inside, change it.",
-			Page.Item => "Opening it saves a copy among your projects.",
+			Page.Item or Page.Report => "Opening it saves a copy among your projects.",
 			Page.Share => "Send a link to someone, or show the project to everyone in the gallery.",
 			_ => "Your projects on every computer you use."
 		};

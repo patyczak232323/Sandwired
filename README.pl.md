@@ -34,7 +34,6 @@ W Sandwired zaczynasz od jednej bramki NAND, łączysz bramki we własne układy
 - 🎮 **Albo na karcie graficznej (eksperymentalnie).** Przez Vulkan, na kartach NVIDIA, AMD i Intel, bez instalowania czegokolwiek: Ustawienia > Symulacja. Dalej liczy każdą bramkę; tryb AUTO sam mierzy, co jest szybsze dla Twojego układu.
 - 🎯 **Zawsze ten sam wynik.** Wszystkie bramki w kroku przełączają się jednocześnie, więc wynik nie zależy od kolejności liczenia bramek.
 - 🔌 **Rozmowa z prawdziwymi programami.** Układ PORT wymienia bajty z programami na Twoim komputerze przez TCP, a ROM potrafi wczytać program z pliku i odświeżyć go, gdy plik się zmieni.
-- ☁️ **Pokazuj, co budujesz.** Galeria projektów innych ludzi ze zrzutami i opisami, linki otwierające projekt w przeglądarce i zapis projektów w chmurze na wszystkich twoich urządzeniach. Wszystko dobrowolne, bez e-maila. [Jak to działa](Docs/cloud.pl.md).
 - 🕹️ **Ekran, klawisze i dźwięk.** Kolorowy ekran 64×64, klawiatura i brzęczyk: wystarczy, żeby pisać gry na własnoręcznie zbudowany sprzęt.
 - 🐞 **Narzędzia do szukania błędów.** Tablice prawdy, pułapki na pinach, przebiegi czasowe, powtórki i diagnostyka układów, które się nie stabilizują.
 - 📤 **Eksport** do Veriloga, SVG i PNG.
