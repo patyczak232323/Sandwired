@@ -30,11 +30,14 @@ namespace DLS.Tests
 			SandwiredEngine.Reset();
 		}
 
-		// Every chip with memory of an example project that runs as one program.
+		// Every chip with memory of an example project that runs as one program. The control
+		// blocks of the Z80 have too many steering inputs for the shortcut; its registers and
+		// its RAM must take it.
 		[TestCase("Basics")]
 		[TestCase("Clock")]
 		[TestCase("Computer")]
-		public void ChipsOfTheExamplesMatchTheirGates(string project)
+		[TestCase("Z80", "REGISTER 8", "REGISTERS", "RAM 64", "RAM 256")]
+		public void ChipsOfTheExamplesMatchTheirGates(string project, params string[] shortcuts)
 		{
 			(ChipLibrary library, List<ChipDescription> chips) = SavedChips.LoadProject(project);
 			int compared = 0;
@@ -45,7 +48,7 @@ namespace DLS.Tests
 				compared++;
 				TestContext.WriteLine($"{chip.Name}: {used} of {steps} changes done by the shortcut");
 				// RAM 64 and the others must really take the shortcut, not just be right.
-				if (size >= 8) Assert.Greater(used, steps * 9 / 10, chip.Name + ": changes done by the shortcut");
+				if (shortcuts.Length > 0 ? shortcuts.Contains(chip.Name) : size >= 8) Assert.Greater(used, steps * 9 / 10, chip.Name + ": changes done by the shortcut");
 			}
 
 			Assert.Greater(compared, 2);

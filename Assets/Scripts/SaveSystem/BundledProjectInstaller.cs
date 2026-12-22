@@ -12,7 +12,7 @@ namespace DLS.SaveSystem
 	public static class BundledProjectInstaller
 	{
 		public const string ResourcesFolder = "BundledProjects";
-		public static readonly string[] ProjectNames = { "Basics", "Clock", "Computer" };
+		public static readonly string[] ProjectNames = { "Basics", "Clock", "Computer", "Z80" };
 
 		// Examples as they came with the versions before examples were stamped (1.0.0), so that
 		// an example that has not changed since is left alone. See Stamp.

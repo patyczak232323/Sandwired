@@ -44,6 +44,7 @@ None yet. Start one with New project, or look into an example. = Jeszcze żadneg
 from NAND gates to adders, flip-flops and counters = od bramek NAND do sumatorów, przerzutników i liczników
 a digital clock with six digits, ticking every second = zegar cyfrowy z sześcioma cyframi, tyka co sekundę
 an 8-bit computer built from NAND gates, playing Snake (W A S D) = 8-bitowy komputer z bramek NAND, gra w Snake (W A S D)
+a Z80 processor built from NAND gates, running real machine code = procesor Z80 z bramek NAND, wykonuje prawdziwy kod maszynowy
 Unrecognized project format = Nieznany format projektu
 For all projects. A project's own settings are in its menu. = Dla wszystkich projektów. Ustawienia jednego projektu są w jego menu.
 WINDOW AND LANGUAGE = Okno i język

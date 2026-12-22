@@ -286,7 +286,8 @@ namespace DLS.Graphics
 		{
 			("Basics", "from NAND gates to adders, flip-flops and counters"),
 			("Clock", "a digital clock with six digits, ticking every second"),
-			("Computer", "an 8-bit computer built from NAND gates, playing Snake (W A S D)")
+			("Computer", "an 8-bit computer built from NAND gates, playing Snake (W A S D)"),
+			("Z80", "a Z80 processor built from NAND gates, running real machine code")
 		};
 
 		// ---- Projects ----

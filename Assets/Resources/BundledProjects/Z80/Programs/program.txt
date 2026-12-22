@@ -1,0 +1,92 @@
+0031 3E81 D302 DD03 0021 DD80 0036 2100   ; 0000
+0077 1011 0180 0010 B0ED 0021 2200 8001   ; 0010
+0016 D37A AF00 01D3 CD5F 005C 02D3 6CCD   ; 0020
+1C00 73CB F328 013E 03D3 CB14 2872 DDE3   ; 0030
+0034 7EDD E600 2007 3AD1 8010 21F5 8011   ; 0040
+1011 0180 000F B0ED 12F1 BE18 AB7A 86DD   ; 0050
+0F00 E60F C60F 6F10 8026 C97E 064F 2A00   ; 0060
+8001 2209 8001 01C9 0302 0B07 0E0F 0C0D   ; 0070
+2C1C 383C 3034 0020   ; 0080
+
+; address  bytes          assembly
+;                        ; Moving squares: the colour of each dot is made from X exclusive-or Y plus the time.
+;                        ; A mix of what programs do: calls and the stack, tables, 16-bit sums, IX, block moves.
+;                        ; It also serves as the benchmark: it never waits for anything.
+;                        ;
+;                        ; Memory: 0000-0FFF this ROM, 8000-80FF RAM (the stack at its end).
+;                        ; Ports:  IN 0 keys; OUT 0 X, OUT 1 Y, OUT 2 a dot (then Y goes up), OUT 3 show (1), clear (2)
+;
+;                        VARS    EQU 0x8000
+;                        TIME    EQU 0
+;                        SUM     EQU 1             ; 16 bits: the sum of all the colours of the picture
+;                        PALETTE EQU 0x8010        ; 16 colours, copied from the ROM and turned a little each time
+;
+; 0000     31 00 81               LD SP, 0x8100
+; 0003     3E 02                  LD A, 2
+; 0005     D3 03                  OUT (3), A
+; 0007     DD 21 00 80            LD IX, VARS
+; 000B     DD 36 00 00            LD (IX+TIME), 0
+; 000F     21 77 00               LD HL, COLOURS
+; 0012     11 10 80               LD DE, PALETTE
+; 0015     01 10 00               LD BC, 16
+; 0018     ED B0                  LDIR
+;
+;                        PICTURE:
+; 001A     21 00 00               LD HL, 0
+; 001D     22 01 80               LD (VARS+SUM), HL
+; 0020     16 00                  LD D, 0           ; D = X
+; 0022     7A             COLUMN: LD A, D
+; 0023     D3 00                  OUT (0), A
+; 0025     AF                     XOR A
+; 0026     D3 01                  OUT (1), A
+; 0028     5F                     LD E, A           ; E = Y
+; 0029     CD 5C 00       DOTS:   CALL DOT
+; 002C     D3 02                  OUT (2), A
+; 002E     CD 6C 00               CALL COUNT
+; 0031     1C                     INC E
+; 0032     CB 73                  BIT 6, E
+; 0034     28 F3                  JR Z, DOTS
+; 0036     3E 01                  LD A, 1           ; show what there is after each column
+; 0038     D3 03                  OUT (3), A
+; 003A     14                     INC D
+; 003B     CB 72                  BIT 6, D
+; 003D     28 E3                  JR Z, COLUMN
+; 003F     DD 34 00               INC (IX+TIME)
+;
+;                        ; every eighth picture the palette moves on by one colour
+; 0042     DD 7E 00               LD A, (IX+TIME)
+; 0045     E6 07                  AND 7
+; 0047     20 D1                  JR NZ, PICTURE
+; 0049     3A 10 80               LD A, (PALETTE)
+; 004C     F5                     PUSH AF
+; 004D     21 11 80               LD HL, PALETTE+1
+; 0050     11 10 80               LD DE, PALETTE
+; 0053     01 0F 00               LD BC, 15
+; 0056     ED B0                  LDIR
+; 0058     F1                     POP AF
+; 0059     12                     LD (DE), A
+; 005A     18 BE                  JR PICTURE
+;
+;                        ; A = colour of the dot D, E
+; 005C     7A             DOT:    LD A, D
+; 005D     AB                     XOR E
+; 005E     DD 86 00               ADD A, (IX+TIME)
+; 0061     0F                     RRCA
+; 0062     0F                     RRCA
+; 0063     E6 0F                  AND 15
+; 0065     C6 10                  ADD A, LOW(PALETTE)
+; 0067     6F                     LD L, A
+; 0068     26 80                  LD H, HIGH(PALETTE)
+; 006A     7E                     LD A, (HL)
+; 006B     C9                     RET
+;
+;                        ; SUM = SUM + A. Changes A, BC, HL.
+; 006C     4F             COUNT:  LD C, A
+; 006D     06 00                  LD B, 0
+; 006F     2A 01 80               LD HL, (VARS+SUM)
+; 0072     09                     ADD HL, BC
+; 0073     22 01 80               LD (VARS+SUM), HL
+; 0076     C9                     RET
+;
+; 0077     01 02 03 07 .. COLOURS: DB 0x01, 0x02, 0x03, 0x07, 0x0B, 0x0F, 0x0E, 0x0D, 0x0C, 0x1C, 0x2C, 0x3C, 0x38, 0x34, 0x30, 0x20
+;

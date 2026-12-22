@@ -14,7 +14,7 @@ namespace DLS.Tests
 	// complete, opening without unsaved changes, and installing with their programs.
 	public class BundledProjectTests
 	{
-		static readonly string[] Projects = { "Basics", "Clock", "Computer" };
+		static readonly string[] Projects = { "Basics", "Clock", "Computer", "Z80" };
 
 		[TearDown]
 		public void TearDown() => SandwiredEngine.Reset();

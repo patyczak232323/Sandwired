@@ -1,4 +1,4 @@
-"""The three example projects: which chips each one has, in the order they build on
+"""The example projects: which chips each one has, in the order they build on
 each other."""
 
 import os
@@ -6,6 +6,7 @@ import os
 import c8
 import parts
 import rw
+import z80_computer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -75,4 +76,4 @@ def computer():
     return p
 
 
-ALL = [basics, clock, computer]
+ALL = [basics, clock, computer, z80_computer.project]
