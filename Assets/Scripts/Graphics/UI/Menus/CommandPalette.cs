@@ -47,11 +47,15 @@ namespace DLS.Graphics
 		static int firstVisible;
 		static int openedFrame;
 		static Vector2 lastMousePos;
+		// What was selected when the palette opened: menus clear the selection, commands need it.
+		static readonly List<IMoveable> selection = new();
 
 		public static void Open()
 		{
 			Project project = Project.ActiveProject;
 			if (project == null) return;
+			selection.Clear();
+			if (!project.controller.IsPlacingOrMovingElementOrCreatingWire) selection.AddRange(project.controller.SelectedElements);
 			project.controller.CancelEverything();
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.CommandPalette);
 		}
@@ -121,7 +125,7 @@ namespace DLS.Graphics
 
 			if (toRun.HasValue && toRun.Value.Enabled)
 			{
-				UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+				Close();
 				toRun.Value.Run();
 				return;
 			}
@@ -130,8 +134,20 @@ namespace DLS.Graphics
 			bool clickedOutside = InputHelper.IsMouseDownThisFrame(MouseButton.Left) && !UI.MouseInsideBounds(Bounds2D.Grow(card, 1f)) && Time.frameCount != openedFrame;
 			if (KeyboardShortcuts.CancelShortcutTriggered || clickedOutside || (KeyboardShortcuts.CommandPaletteShortcutTriggered && Time.frameCount != openedFrame))
 			{
-				UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+				Close();
 			}
+		}
+
+		static void Close()
+		{
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
+			Project project = Project.ActiveProject;
+			foreach (IMoveable element in selection)
+			{
+				if (project.ViewedChip.Elements.Contains(element)) project.controller.Select(element);
+			}
+
+			selection.Clear();
 		}
 
 		static bool DrawRow(Item item, Bounds2D row, bool isSelected)
@@ -208,10 +224,10 @@ namespace DLS.Graphics
 			AddCommand("Undo", ShortcutAction.Undo, () => undo.TryUndo(), canEdit && undo.CanUndo);
 			AddCommand("Redo", ShortcutAction.Redo, () => undo.TryRedo(), canEdit && undo.CanRedo);
 			AddCommand("Select all", ShortcutAction.SelectAll, controller.SelectAll, canEdit);
-			AddCommand("Copy selection", ShortcutAction.Copy, controller.CopySelection, controller.CanCopy);
+			AddCommand("Copy selection", ShortcutAction.Copy, controller.CopySelection, canEdit && selection.Count > 0);
 			AddCommand("Paste", ShortcutAction.Paste, controller.Paste, canEdit && ChipInteractionController.ClipboardHasContent);
-			AddCommand("Duplicate selection", ShortcutAction.Duplicate, controller.DuplicateSelection, canEdit && controller.SelectedElements.Count > 0);
-			AddCommandWithDetail("Delete selection", null, "Delete", controller.DeleteSelection, canEdit && controller.SelectedElements.Count > 0);
+			AddCommand("Duplicate selection", ShortcutAction.Duplicate, controller.DuplicateSelection, canEdit && selection.Count > 0);
+			AddCommandWithDetail("Delete selection", null, "Delete", controller.DeleteSelection, canEdit && selection.Count > 0);
 			AddCommand("Fit the chip to the screen", ShortcutAction.ResetCamera, CameraController.FitViewToChip, true);
 			AddCommand("Show or hide the grid", ShortcutAction.ToggleGrid, () =>
 			{

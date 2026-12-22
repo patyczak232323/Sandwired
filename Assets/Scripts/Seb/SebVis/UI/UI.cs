@@ -491,7 +491,11 @@ namespace Seb.Vis.UI
 				}
 				else if (InputHelper.IsMouseDownThisFrame(MouseButton.Left))
 				{
+					// A field that takes the focus back below keeps its selection too, e.g. when the
+					// click that opened its popup is still this frame's click.
+					bool keepSelection = forceFocus && state.isSelecting;
 					state.SetFocus(mouseInBounds);
+					state.isSelecting |= keepSelection;
 					state.isMouseDownInBounds = mouseInBounds;
 
 					// Set caret pos based on pointer position and explicitly open the Android keyboard.

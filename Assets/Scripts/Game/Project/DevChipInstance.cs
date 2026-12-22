@@ -291,7 +291,7 @@ namespace DLS.Game
 				{
 					if (other.ConnectedWire == wireToDelete)
 					{
-						other.RemoveConnectionDependency();
+						other.RemoveConnectionDependency(this);
 					}
 				}
 			}
@@ -312,15 +312,17 @@ namespace DLS.Game
 		}
 
 
-		public bool DeleteWiresAttachedToPinOfSubChip(int pinID)
+		// Deletes the wires on one pin of every subchip of the given name. Pin IDs are unique only
+		// within a chip: other subchips can have a pin with the same ID, and keep their wires.
+		public bool DeleteWiresAttachedToPinOfSubChip(string subChipName, int pinID)
 		{
 			bool anyDeleted = false;
 
 			for (int i = Wires.Count - 1; i >= 0; i--)
 			{
 				WireInstance wire = Wires[i];
-				bool sourceMatch = wire.SourcePin.parent is SubChipInstance && wire.SourcePin.Address.PinID == pinID;
-				bool targetMatch = wire.TargetPin.parent is SubChipInstance && wire.TargetPin.Address.PinID == pinID;
+				bool sourceMatch = IsPinOfSubChip(wire.SourcePin);
+				bool targetMatch = IsPinOfSubChip(wire.TargetPin);
 
 				if (sourceMatch || targetMatch)
 				{
@@ -330,6 +332,8 @@ namespace DLS.Game
 			}
 
 			return anyDeleted;
+
+			bool IsPinOfSubChip(PinInstance pin) => pin.Address.PinID == pinID && pin.parent is SubChipInstance subChip && subChip.Description.NameMatch(subChipName);
 		}
 
 		public void GetWiresAttachedToElement(int elementID, HashSet<WireInstance> set)

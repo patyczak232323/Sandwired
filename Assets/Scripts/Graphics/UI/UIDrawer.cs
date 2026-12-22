@@ -210,6 +210,13 @@ namespace DLS.Graphics
 			ActiveMenu = type;
 		}
 
+		// Goes back to a menu that another one covered, as it was left (it is not opened anew).
+		public static void ReturnToMenu(MenuType type)
+		{
+			ActiveMenu = type;
+			activeMenuOld = type;
+		}
+
 		public static void Reset()
 		{
 			SetActiveMenu(MenuType.None);

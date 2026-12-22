@@ -26,7 +26,7 @@ namespace DLS.Graphics
 			using (UI.BeginBoundsScope(true))
 			{
 				const float panelWidth = 22f;
-				Vector2 headerTopLeft = new(pos.x - panelWidth / 2f, pos.y + 3.2f);
+				Vector2 headerTopLeft = new(pos.x - panelWidth / 2f, pos.y + 4.2f);
 				SandwiredUI.DrawSectionHeader("PULSE SETTINGS", headerTopLeft, panelWidth, true);
 				SandwiredUI.DrawLabel("Pulse Width (ticks)", pos, true, 0.72f, SandwiredUI.SecondaryText, Anchor.TextCentre);
 
@@ -36,9 +36,9 @@ namespace DLS.Graphics
 				Vector2 size = new(5.6f, DrawSettings.SelectorWheelHeight);
 				Vector2 inputPos = UI.PrevBounds.CentreBottom + Vector2.down * DrawSettings.VerticalButtonSpacing;
 				InputFieldState state = UI.InputField(ID_PulseWidthInput, inputFieldTheme, inputPos, size, string.Empty, Anchor.CentreTop, 1, integerInputValidator, forceFocus: true);
-				uint.TryParse(state.text, out pulseWidth);
+				bool isValid = uint.TryParse(state.text, out pulseWidth) && pulseWidth > 0; // a pulse of no steps never happens
 
-				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(UI.GetCurrentBoundsScope().BottomLeft, UI.GetCurrentBoundsScope().Width, true);
+				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(UI.GetCurrentBoundsScope().BottomLeft, UI.GetCurrentBoundsScope().Width, true, canConfirm: isValid);
 				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
 
 				if (result == MenuHelper.CancelConfirmResult.Cancel)
@@ -64,8 +64,12 @@ namespace DLS.Graphics
 		{
 			if (s.Length > 4) return false;
 			if (string.IsNullOrEmpty(s)) return true;
-			if (s.Contains(" ")) return false;
-			return int.TryParse(s, out _);
+			foreach (char c in s)
+			{
+				if (c is < '0' or > '9') return false;
+			}
+
+			return true;
 		}
 	}
 }

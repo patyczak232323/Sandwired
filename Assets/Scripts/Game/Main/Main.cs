@@ -160,6 +160,34 @@ namespace DLS.Game
 			QualitySettings.vSyncCount = newSettings.VSyncEnabled ? 1 : 0;
 		}
 
+		static bool quitConfirmed;
+
+		// Called by Unity before the game closes, however it is closed; false keeps it open. Asks
+		// first when the open chip has changes that are not saved. Phones do not wait for an answer.
+		public static bool WantsToQuit()
+		{
+			if (quitConfirmed || Application.isMobilePlatform || UIDrawer.ActiveMenu == UIDrawer.MenuType.MainMenu) return true;
+
+			try
+			{
+				if (Project.ActiveProject == null || !Project.ActiveProject.ActiveChipHasUnsavedChanges()) return true;
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning("Could not check for unsaved changes: " + e.Message);
+				return true;
+			}
+
+			UnsavedChangesPopup.OpenBeforeQuit();
+			return false;
+		}
+
+		public static void QuitWithoutAsking()
+		{
+			quitConfirmed = true;
+			Application.Quit();
+		}
+
 		public static void LoadMainMenu()
 		{
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.MainMenu);
@@ -168,6 +196,7 @@ namespace DLS.Game
 		public static void CreateOrLoadProject(string projectName, string startupChipName = "")
 		{
 			SpeedTest.Stop();
+			CameraController.ForgetAllViews();
 			if (Loader.ProjectExists(projectName)) ActiveProject = LoadProject(projectName);
 			else ActiveProject = CreateProject(projectName);
 			ApplySharedClockSpeed(ActiveProject);

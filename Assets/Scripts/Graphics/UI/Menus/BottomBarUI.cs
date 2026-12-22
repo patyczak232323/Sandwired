@@ -441,10 +441,13 @@ namespace DLS.Graphics
 						if (item.IsCollection)
 						{
 							ChipCollection newActiveCollection = project.description.FindCollection(item.Name);
-							// Take first item from collection without opening
-							if (newActiveCollection != null && newActiveCollection.Chips.Count > 0 && KeyboardShortcuts.TakeFirstFromCollectionModifierHeld)
+							// Take first item from collection without opening (the first that can go in this chip)
+							string first = KeyboardShortcuts.TakeFirstFromCollectionModifierHeld
+								? newActiveCollection?.Chips.Find(name => project.chipLibrary.HasChip(name) && project.ViewedChip.CanAddSubchip(name))
+								: null;
+							if (first != null)
 							{
-								project.controller.StartPlacing(newActiveCollection.Chips[0]);
+								project.controller.StartPlacing(first);
 								activeCollection = null;
 							}
 							// Open collection in popup
