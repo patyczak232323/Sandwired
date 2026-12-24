@@ -17,8 +17,8 @@ namespace DLS.Game
 		public const string LastUpdatedString = "5 May 2025";
 
 		// Sandwired application branding/version. Keep DLSVersion above for legacy project-format compatibility.
-		public const string SandwiredVersion = "1.1.0";
-		public const string SandwiredLastUpdatedString = "16 Dec 2026";
+		public const string SandwiredVersion = "1.2.0";
+		public const string SandwiredLastUpdatedString = "24 Dec 2026";
 		public static AppSettings ActiveAppSettings;
 
 		public static Project ActiveProject { get; private set; }
