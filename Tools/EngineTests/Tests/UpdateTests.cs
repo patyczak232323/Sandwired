@@ -75,7 +75,6 @@ namespace DLS.Tests
 			foreach (UpdatePlatform platform in new[] { UpdatePlatform.Windows, UpdatePlatform.Linux, UpdatePlatform.Android })
 			{
 				StringAssert.Contains(ReleaseInfo.AssetName(platform), workflow, platform.ToString());
-				StringAssert.Contains(ReleaseInfo.AssetName(platform, true), workflow, platform + " (JANGS install)");
 			}
 		}
 

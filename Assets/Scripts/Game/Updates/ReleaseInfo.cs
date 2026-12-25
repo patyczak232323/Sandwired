@@ -30,9 +30,8 @@ namespace DLS.Game.Updates
 		// assets ("sha256:<hex>"). Releases published before GitHub added it have none.
 		public readonly Dictionary<string, string> Sha256 = new(StringComparer.Ordinal);
 
-		// The game was called JANGS up to 1.1.0. Each release also carries copies of its files
-		// under that name, with the desktop player still called JANGS, so that installs of
-		// JANGS (which look for those names) update in place, and keep doing so afterwards.
+		// The game was called JANGS up to 1.1.0, and a desktop install whose player still has
+		// that name looks for files with it. Releases no longer carry such copies.
 		public const string LegacyName = "JANGS";
 
 		// File names of the release assets, as published by .github/workflows/release.yml.

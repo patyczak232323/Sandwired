@@ -523,27 +523,6 @@ jobs:
             rm "$archive"
           done
 
-      # The game was called JANGS up to 1.1.0, and its updater looks for JANGS-named files.
-      # Copies under those names, with the desktop player renamed back to JANGS, let such
-      # installs update in place (Assets/Scripts/Game/Updates/ReleaseInfo.cs, LegacyName).
-      - name: Add copies for JANGS installs
-        shell: bash
-        run: |
-          set -euo pipefail
-          for platform in Windows-x64 Linux-x86_64; do
-            dir="unpacked/Sandwired-$platform"
-            legacy="unpacked/JANGS-$platform"
-            cp -a "$dir" "$legacy"
-            mv "$legacy/Sandwired_Data" "$legacy/JANGS_Data"
-            for exe in Sandwired.exe Sandwired.x86_64 Sandwired; do
-              if [ -f "$legacy/$exe" ]; then mv "$legacy/$exe" "$legacy/JANGS${exe#Sandwired}"; fi
-            done
-            (cd "$legacy" && zip -qr "$GITHUB_WORKSPACE/release-assets/JANGS-$platform.zip" .)
-          done
-          if [ -f release-assets/Sandwired-Android-arm64.apk ]; then
-            cp release-assets/Sandwired-Android-arm64.apk release-assets/JANGS-Android-arm64.apk
-          fi
-
       - name: Create release and upload files
         shell: bash
         env:
@@ -573,8 +552,6 @@ jobs:
           assets=(
             release-assets/Sandwired-Windows-x64.zip
             release-assets/Sandwired-Linux-x86_64.zip
-            release-assets/JANGS-Windows-x64.zip
-            release-assets/JANGS-Linux-x86_64.zip
           )
           if [ -f release-assets/Sandwired-WebGL.zip ]; then
             assets+=(release-assets/Sandwired-WebGL.zip)
@@ -582,7 +559,7 @@ jobs:
             echo "::warning::WebGL was not built; publishing without it."
           fi
           if [ -f release-assets/Sandwired-Android-arm64.apk ]; then
-            assets+=(release-assets/Sandwired-Android-arm64.apk release-assets/JANGS-Android-arm64.apk)
+            assets+=(release-assets/Sandwired-Android-arm64.apk)
           else
             echo "::warning::Android APK was not built; publishing desktop builds only."
           fi
