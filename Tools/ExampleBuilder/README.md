@@ -42,3 +42,16 @@ to test it outside the game.
 through a maze seen from the inside (`programs/maze.asm`; `maze.py` works out its tables and
 the route). `Programs/squares.txt` comes with it as a second program: choose it in the ROM
 chips to run it.
+
+## K2K
+
+`k2k.py` draws a second, bigger computer: 2 KB of ROM, 2 KB of RAM (every bit a latch of
+NAND gates), an 8-bit input and output port and a CPU with a stack. It is not bundled with
+the game; build it into your projects folder:
+
+```
+python3 Tools/ExampleBuilder/k2k.py ~/.config/unity3d/Sandwired/Sandwired/Sandwired/Projects/K2K Tools/ExampleBuilder/programs/k2k_demo.asm
+```
+
+The instruction set and the assembler are at the top of `k2k.py`; `k2k_sim.py` checks the
+gate-level CPU against a model of it.
