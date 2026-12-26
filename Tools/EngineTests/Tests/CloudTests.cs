@@ -589,18 +589,20 @@ namespace DLS.Tests
 		}
 
 		[Test]
-		public void DeletedHereIsDeletedInTheCloudButStaysElsewhere()
+		public void DeletedHereStaysInTheCloudAndElsewhere()
 		{
+			if (!real) Fake.Log.Clear();
 			Share();
 			Saver.DeleteProject("P");
 			Sync();
 			Assert.That(Projects(), Is.Empty);
-			Assert.That(CloudAccount.Active.DeletedProjects, Is.Empty);
+			Assert.That(CloudAccount.Active.DeletedProjects, Has.Length.EqualTo(1), "remembered so it is not downloaded again here");
+			if (!real) Assert.That(Fake.Log, Has.None.StartsWith("DELETE"), "deleting here does not touch the cloud");
 
 			SwitchTo("B");
 			Sync();
 			Assert.That(Projects(), Is.EqualTo(new[] { "P" }));
-			Assert.That(CloudLink.Load("P"), Is.Null, "now a project of this computer only");
+			Assert.That(CloudLink.Load("P"), Is.Not.Null, "still kept in the cloud");
 			Sync();
 			SwitchTo("A");
 			Sync();
@@ -608,7 +610,7 @@ namespace DLS.Tests
 		}
 
 		[Test]
-		public void DeletedElsewhereButChangedHereComesBack()
+		public void DeletedHereDoesNotComeBackWhenChangedElsewhere()
 		{
 			Share();
 			Saver.DeleteProject("P");
@@ -618,8 +620,28 @@ namespace DLS.Tests
 			Sync();
 			SwitchTo("A");
 			Sync();
+			Assert.That(Projects(), Is.Empty);
+
+			SwitchTo("B");
+			Sync();
+			Assert.That(Inverters("P"), Is.EqualTo(2), "the cloud's copy is the one changed on B");
+		}
+
+		[Test]
+		public void DeletedInTheCloudIsGoneEverywhereButStaysOnDisk()
+		{
+			if (real) Assert.Ignore("uses the fake cloud");
+			Share();
+			string id = CloudLink.Load("P").Id;
+			Fake.Send("DELETE", "projects/" + id, null, response => Assert.That(response.Ok, Is.True));
+			Sync();
+			Assert.That(Projects(), Is.EqualTo(new[] { "P" }), "the copy on this computer stays");
+			Assert.That(CloudLink.Load("P"), Is.Null, "and is no longer tied to the cloud");
+
+			SwitchTo("B");
+			Sync();
 			Assert.That(Projects(), Is.EqualTo(new[] { "P" }));
-			Assert.That(Inverters("P"), Is.EqualTo(2));
+			Assert.That(CloudLink.Load("P"), Is.Null);
 		}
 
 		[Test]

@@ -122,7 +122,6 @@ namespace DLS.SaveSystem
 			next = () =>
 			{
 				if (OpenProject() == null) ProjectBundle.CleanStaging();
-				foreach (string id in Account.DeletedProjects) steps.Enqueue(() => DeleteInCloud(id));
 				steps.Enqueue(ListProjects);
 				Next();
 			};
@@ -218,16 +217,6 @@ namespace DLS.SaveSystem
 			else done(response);
 		});
 
-		void DeleteInCloud(string id) => Send("DELETE", "projects/" + id, null, response =>
-		{
-			if (response.Ok || response.Status == 404)
-			{
-				Account.ForgetDeleted(id);
-				Account.Save();
-			}
-
-			Next();
-		});
 
 		class Remote
 		{

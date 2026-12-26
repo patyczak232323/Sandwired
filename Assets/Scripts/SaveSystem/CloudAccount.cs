@@ -19,7 +19,8 @@ namespace DLS.SaveSystem
 		public string Nick;
 		public string Token;
 
-		// Projects deleted here that are still to be deleted in the cloud: the account and the id.
+		// Projects deleted on this computer, still kept in the cloud: the account and the id.
+		// They are not downloaded again here; deleting them in the cloud is a separate choice.
 		readonly List<(string account, string id)> deleted = new();
 
 		public bool SignedIn => !string.IsNullOrEmpty(Token) && !string.IsNullOrEmpty(Nick);
@@ -163,8 +164,8 @@ namespace DLS.SaveSystem
 			WebStorage.MarkDirty();
 		}
 
-		// Called by Saver before a project goes to the deleted ones: its copy in the cloud goes to
-		// the cloud's bin at the next sync.
+		// Called by Saver before a project goes to the deleted ones: the copy in the cloud stays,
+		// but is not downloaded again on this computer.
 		internal static void OnProjectDeleted(string projectName)
 		{
 			CloudLink link = Load(projectName);

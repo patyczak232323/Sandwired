@@ -294,7 +294,8 @@ namespace DLS.Game
 			return link != null && link.Account == Account.Key;
 		}
 
-		// Taking a project out of the cloud leaves it on every computer that has it.
+		// Turning saving off stops syncing this project from this computer; its copy in the cloud
+		// and on other computers stays. Deleting it from the cloud is separate.
 		public static void SetSaved(string projectName, bool saved)
 		{
 			if (!Account.SignedIn || IsSaved(projectName) == saved) return;
@@ -302,6 +303,32 @@ namespace DLS.Game
 			else CloudLink.OnProjectDeleted(projectName);
 			Sync.Start();
 		}
+
+		public class CloudProject
+		{
+			public string Id;
+			public string Name;
+			public int Revision;
+			public bool Deleted;
+		}
+
+		// The projects kept in the cloud, with their ids; also those of other computers.
+		public static void ListProjects(Action<string, List<CloudProject>> done) =>
+			Ask("GET", "projects", null, (error, answer) =>
+			{
+				if (error != null) { done(error, null); return; }
+				List<CloudProject> projects = new();
+				foreach (JToken p in (JArray)answer["projects"])
+				{
+					projects.Add(new CloudProject { Id = (string)p["id"], Name = (string)p["name"], Revision = (int)p["rev"], Deleted = (bool)p["deleted"] });
+				}
+
+				done(null, projects);
+			});
+
+		// Removes a project from the cloud for good; the copy on this computer stays.
+		public static void DeleteProjectFromCloud(string id, Action<string> done) =>
+			Ask("DELETE", "projects/" + id + "?permanent=1", null, (error, _) => done(error));
 
 		// ---- Sharing ----
 

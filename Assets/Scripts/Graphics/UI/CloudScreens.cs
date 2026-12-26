@@ -137,6 +137,7 @@ namespace DLS.Graphics
 			item = null;
 			busy = null;
 			shareProject = null;
+			cloudProjects = null;
 			ForgetSecrets();
 		}
 
@@ -805,6 +806,7 @@ namespace DLS.Graphics
 		static bool showServer;
 		static string usage;
 		static readonly List<(string name, bool saved)> ownProjects = new();
+		static List<Cloud.CloudProject> cloudProjects; // null until the account page reads them
 
 		static void ForgetPasswords()
 		{
@@ -821,6 +823,7 @@ namespace DLS.Graphics
 		public static void RefreshAccount()
 		{
 			ownProjects.Clear();
+			cloudProjects = null;
 			if (!Cloud.Account.SignedIn) return;
 			foreach (ProjectDescription project in Loader.LoadAllProjectDescriptions().OrderByDescending(p => p.LastSaveTime))
 			{
@@ -999,6 +1002,55 @@ namespace DLS.Graphics
 				}
 
 				y -= rowHeight + 0.35f;
+			}
+
+			y -= 0.8f;
+			Heading("DELETE FROM THE CLOUD");
+			Paragraph("This removes a project from the cloud on every computer. The copy on this computer stays.", 0.52f, SandwiredUI.DimText, width);
+			y -= 0.5f;
+
+			if (!layoutPass && cloudProjects == null)
+			{
+				cloudProjects = new List<Cloud.CloudProject>();
+				busy = "Reading the cloud...";
+				Cloud.ListProjects((error, list) =>
+				{
+					busy = null;
+					if (error != null) Fail(error);
+					else cloudProjects = list.Where(p => !p.Deleted).ToList();
+				});
+			}
+
+			if (cloudProjects == null || cloudProjects.Count == 0)
+			{
+				Paragraph("Nothing is kept in the cloud to delete.", 0.56f, SandwiredUI.DimText, width);
+			}
+			else
+			{
+				for (int i = 0; i < cloudProjects.Count; i++)
+				{
+					Cloud.CloudProject p = cloudProjects[i];
+					float rowHeight = ButtonHeight + 0.5f;
+					UI.DrawRoundedPanel(new Vector2(left, y), new Vector2(width, rowHeight), MobileTheme.PanelCol, Anchor.TopLeft);
+					float buttonWidth = touch ? 17 : 13;
+					float textWidth = width - buttonWidth - 2.6f;
+					Quote(WrapQuote(p.Name, textWidth, 0.62f, false, 1)[0], new Vector2(left + 1.2f, y - rowHeight * 0.5f), 0.62f, Color.white);
+					if (PressAt("DELETE FROM CLOUD", Danger, new Vector2(left + width - buttonWidth - 0.25f, y - 0.25f), new Vector2(buttonWidth, ButtonHeight), busy == null))
+					{
+						string id = p.Id;
+						busy = "Deleting...";
+						Cloud.DeleteProjectFromCloud(id, error =>
+						{
+							if (!Finished(error)) return;
+							CloudAccount.Active.ForgetDeleted(id);
+							CloudAccount.Active.Save();
+							cloudProjects.RemoveAll(x => x.Id == id);
+							Succeed("Removed from the cloud. It stays on this computer.");
+						});
+					}
+
+					y -= rowHeight + 0.35f;
+				}
 			}
 
 			y -= 0.8f;
