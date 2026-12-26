@@ -303,6 +303,9 @@ namespace DLS.Graphics
 		public static void UseChip(string chipName)
 		{
 			AddRecentChip(chipName);
+			Project.ActiveProject.controller.CancelEverything();
+			DesktopPartsPanel.ClearArmed();
+			MobilePalette.ClearArmed();
 			Project.ActiveProject.controller.StartPlacing(chipName);
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.None);
 		}

@@ -259,7 +259,8 @@ namespace DLS.Graphics
 				}
 				else if (element is SubChipInstance subchip)
 				{
-					if (drawAllSubchipPinNames)
+					bool showBusPinNames = subchip.IsBus && ChipTypeHelper.IsBusOriginType(subchip.ChipType);
+					if (drawAllSubchipPinNames || showBusPinNames)
 					{
 						foreach (PinInstance subChipPin in subchip.AllPins)
 						{
@@ -284,13 +285,6 @@ namespace DLS.Graphics
 					DrawPinLabel(highlightedPin);
 				}
 
-				// What the pin is for. Shown whether or not pin names are on, because it is the
-				// only place the editor explains an input or an output.
-				if (!string.IsNullOrWhiteSpace(highlightedPin.HelpText))
-				{
-					Draw.StartLayer(Vector2.zero, 1, false);
-					DrawPinDescriptionLabel(highlightedPin);
-				}
 			}
 		}
 
@@ -378,24 +372,6 @@ namespace DLS.Graphics
 			Draw.Text(font, text, FontSizePinLabel, centre, Anchor.TextFirstLineCentre, Color.white);
 		}
 
-		// The description of the pin under the mouse, drawn just below its name.
-		public static void DrawPinDescriptionLabel(PinInstance pin)
-		{
-			string text = Language.Translate(pin.HelpText);
-			if (string.IsNullOrWhiteSpace(text)) return;
-
-			const float fontSize = FontSizePinLabel * 0.85f;
-			const float offsetX = PinRadius + 0.05f;
-			FontType font = FontRegular;
-
-			Vector2 size = Draw.CalculateTextBoundsSize(text, fontSize, font) + LabelBackgroundPadding;
-			Vector2 centre = pin.GetWorldPos() + pin.ForwardDir * (size.x / 2 + offsetX);
-			centre += Vector2.down * (size.y * 0.95f);
-
-			Draw.Quad(centre, size, ActiveTheme.PinLabelCol);
-			Draw.Text(font, text, fontSize, centre, Anchor.TextFirstLineCentre, new Color(0.82f, 0.82f, 0.82f));
-		}
-
 		public static void DrawSubChipLabel(SubChipInstance chip)
 		{
 			string text = chip.Label;
@@ -475,9 +451,7 @@ namespace DLS.Graphics
 			// Draw pins
 			for (int i = 0; i < subchip.AllPins.Length; i++)
 			{
-				// Hide input pin on bus origin chips, since player connects to the bus wire instead (input pin is only used behind the scenes)
-				if (i == 0 && ChipTypeHelper.IsBusOriginType(subchip.Description.ChipType)) continue;
-				if (!drawSingleBitSubChipPins && subchip.AllPins[i].bitCount == PinBitCount.Bit1) continue;
+				if (!drawSingleBitSubChipPins && subchip.AllPins[i].bitCount == PinBitCount.Bit1 && !subchip.IsBus) continue;
 
 				DrawPin(subchip.AllPins[i]);
 			}

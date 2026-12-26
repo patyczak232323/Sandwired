@@ -407,6 +407,7 @@ namespace DLS.Graphics
 				float gapWidth = heldWidth + buttonSpacing;
 				float buttonX = 0;
 				int visible = 0;
+				bool openedItemContextMenu = false;
 				for (int i = 0; i < starred.Count; i++)
 				{
 					bool isHeld = i == heldIndex;
@@ -447,6 +448,9 @@ namespace DLS.Graphics
 								: null;
 							if (first != null)
 							{
+								project.controller.CancelEverything();
+								DesktopPartsPanel.ClearArmed();
+								MobilePalette.ClearArmed();
 								project.controller.StartPlacing(first);
 								activeCollection = null;
 							}
@@ -468,6 +472,7 @@ namespace DLS.Graphics
 					else if (isRightClick && UI.MouseInsideBounds(itemBounds))
 					{
 						ContextMenu.OpenBottomBarContextMenu(item.Name, item.IsCollection, false);
+						openedItemContextMenu = true;
 					}
 
 					buttonX += itemBounds.Width + buttonSpacing;
@@ -484,6 +489,11 @@ namespace DLS.Graphics
 
 				// Record total width of all buttons to be used as scroll bounds for the next frame
 				chipBarTotalWidthLastFrame = buttonX;
+
+				if (isRightClick && overBar && !openedItemContextMenu && !ContextMenu.IsOpen && !dragActive)
+				{
+					ContextMenu.OpenBottomBarBackgroundContextMenu();
+				}
 			}
 
 			DrawCollectionsPopup();
@@ -703,6 +713,10 @@ namespace DLS.Graphics
 				Vector2 delta = InputHelper.MousePos - dragStartScreen;
 				if (!InputHelper.IsMouseHeld(MouseButton.Left) || delta.sqrMagnitude < chipDragThresholdPixels * chipDragThresholdPixels) return;
 				dragActive = true;
+				// A dragged chip replaces whatever was armed in a parts panel.
+				project.controller.CancelEverything();
+				DesktopPartsPanel.ClearArmed();
+				MobilePalette.ClearArmed();
 				// A collection that is moved does not stay open.
 				if (dragIsCollection) activeCollection = null;
 			}
@@ -717,6 +731,8 @@ namespace DLS.Graphics
 				if (!dragPlacing)
 				{
 					project.controller.CancelEverything();
+					DesktopPartsPanel.ClearArmed();
+					MobilePalette.ClearArmed();
 					project.controller.StartPlacing(dragName);
 					SearchPopup.AddRecentChip(dragName);
 					dragPlacing = true;
@@ -751,6 +767,10 @@ namespace DLS.Graphics
 				// A click: the chip follows the mouse, to be placed with a click on the board.
 				if (!dragIsCollection && project.chipLibrary.HasChip(chipName))
 				{
+					// A click on another chip replaces what is being placed; it never adds to it.
+					project.controller.CancelEverything();
+					DesktopPartsPanel.ClearArmed();
+					MobilePalette.ClearArmed();
 					project.controller.StartPlacing(project.chipLibrary.GetChipDescription(chipName));
 
 					if (sourceWasPopup && KeyboardShortcuts.MultiModeHeld)
@@ -966,6 +986,8 @@ namespace DLS.Graphics
 			popupGap = -1;
 			popupLineY = float.NaN;
 		}
+
+		public static bool IsDragging => dragActive;
 
 		public static bool MouseIsOverBar() => InputHelper.MouseInBounds_ScreenSpace(barBounds_ScreenSpace);
 

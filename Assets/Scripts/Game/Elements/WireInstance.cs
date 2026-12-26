@@ -80,7 +80,17 @@ namespace DLS.Game
 		public int WirePointCount => WirePoints.Count;
 		public bool IsFullyConnected => SourcePin != null && TargetPin != null;
 
-		public bool IsBusWire => IsFullyConnected && SourcePin.IsBusPin && TargetPin.IsBusPin;
+		public bool IsBusWire => IsFullyConnected && IsOldBusPairWire(SourcePin, TargetPin);
+
+		// A bus wire from older projects: the graphical line between a paired BUS and BUS-TERMINUS.
+		// New buses are single chips and use ordinary wires for every connection.
+		static bool IsOldBusPairWire(PinInstance source, PinInstance target)
+		{
+			if (!source.IsBusPin || !target.IsBusPin) return false;
+			if (source.parent is not SubChipInstance origin || target.parent is not SubChipInstance terminus) return false;
+			if (!ChipTypeHelper.IsBusOriginType(origin.ChipType) || !ChipTypeHelper.IsBusTerminusType(terminus.ChipType)) return false;
+			return terminus.LinkedBusPairID == origin.ID;
+		}
 		public ConnectionInfo FirstConnectionInfo => SourcePin == null ? TargetConnectionInfo : SourceConnectionInfo;
 
 		// If this wire was connect to/from another wire, then that wire can be accessed here (otherwise is null)

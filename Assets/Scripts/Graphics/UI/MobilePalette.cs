@@ -59,6 +59,8 @@ namespace DLS.Graphics
 
 		public static bool IsDragPlacing => dragPlacing;
 
+		public static void ClearArmed() => ArmedChip = null;
+
 		public static void Reset()
 		{
 			selectedCategory = null;
@@ -163,7 +165,7 @@ namespace DLS.Graphics
 			if (items.Count == 0)
 			{
 				string hint = IsMyChipsCategory(selectedCategory) ? "Chips you save with SAVE appear here." : "Nothing to add here.";
-				UI.DrawText(UI.LineBreakByCharCount(hint, 16), DrawSettings.ActiveUITheme.FontRegular, DrawSettings.ActiveUITheme.FontSizeRegular * 0.6f,
+				if (UiHints.Enabled) UI.DrawText(UI.LineBreakByCharCount(hint, 16), DrawSettings.ActiveUITheme.FontRegular, DrawSettings.ActiveUITheme.FontSizeRegular * 0.6f,
 					new Vector2(area.xMin + 0.2f, area.yMax - 1.2f), Anchor.TopLeft, MobileTheme.DimTextCol);
 				return;
 			}
@@ -244,6 +246,7 @@ namespace DLS.Graphics
 					if (pressRegion == Region.Items && pressedName != null && !blocked.Contains(pressedName) && (sideways || !panel.Contains(mouse)))
 					{
 						project.controller.CancelEverything();
+						DesktopPartsPanel.ClearArmed();
 						project.controller.StartPlacing(pressedName);
 						dragPlacing = true;
 						ArmedChip = pressedName;
@@ -261,6 +264,7 @@ namespace DLS.Graphics
 					itemScroll = scrollAtPress;
 					pressScrolling = false;
 					project.controller.CancelEverything();
+					DesktopPartsPanel.ClearArmed();
 					project.controller.StartPlacing(pressedName);
 					dragPlacing = true;
 					ArmedChip = pressedName;
@@ -298,6 +302,7 @@ namespace DLS.Graphics
 						// Tap: the chip waits for a tap on the board; tapping it again puts it back.
 						bool wasArmed = ArmedChip == pressedName && project.controller.IsPlacingElements;
 						project.controller.CancelEverything();
+						DesktopPartsPanel.ClearArmed();
 						if (!wasArmed)
 						{
 							project.controller.StartPlacing(pressedName);
@@ -428,7 +433,7 @@ namespace DLS.Graphics
 				ChipType.Split_4To1Bit => "4-bit bus into 4 wires",
 				ChipType.Split_8To4Bit => "8-bit into two 4-bit",
 				ChipType.Split_8To1Bit => "8-bit bus into 8 wires",
-				ChipType.Bus_1Bit or ChipType.Bus_4Bit or ChipType.Bus_8Bit => "wire across the board",
+				ChipType.Bus_1Bit or ChipType.Bus_4Bit or ChipType.Bus_8Bit => "connects many wires: IN to OUT",
 				ChipType.SevenSegmentDisplay => "shows a digit",
 				ChipType.DisplayDot => "dot screen",
 				ChipType.DisplayRGB => "colour screen",

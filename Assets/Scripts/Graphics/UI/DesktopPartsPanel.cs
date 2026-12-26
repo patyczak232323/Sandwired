@@ -127,6 +127,8 @@ namespace DLS.Graphics
 		static Dictionary<string, float> topsBeforeDrop;
 		static float tabHover;
 
+		public static void ClearArmed() => armedChip = null;
+
 		public static void Reset()
 		{
 			scroll = 0;
@@ -515,6 +517,7 @@ namespace DLS.Graphics
 					// A click picks the chip up to be placed with a click on the board; clicking it again puts it back.
 					bool wasArmed = armedChip == pressedChip && controller.IsPlacingElements;
 					controller.CancelEverything();
+					MobilePalette.ClearArmed();
 					armedChip = null;
 					if (!wasArmed)
 					{
@@ -543,6 +546,7 @@ namespace DLS.Graphics
 				if (!dragPlacing)
 				{
 					controller.CancelEverything();
+					MobilePalette.ClearArmed();
 					controller.StartPlacing(pressedChip);
 					SearchPopup.AddRecentChip(pressedChip);
 					armedChip = pressedChip;
@@ -654,7 +658,7 @@ namespace DLS.Graphics
 			scroll = Mathf.Clamp(scroll, 0, Mathf.Max(0, contentHeight - list.height));
 			Vector2 mouse = UI.ScreenToUISpace(InputHelper.MousePos);
 			bool menuFree = UIDrawer.ActiveMenu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup;
-			int hovered = menuFree && !dragging ? RowAt(list, mouse) : -1;
+			int hovered = menuFree && !dragging && !BottomBarUI.IsDragging ? RowAt(list, mouse) : -1;
 
 			float offset = list.yMax + scroll;
 			// Part of the list can be off the screen while the panel slides.
@@ -849,8 +853,10 @@ namespace DLS.Graphics
 
 			if (name == null || !project.chipLibrary.TryGetChipDescription(name, out ChipDescription description))
 			{
-				string hint = UI.LineBreakByCharCount("Point at a part to see what it does. Drag it onto the board, or click it and then the board.", charsPerLine);
+				if (!UiHints.Enabled) return;
+				string hint = UI.LineBreakByCharCount("Point at a part to see what it does. Drag it onto the board, or click it and then the board.", charsPerLine - 1);
 				DesktopTheme.Text(hint.TrimEnd('\n'), new Vector2(left, top), 0.4f, SandwiredUI.DimText, Anchor.TopLeft);
+				UiHints.CloseButton(new Vector2(area.xMax - 1.6f, area.yMax - 0.2f), 1.5f);
 				return;
 			}
 

@@ -148,9 +148,15 @@ namespace DLS.Graphics
 			exportEntry
 		};
 
+		static readonly MenuEntry newCollectionEntry = new(Format("NEW COLLECTION"), OpenNewCollectionPopup, () => true);
 		static readonly MenuEntry[] entries_bottomBarCollection =
 		{
+			newCollectionEntry,
 			new(Format("UN-STAR"), UnstarBottomBarEntry, () => true)
+		};
+		static readonly MenuEntry[] entries_bottomBarBackground =
+		{
+			newCollectionEntry
 		};
 
 		public static bool IsOpen { get; private set; }
@@ -331,6 +337,14 @@ namespace DLS.Graphics
 			}
 		}
 
+		public static void OpenBottomBarBackgroundContextMenu()
+		{
+			interactionContextName = null;
+			bottomBarItemIsCollection = false;
+			interactionContext = null;
+			activeContextMenuEntries = entries_bottomBarBackground;
+			SetContextMenuOpen("STARRED");
+		}
 		static void SetContextMenuOpen(string header)
 		{
 			mouseOpenMenuPos = UI.ScreenToUISpace(InputHelper.MousePos);
@@ -558,6 +572,10 @@ namespace DLS.Graphics
 			
 		}
 
+		static void OpenNewCollectionPopup()
+		{
+			UIDrawer.SetActiveMenu(UIDrawer.MenuType.CollectionNamePopup);
+		}
 		static void OpenChipLabelPopup()
 		{
 			UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLabelPopup);

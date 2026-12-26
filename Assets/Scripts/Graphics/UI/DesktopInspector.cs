@@ -90,11 +90,15 @@ namespace DLS.Graphics
 				y = DrawActions(left, y - 0.6f, width, unsaved ? 0 : -1);
 			}
 
-			y -= 0.8f;
-			string tip = chip.Elements.Count == 0
-				? "Drag parts in from the left, or press " + ShortcutText(ShortcutAction.CommandPalette) + " and type a name. Drag from pin to pin to wire them."
-				: "Click a part to see its pins and what you can do with it. Drag a box to select several.";
-			Paragraph(tip, left, y, width);
+			if (UiHints.Enabled)
+			{
+				y -= 0.8f;
+				string tip = chip.Elements.Count == 0
+					? "Drag parts in from the left, or press " + ShortcutText(ShortcutAction.CommandPalette) + " and type a name. Drag from pin to pin to wire them."
+					: "Click a part to see its pins and what you can do with it. Drag a box to select several.";
+				Paragraph(tip, left, y, width - 2.2f);
+				UiHints.CloseButton(new Vector2(left + width - 1.6f, y - 0.2f), 1.6f);
+			}
 		}
 
 		// ---- One element ----
@@ -105,7 +109,7 @@ namespace DLS.Graphics
 
 			if (element is SubChipInstance subchip)
 			{
-				string name = subchip.IsBus ? "BUS" : subchip.Description.Name;
+				string name = ChipTypeHelper.IsBusTerminusType(subchip.ChipType) ? "OLD BUS END" : subchip.Description.Name;
 				y = Title(name, left, y, width, subchip.Description.Colour);
 				y = Line(MobilePalette.Describe(project, subchip.Description.Name), left, y, width, SandwiredUI.DimText);
 				if (!string.IsNullOrWhiteSpace(subchip.Label)) y = Line("Label: " + subchip.Label, left, y, width, SandwiredUI.SecondaryText);
@@ -278,13 +282,6 @@ namespace DLS.Graphics
 				DesktopTheme.Text(DesktopTheme.Fit(name, width - 5.5f, 0.42f), new Vector2(left + 0.9f, centreY), 0.42f, Color.white);
 				DesktopTheme.Text(BitText(pin.bitCount), new Vector2(left + width, centreY), 0.4f, SandwiredUI.DimText, Anchor.TextCentreRight);
 				top -= LineHeight;
-
-				if (!string.IsNullOrWhiteSpace(pin.HelpText))
-				{
-					string help = Language.Translate(pin.HelpText);
-					DesktopTheme.Text(DesktopTheme.Fit(help, width - 1.4f, 0.32f), new Vector2(left + 0.9f, top - 0.32f), 0.32f, SandwiredUI.DimText);
-					top -= LineHeight * 0.85f;
-				}
 			}
 
 			if (pins.Length > listed)

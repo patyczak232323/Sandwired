@@ -93,6 +93,22 @@ namespace DLS.Tests
 		}
 
 		[Test]
+		public void BuiltinNandHasTruthTable()
+		{
+			Assert.IsTrue(library.TryGetChipDescription("NAND", out ChipDescription nand));
+			TruthTable table = TruthTableGenerator.Generate(nand, library);
+			Assert.IsTrue(table.Supported, table.UnsupportedReason);
+			CollectionAssert.AreEqual(new[] { "IN B", "IN A" }, table.InputNames);
+			CollectionAssert.AreEqual(new[] { "OUT" }, table.OutputNames);
+			Assert.AreEqual(4, table.RowCount);
+			for (int row = 0; row < 4; row++)
+			{
+				uint expected = (uint)(1 ^ (table.Inputs[row][0] & table.Inputs[row][1]));
+				Assert.AreEqual(expected, table.Outputs[row][0], "row " + row);
+			}
+		}
+
+		[Test]
 		public void StatefulChipHasNoTruthTable()
 		{
 			TruthTable table = TruthTableGenerator.Generate(Load("Latch"), library);

@@ -25,6 +25,7 @@ namespace DLS.Graphics
 			Notice,
 			Search,
 			ChipLabelPopup,
+			CollectionNamePopup,
 			TruthTable,
 			Export,
 			Breakpoint,
@@ -116,6 +117,7 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.Notice) NoticePopup.DrawMenu();
 			else if (menuToDraw == MenuType.Search) SearchPopup.DrawMenu();
 			else if (menuToDraw == MenuType.ChipLabelPopup) ChipLabelMenu.DrawMenu();
+			else if (menuToDraw == MenuType.CollectionNamePopup) CollectionNameMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PulseEdit) PulseEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PortEdit) PortEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.TruthTable) TruthTableMenu.DrawMenu();
@@ -180,6 +182,7 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.RomEdit) RomEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Search) SearchPopup.OnMenuOpened();
 				else if (ActiveMenu == MenuType.ChipLabelPopup) ChipLabelMenu.OnMenuOpened();
+				else if (ActiveMenu == MenuType.CollectionNamePopup) CollectionNameMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PulseEdit) PulseEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PortEdit) PortEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.TruthTable) TruthTableMenu.OnMenuOpened();

@@ -249,7 +249,8 @@ namespace DLS.Simulation
 
 				memoEvaluationFrame = memoEvaluationCounter;
 				ResetMemoEvaluationStateRecursive(chip);
-				StepChipReorder(chip);
+				if (chip.IsBuiltin) ProcessBuiltinChip(chip);
+				else StepChipReorder(chip);
 			}
 			finally
 			{

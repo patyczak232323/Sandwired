@@ -622,6 +622,9 @@ namespace DLS.Graphics
 
 				if (chipActionIndex == 0) // use
 				{
+					project.controller.CancelEverything();
+					DesktopPartsPanel.ClearArmed();
+					MobilePalette.ClearArmed();
 					project.controller.StartPlacing(project.chipLibrary.GetChipDescription(selectedChipName));
 					ExitLibrary();
 				}

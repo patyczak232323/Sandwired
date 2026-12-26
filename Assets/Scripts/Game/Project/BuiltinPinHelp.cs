@@ -148,10 +148,14 @@ namespace DLS.Game
 				case ChipType.Bus_1Bit:
 				case ChipType.Bus_4Bit:
 				case ChipType.Bus_8Bit:
+					return pin.Name == "IN"
+						? "Bus input: connect signals here; all their bits appear on OUT."
+						: "Bus output: a copy of all the bits on IN.";
+
 				case ChipType.BusTerminus_1Bit:
 				case ChipType.BusTerminus_4Bit:
 				case ChipType.BusTerminus_8Bit:
-					return "Bus wire: the same signal carried to many places.";
+					return "Old bus end: kept so projects from older versions still work.";
 
 				default:
 					return null;

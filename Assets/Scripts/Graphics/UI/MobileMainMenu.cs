@@ -196,19 +196,22 @@ namespace DLS.Graphics
 				return;
 			}
 
-			string[] tips =
+			if (UiHints.Enabled)
 			{
-				"Build chips from NAND gates up,",
-				"then use them inside bigger chips.",
-				"",
-				"Drag empty space to move around,",
-				"pinch to zoom, and hold a finger on",
-				"anything to see all its options."
-			};
-			foreach (string tip in tips)
-			{
-				UI.DrawText(tip, theme.FontRegular, theme.FontSizeRegular * 0.6f, new Vector2(x, y), Anchor.TextCentreLeft, MobileTheme.DimTextCol);
-				y -= tip.Length == 0 ? 0.8f : 1.75f;
+				string[] tips =
+				{
+					"Build chips from NAND gates up,",
+					"then use them inside bigger chips.",
+					"",
+					"Drag empty space to move around,",
+					"pinch to zoom, and hold a finger on",
+					"anything to see all its options."
+				};
+				foreach (string tip in tips)
+				{
+					UI.DrawText(tip, theme.FontRegular, theme.FontSizeRegular * 0.6f, new Vector2(x, y), Anchor.TextCentreLeft, MobileTheme.DimTextCol);
+					y -= tip.Length == 0 ? 0.8f : 1.75f;
+				}
 			}
 
 			if (MobileTheme.Button("QUIT", MobileTheme.Quiet, new Vector2(x, bottom), new Vector2(half, 4.4f), true, Anchor.BottomLeft))
@@ -553,6 +556,25 @@ namespace DLS.Graphics
 			}
 
 			y -= h + 2.6f;
+			UI.DrawText("HINTS", theme.FontBold, theme.FontSizeRegular * 0.72f,
+				new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+			y -= 1.6f;
+			bool hintsOn = UiHints.Enabled;
+			if (MobileTheme.Button("ON", MobileTheme.Toggle(hintsOn), new Vector2(x, y), new Vector2(half, h), true, Anchor.TopLeft) && !hintsOn)
+			{
+				AppSettings settings = Main.ActiveAppSettings;
+				settings.DisableHints = false;
+				Main.SaveAppSettings(settings);
+			}
+			if (MobileTheme.Button("OFF", MobileTheme.Toggle(!hintsOn), new Vector2(x + half + gap, y), new Vector2(half, h), true, Anchor.TopLeft) && hintsOn)
+			{
+				AppSettings settings = Main.ActiveAppSettings;
+				settings.DisableHints = true;
+				Main.SaveAppSettings(settings);
+			}
+			y -= h + 2.6f;
+
+			if (!UiHints.Enabled) return;
 			string[] lines =
 			{
 				"Tap a part to select it; drag it to move it.",

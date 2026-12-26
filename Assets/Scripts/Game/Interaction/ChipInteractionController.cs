@@ -100,13 +100,14 @@ namespace DLS.Game
 			bool hasSourceAndTarget = startPin.IsSourcePin != endPin.IsSourcePin || connectingFromWire || connectingToWire;
 			if (!hasSourceAndTarget || endPin.bitCount != startPin.bitCount) return false;
 
-			// Only allow connecting bus origin and terminus if they are linked together (i.e. were created together at same time; rather than any random pair)
-			// Note: could consider lifting this restriction, but need to investigate impact on simulation...
+			// Old paired bus lines: a bus terminus may only attach to the origin it was created with.
+			// New standalone buses use normal wires, so a bus output may feed another bus input.
 			if (startPin.IsBusPin && endPin.IsBusPin)
 			{
 				SubChipInstance busA = (SubChipInstance)endPin.parent;
 				SubChipInstance busB = (SubChipInstance)startPin.parent;
-				return busA.LinkedBusPairID == busB.ID;
+				bool oldBusPair = ChipTypeHelper.IsBusTerminusType(busA.ChipType) || ChipTypeHelper.IsBusTerminusType(busB.ChipType);
+				if (oldBusPair) return busA.LinkedBusPairID == busB.ID;
 			}
 
 
@@ -296,11 +297,10 @@ namespace DLS.Game
 
 			foreach (IMoveable element in elements)
 			{
-				if (element is SubChipInstance subChip && subChip.IsBus)
+				if (element is SubChipInstance subChip && subChip.IsBus && subChip.LinkedBusPairID > 0)
 				{
-					if (!elementIDs.Contains(subChip.LinkedBusPairID))
+					if (!elementIDs.Contains(subChip.LinkedBusPairID) && ActiveDevChip.TryGetSubChipByID(subChip.LinkedBusPairID, out SubChipInstance pairedBus))
 					{
-						ActiveDevChip.TryGetSubChipByID(subChip.LinkedBusPairID, out SubChipInstance pairedBus);
 						nonIncludedBusPairs.Add(pairedBus);
 					}
 				}
@@ -1210,20 +1210,6 @@ namespace DLS.Game
 			}
 
 			Select(elementToPlace);
-
-			// When placing bus, auto-place the corresponding bus terminus (unless duplicating an existing bus)
-			if (ChipTypeHelper.IsBusOriginType(chipType) && !isDuplicating)
-			{
-				elementToPlace.MoveStartPosition -= Vector2.right * busPairSpacing / 2;
-
-				ChipType terminusType = ChipTypeHelper.GetCorrespondingBusTerminusType(chipType);
-				ChipDescription terminusDescription = Project.ActiveProject.chipLibrary.GetChipDescription(ChipTypeHelper.GetName(terminusType));
-				SubChipInstance terminus = (SubChipInstance)StartPlacing(terminusDescription, position, false);
-
-				SubChipInstance busOrigin = (SubChipInstance)elementToPlace;
-				busOrigin.SetLinkedBusPair(terminus);
-				terminus.SetLinkedBusPair(busOrigin);
-			}
 		}
 
 		IMoveable CreateElementFromChipDescription(ChipDescription chipDescription)
@@ -1300,7 +1286,7 @@ namespace DLS.Game
 
 				foreach (IMoveable element in SelectedElements)
 				{
-					if (element is SubChipInstance subChipInstance && subChipInstance.IsBus)
+					if (element is SubChipInstance subChipInstance && subChipInstance.IsBus && subChipInstance.LinkedBusPairID > 0)
 					{
 						ActiveDevChip.TryDeleteSubChipByID(subChipInstance.LinkedBusPairID);
 					}

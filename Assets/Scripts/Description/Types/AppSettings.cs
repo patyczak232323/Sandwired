@@ -109,6 +109,9 @@ namespace DLS.Description
 
 		// Larger text in the bars, panels and menus.
 		public bool LargeText;
+
+		// Player hints, tips and tooltips are hidden (dismissed like adverts).
+		public bool DisableHints;
 		public ShortcutBinding[] KeyBindings;
 
 		// Example projects that came with Sandwired and were already copied into the projects

@@ -288,7 +288,7 @@ namespace DLS.Graphics
 			if (menu is UIDrawer.MenuType.None or UIDrawer.MenuType.BottomBarMenuPopup)
 			{
 				// Show the short guide the first time a project is opened.
-				if (PlayerPrefs.GetInt(PrefGuideShown, 0) == 0)
+				if (UiHints.Enabled && PlayerPrefs.GetInt(PrefGuideShown, 0) == 0)
 				{
 					PlayerPrefs.SetInt(PrefGuideShown, 1);
 					PlayerPrefs.Save();
@@ -322,6 +322,7 @@ namespace DLS.Graphics
 				case UIDrawer.MenuType.Notice: NoticePopup.DrawMenu(); break;
 				case UIDrawer.MenuType.Search: SearchPopup.DrawMenu(); break;
 				case UIDrawer.MenuType.ChipLabelPopup: ChipLabelMenu.DrawMenu(); break;
+				case UIDrawer.MenuType.CollectionNamePopup: CollectionNameMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.PortEdit: PortEditMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.PulseEdit: PulseEditMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.TruthTable: TruthTableMenu.DrawMenu(); break;
@@ -666,6 +667,8 @@ namespace DLS.Graphics
 
 		static void DrawEmptyBoardCard(Rect canvas)
 		{
+			if (!UiHints.Enabled) return;
+
 			(string step, string text)[] steps =
 			{
 				("1", "Drag IN-1 from PARTS onto the board, twice"),
@@ -681,6 +684,7 @@ namespace DLS.Graphics
 			Bounds2D card = MobileTheme.Card(centre, new Vector2(width, height), Anchor.Centre);
 
 			MobileTheme.Text("START HERE", card.TopLeft + new Vector2(1.4f, -2.2f), 0.72f, MobileTheme.Accent, Anchor.TextCentreLeft, true);
+			if (UiHints.CloseButton(new Vector2(card.Right - 4.4f, card.Top - 1.2f), 3.2f)) return;
 			float y = card.Top - 5.2f;
 			foreach ((string step, string text) in steps)
 			{

@@ -238,7 +238,7 @@ namespace DLS.Graphics
 		public static void Hint(string text, string shortcut = null)
 		{
 			Bounds2D bounds = UI.PrevBounds;
-			if (ContextMenu.IsOpen || !UI.MouseInsideBounds(bounds)) return;
+			if (!UiHints.Enabled || ContextMenu.IsOpen || !UI.MouseInsideBounds(bounds)) return;
 
 			if (hoverKey != text)
 			{
@@ -254,7 +254,7 @@ namespace DLS.Graphics
 
 		public static void DrawHint()
 		{
-			if (hintFrame != Time.frameCount)
+			if (!UiHints.Enabled || hintFrame != Time.frameCount)
 			{
 				hoverKey = null;
 				return;

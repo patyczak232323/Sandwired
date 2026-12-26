@@ -274,10 +274,9 @@ namespace DLS.Game
 		{
 			float pinWidthPad = 0;
 			float offsetX = 0;
-			bool inputsHidden = ChipTypeHelper.IsBusOriginType(ChipType);
 			float flipX = HorizontalPinsFlipped ? -1 : 1;
 
-			if (InputPins.Length > 0 && !inputsHidden)
+			if (InputPins.Length > 0)
 			{
 				pinWidthPad += DrawSettings.PinRadius;
 				offsetX -= DrawSettings.PinRadius / 2 * flipX;

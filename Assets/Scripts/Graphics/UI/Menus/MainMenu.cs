@@ -70,7 +70,7 @@ namespace DLS.Graphics
 		public static void Draw()
 		{
 			SandwiredEngine.UpdatePaused();
-			
+
 			if (KeyboardShortcuts.CancelShortcutTriggered && activePopup == PopupKind.None)
 			{
 				if (activeMenuScreen == MenuScreen.KeyBindings && shortcutCaptureIndex >= 0)
@@ -623,7 +623,7 @@ namespace DLS.Graphics
 			float right = left + width - 1.2f;
 			Vector2 wheelSize = new(30, 2.4f);
 
-			y = Section("WINDOW AND LANGUAGE", 5, y);
+			y = Section("WINDOW AND LANGUAGE", 6, y);
 			Vector2 control = Row("Language", null);
 			int languageOld = Language.IsPolish ? 1 : 0;
 			int languageNew = UI.WheelSelector(languageOld, languageNames, control, wheelSize, wheel, Anchor.CentreRight);
@@ -647,6 +647,9 @@ namespace DLS.Graphics
 			control = Row("Text size", null);
 			bool largeText = UI.WheelSelector(EditedAppSettings.LargeText ? 1 : 0, SettingsWheelTextOptions, control, wheelSize, wheel, Anchor.CentreRight) == 1;
 			if (largeText != EditedAppSettings.LargeText) ChooseLargeText(largeText);
+
+			control = Row("Hints", "Tips and tooltips in the editor. Closing a hint hides them all.");
+			EditedAppSettings.DisableHints = UI.WheelSelector(EditedAppSettings.DisableHints ? 0 : 1, SettingsWheelVSyncOptions, control, wheelSize, wheel, Anchor.CentreRight) == 0;
 
 			y = Section("PERFORMANCE AND UPDATES", devices.Length > 0 ? 4 : 3, y);
 			// An experimental GPU cache; not available where shapes are drawn from meshes, e.g. the browser.
@@ -754,7 +757,8 @@ namespace DLS.Graphics
 
 		static bool SettingsChanged(AppSettings a, AppSettings b) =>
 			a.ResolutionX != b.ResolutionX || a.ResolutionY != b.ResolutionY || a.fullscreenMode != b.fullscreenMode || a.VSyncEnabled != b.VSyncEnabled ||
-			a.GpuRendering != b.GpuRendering || a.GpuSimulationDevice != b.GpuSimulationDevice || a.GpuSimulationMode != b.GpuSimulationMode || a.DisableUpdateCheck != b.DisableUpdateCheck;
+			a.GpuRendering != b.GpuRendering || a.GpuSimulationDevice != b.GpuSimulationDevice || a.GpuSimulationMode != b.GpuSimulationMode || a.DisableUpdateCheck != b.DisableUpdateCheck ||
+			a.DisableHints != b.DisableHints;
 
 		static void DrawKeyBindingsScreen()
 		{

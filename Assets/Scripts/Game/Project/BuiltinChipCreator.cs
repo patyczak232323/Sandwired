@@ -370,9 +370,9 @@ namespace DLS.Game
 		{
 			return bitCount switch
 			{
-				PinBitCount.Bit1 => new Vector2(GridSize * 2, GridSize * 2),
-				PinBitCount.Bit4 => new Vector2(GridSize * 2, GridSize * 3),
-				PinBitCount.Bit8 => new Vector2(GridSize * 2, GridSize * 4),
+				PinBitCount.Bit1 => new Vector2(GridSize * 3, GridSize * 2),
+				PinBitCount.Bit4 => new Vector2(GridSize * 3, GridSize * 3),
+				PinBitCount.Bit8 => new Vector2(GridSize * 3, GridSize * 4),
 				_ => throw new Exception("Bus bit count not implemented")
 			};
 		}
@@ -389,12 +389,12 @@ namespace DLS.Game
 
 			string name = ChipTypeHelper.GetName(type);
 
-			PinDescription[] inputs = { CreatePinDescription(name + " (Hidden)", 0, bitCount) };
-			PinDescription[] outputs = { CreatePinDescription(name, 1, bitCount) };
+			PinDescription[] inputs = { CreatePinDescription("IN", 0, bitCount) };
+			PinDescription[] outputs = { CreatePinDescription("OUT", 1, bitCount) };
 
 			Color col = ChipCol_Neutral;
 
-			return CreateBuiltinChipDescription(type, BusChipSize(bitCount), col, inputs, outputs, null, NameDisplayLocation.Hidden);
+			return CreateBuiltinChipDescription(type, BusChipSize(bitCount), col, inputs, outputs, null, NameDisplayLocation.Centre);
 		}
 
 		static ChipDescription CreateDisplayLED()
@@ -437,7 +437,7 @@ namespace DLS.Game
 			};
 
 			ChipDescription busOrigin = CreateBus(bitCount);
-			PinDescription[] inputs = { CreatePinDescription(busOrigin.Name, 0, bitCount) };
+			PinDescription[] inputs = { CreatePinDescription("IN", 0, bitCount) };
 
 			return CreateBuiltinChipDescription(type, BusChipSize(bitCount), busOrigin.Colour, inputs, null, null, NameDisplayLocation.Hidden);
 		}
