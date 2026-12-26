@@ -617,7 +617,7 @@ namespace DLS.Graphics
 				bool isBuiltin = project.chipLibrary.IsBuiltinChip(selectedChipName);
 				interactable_chipActionButtons[0] = project.ViewedChip.CanAddSubchip(selectedChipName);
 				interactable_chipActionButtons[1] = !isBuiltin;
-				interactable_chipActionButtons[2] = !isBuiltin;
+				interactable_chipActionButtons[2] = !isBuiltin && !project.chipLibrary.IsExternalChip(selectedChipName);
 				int chipActionIndex = DrawHorizontalButtonGroup(buttonNames_chipAction, interactable_chipActionButtons, ref topLeft, width);
 
 				if (chipActionIndex == 0) // use

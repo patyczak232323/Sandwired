@@ -96,6 +96,7 @@ namespace DLS.Game
 			bool changed = false;
 			foreach (ChipDescription chip in project.chipLibrary.allChips)
 			{
+				if (project.chipLibrary.IsExternalChip(chip.Name)) continue;
 				SubChipDescription[] subChips = chip.SubChips;
 				if (subChips == null) continue;
 

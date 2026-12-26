@@ -30,7 +30,7 @@
     <Compile Include="$(Src)/Simulation/*.cs" />
     <Compile Include="$(Src)/Export/VerilogExporter.cs" />
     <Compile Include="$(Src)/Game/Main/PolishText.cs;$(Src)/Game/Main/Language.cs" />
-    <Compile Include="$(Src)/Game/Project/ChipLibrary.cs" />
+    <Compile Include="$(Src)/Game/Project/ChipLibrary.cs;$(Src)/Game/Project/ExternalChipImporter.cs" />
     <Compile Include="$(Src)/Game/Project/BuiltinChipCreator.cs" />
     <Compile Include="$(Src)/Game/Project/BuiltinPinHelp.cs" />
     <Compile Include="$(Src)/Game/Project/BuiltinCollectionCreator.cs" />

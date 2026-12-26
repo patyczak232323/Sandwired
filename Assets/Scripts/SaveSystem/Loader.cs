@@ -232,6 +232,9 @@ namespace DLS.SaveSystem
 				.ToArray();
 			foreach (ChipDescription chip in globalChips) customChipNameHashset.Add(chip.Name);
 
+			// Chips of other projects are offered too; using one imports it into this project.
+			ChipDescription[] externalChips = LoadExternalChipDescriptions(projectDescription.ProjectName, customChipNameHashset);
+
 			// If built-in chip name conflicts with a custom chip, the built-in chip must have been added in a newer version.
 			// In that case, simply exclude the built-in chip. The project menus show the same conflicts (see FindBuiltinNameConflicts).
 			string[] shadowedBuiltins = builtinChips.Where(b => customChipNameHashset.Contains(b.Name)).Select(b => b.Name).ToArray();
@@ -243,7 +246,34 @@ namespace DLS.SaveSystem
 
 			UpgradeHelper.ApplyVersionChanges(loadedChips.Concat(globalChips).ToArray(), builtinChips);
 			repairs = ProjectRepair.Repair(projectDescription.ProjectName, loadedChips, globalChips);
-			return new ChipLibrary(loadedChips, globalChips, builtinChips);
+			return new ChipLibrary(loadedChips, globalChips, builtinChips, externalChips);
+		}
+
+		// Every project offers the chips of every other project. A chip already taken by a
+		// built-in, a shared chip or a chip of this project keeps that one; the rest are
+		// listed by name and copied into the project only when the player uses them.
+		static ChipDescription[] LoadExternalChipDescriptions(string currentProjectName, HashSet<string> takenNames)
+		{
+			List<ChipDescription> external = new();
+			foreach (ProjectDescription otherProject in LoadAllProjectDescriptions())
+			{
+				if (ChipDescription.NameMatch(otherProject.ProjectName, currentProjectName)) continue;
+				foreach (string chipName in otherProject.AllCustomChipNames ?? Array.Empty<string>())
+				{
+					try
+					{
+						ChipDescription chip = LoadProjectChipDescription(otherProject.ProjectName, chipName);
+						if (!takenNames.Add(chip.Name)) continue;
+						external.Add(chip);
+					}
+					catch (Exception)
+					{
+						// One damaged chip of another project must not stop this project from opening.
+					}
+				}
+			}
+
+			return external.ToArray();
 		}
 
 		internal static ChipDescription NormalizeChipDescription(ChipDescription chipDesc, string path)

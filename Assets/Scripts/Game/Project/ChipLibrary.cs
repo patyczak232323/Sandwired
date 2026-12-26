@@ -11,11 +11,12 @@ namespace DLS.Game
 		readonly HashSet<string> builtinChipNames = new(ChipDescription.NameComparer);
 		readonly HashSet<string> globalChipNames = new(ChipDescription.NameComparer);
 		readonly HashSet<string> localChipNames = new(ChipDescription.NameComparer);
+		readonly HashSet<string> externalChipNames = new(ChipDescription.NameComparer);
 		readonly Dictionary<string, ChipDescription> descriptionFromNameLookup = new(ChipDescription.NameComparer);
 
 		readonly List<ChipDescription> hiddenChips = new();
 
-		public ChipLibrary(ChipDescription[] localChips, ChipDescription[] globalChips, ChipDescription[] builtinChips)
+		public ChipLibrary(ChipDescription[] localChips, ChipDescription[] globalChips, ChipDescription[] builtinChips, ChipDescription[] externalChips = null)
 		{
 			// A project saved before a built-in chip existed may have a chip of its own with the
 			// same name. That chip keeps the name (its circuits refer to it), and the built-in
@@ -51,6 +52,21 @@ namespace DLS.Game
 				localChipNames.Add(chip.Name);
 			}
 
+			// Chips from other projects are shown in every project, but stay in their own
+			// project until the player uses one: it is then imported (see Project.ImportExternalChip).
+			foreach (ChipDescription chip in externalChips ?? System.Array.Empty<ChipDescription>())
+			{
+				bool taken = false;
+				foreach (ChipDescription existing in allChips)
+				{
+					if (existing.NameMatch(chip.Name)) { taken = true; break; }
+				}
+
+				if (taken) continue;
+				AddChipToLibrary(chip);
+				externalChipNames.Add(chip.Name);
+			}
+
 			RebuildChipDescriptionLookup();
 		}
 
@@ -72,6 +88,7 @@ namespace DLS.Game
 		public bool IsBuiltinChip(string name) => builtinChipNames.Contains(name);
 		public bool IsGlobalChip(string name) => globalChipNames.Contains(name);
 		public bool IsLocalChip(string name) => localChipNames.Contains(name);
+		public bool IsExternalChip(string name) => externalChipNames.Contains(name);
 
 		public bool HasChip(string name) => TryGetChipDescription(name, out _);
 
@@ -84,6 +101,7 @@ namespace DLS.Game
 			allChips.RemoveAll(c => c.NameMatch(chipName));
 			globalChipNames.Remove(chipName);
 			localChipNames.Remove(chipName);
+			externalChipNames.Remove(chipName);
 			RebuildChipDescriptionLookup();
 		}
 
@@ -121,6 +139,7 @@ namespace DLS.Game
 				localChipNames.Add(description.Name);
 			}
 
+			externalChipNames.Remove(description.Name);
 			RebuildChipDescriptionLookup();
 		}
 
@@ -143,6 +162,8 @@ namespace DLS.Game
 
 			globalChipNames.Remove(nameOld);
 			localChipNames.Remove(nameOld);
+			externalChipNames.Remove(nameOld);
+			externalChipNames.Remove(description.Name);
 			if (isGlobal) globalChipNames.Add(description.Name);
 			else localChipNames.Add(description.Name);
 
@@ -164,13 +185,15 @@ namespace DLS.Game
 			return customChipNames.ToArray();
 		}
 
-		// Returns the descriptions of all chips that use the given chip as a direct subchip
-		public ChipDescription[] GetDirectParentChips(string chipName)
+		// Returns the descriptions of all chips that use the given chip as a direct subchip.
+		// Chips of other projects are left out unless asked for: they are not part of this project.
+		public ChipDescription[] GetDirectParentChips(string chipName, bool includeExternal = false)
 		{
 			List<ChipDescription> parents = new();
 
 			foreach (ChipDescription other in allChips)
 			{
+				if (!includeExternal && IsExternalChip(other.Name)) continue;
 				if (other.SubChips == null) continue;
 				if (other.SubChips.Any(subchip => ChipDescription.NameMatch(subchip.Name, chipName)))
 				{
