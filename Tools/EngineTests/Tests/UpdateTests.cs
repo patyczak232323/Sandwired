@@ -1,3 +1,7 @@
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
 using DLS.Game.Updates;
 using NUnit.Framework;
 
@@ -106,5 +110,49 @@ namespace DLS.Tests
 			StringAssert.Contains("\r\n", script);
 			Assert.Throws<System.ArgumentException>(() => UpdateInstallScript.Create(UpdatePlatform.Windows, 1, @"C:\%TEMP%", @"C:\x", @"C:\y", "a.exe"));
 		}
+		[Test]
+		public void LaunchCommandsQuotePathsAndRejectUnsafeOnes()
+		{
+			string linux = UpdateLauncher.BuildLinuxCommand("/tmp/up it's/install-update.sh");
+			StringAssert.Contains("nohup /bin/sh '/tmp/up it'\\''s/install-update.sh' >/dev/null 2>&1 &", linux);
+
+			string windows = UpdateLauncher.BuildWindowsCommandLine(@"C:\Temp\up dates\install-update.cmd", @"C:\Windows\System32\cmd.exe");
+			Assert.AreEqual("\"C:\\Windows\\System32\\cmd.exe\" /d /s /c \"\"C:\\Temp\\up dates\\install-update.cmd\"\"", windows);
+
+			Assert.Throws<ArgumentException>(() => UpdateLauncher.BuildLinuxCommand("/tmp/a\nb"));
+			Assert.Throws<ArgumentException>(() => UpdateLauncher.BuildWindowsCommandLine("C:\\a\"b\\x.cmd", "cmd.exe"));
+			Assert.Throws<ArgumentException>(() => UpdateLauncher.BuildWindowsCommandLine("C:\\x\\y.cmd", "cmd\"exe"));
+		}
+
+		[Test]
+		public void LinuxScriptStartsInTheBackground()
+		{
+			if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) Assert.Ignore("Linux only");
+			string dir = Path.Combine(Path.GetTempPath(), "sandwired-launcher-test-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(dir);
+			string marker = Path.Combine(dir, "started");
+			string script = Path.Combine(dir, "start.sh");
+			File.WriteAllText(script, "#!/bin/sh\nprintf started > '" + marker.Replace("'", "'\\''") + "'\n");
+			try
+			{
+				UpdateLauncher.LaunchScript(UpdatePlatform.Linux, script);
+				for (int i = 0; i < 50 && !File.Exists(marker); i++) Thread.Sleep(100);
+				Assert.IsTrue(File.Exists(marker), "The update script did not start");
+			}
+			finally
+			{
+				Directory.Delete(dir, true);
+			}
+		}
+
+		[Test]
+		public void CurrentProcessIdComesFromTheOperatingSystem()
+		{
+			UpdatePlatform platform = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? UpdatePlatform.Windows
+				: RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? UpdatePlatform.Linux
+				: UpdatePlatform.Other;
+			Assert.AreEqual(System.Diagnostics.Process.GetCurrentProcess().Id, UpdateLauncher.CurrentProcessId(platform));
+		}
+
 	}
 }

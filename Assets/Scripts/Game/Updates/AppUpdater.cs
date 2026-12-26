@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -234,15 +233,11 @@ namespace DLS.Game.Updates
 			}
 
 			UpdatePlatform platform = Platform;
-			string script = UpdateInstallScript.Create(platform, Process.GetCurrentProcess().Id, stagingDir, downloadDir, InstallFolder, stagedExecutable);
+			string script = UpdateInstallScript.Create(platform, UpdateLauncher.CurrentProcessId(platform), stagingDir, downloadDir, InstallFolder, stagedExecutable);
 			string scriptPath = Path.Combine(Application.temporaryCachePath, UpdateInstallScript.FileName(platform));
 			File.WriteAllText(scriptPath, script);
 
-			ProcessStartInfo start = platform == UpdatePlatform.Windows
-				? new ProcessStartInfo("cmd.exe", $"/c \"{scriptPath}\"") { CreateNoWindow = true }
-				: new ProcessStartInfo("/bin/sh", $"\"{scriptPath}\"");
-			start.UseShellExecute = false;
-			Process.Start(start);
+			UpdateLauncher.LaunchScript(platform, scriptPath);
 
 			Current = State.Restarting;
 			Application.Quit();

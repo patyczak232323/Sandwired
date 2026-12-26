@@ -271,6 +271,16 @@ namespace DLS.Graphics
 					line = word;
 				}
 				else line = candidate;
+
+				// A word longer than the whole line (for example an error with a full path) is split
+				// instead of running out of the panel.
+				while (line.Length > 0 && TextWidth(line, scale, bold) > width)
+				{
+					int cut = line.Length - 1;
+					while (cut > 1 && TextWidth(line.Substring(0, cut), scale, bold) > width) cut--;
+					lines.Add(line.Substring(0, cut));
+					line = line.Substring(cut);
+				}
 			}
 
 			lines.Add(line);
