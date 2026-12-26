@@ -153,6 +153,6 @@ namespace DLS.Tests
 	public static class TestLibrary
 	{
 		public static ChipLibrary Create(params ChipDescription[] customChips) =>
-			new(customChips, Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
+			new(customChips, BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
 	}
 }

@@ -26,7 +26,6 @@ namespace DLS.Graphics
 			"LIBRARY",
 			"SETTINGS",
 			"SIM DIAGNOSTICS",
-			"EXPORT",
 			"SHORTCUTS",
 			"MAIN MENU"
 		};
@@ -37,9 +36,8 @@ namespace DLS.Graphics
 		const int LibraryButtonIndex = 3;
 		const int OptionsButtonIndex = 4;
 		const int DiagnosticsButtonIndex = 5;
-		const int ExportButtonIndex = 6;
-		const int ShortcutsButtonIndex = 7;
-		const int QuitButtonIndex = 8;
+		const int ShortcutsButtonIndex = 6;
+		const int QuitButtonIndex = 7;
 
 		// ---- State ----
 		static float scrollX;
@@ -154,7 +152,7 @@ namespace DLS.Graphics
 			{
 				for (int i = 0; i < menuButtonNames.Length; i++)
 				{
-					bool buttonEnabled = MenuButtonsAndShortcutsEnabled || i is QuitButtonIndex or OptionsButtonIndex or DiagnosticsButtonIndex or ExportButtonIndex or ShortcutsButtonIndex;
+					bool buttonEnabled = MenuButtonsAndShortcutsEnabled || i is QuitButtonIndex or OptionsButtonIndex or DiagnosticsButtonIndex or ShortcutsButtonIndex;
 					bool pressed = UI.Button(
 						menuButtonNames[i],
 						theme,
@@ -215,7 +213,6 @@ namespace DLS.Graphics
 				else if (i == LibraryButtonIndex) OpenLibraryMenu();
 				else if (i == OptionsButtonIndex) OpenPreferencesMenu();
 				else if (i == DiagnosticsButtonIndex) OpenDiagnosticsMenu();
-				else if (i == ExportButtonIndex) ExportMenu.Open(Project.ActiveProject.ActiveDevChipName);
 				else if (i == ShortcutsButtonIndex) UIDrawer.SetActiveMenu(UIDrawer.MenuType.ShortcutsHelp);
 				else if (i == QuitButtonIndex) ExitToMainMenu();
 			}

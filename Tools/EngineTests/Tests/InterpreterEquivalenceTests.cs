@@ -122,7 +122,7 @@ namespace DLS.Tests
 			Assume.That(CombinationalJitCompiler.DynamicCodeAvailable, "needs a platform that can generate code to compare against");
 			ChipLibrary library = TestLibrary.Create();
 			ChipDescription description = EveryPrimitiveChip(library, false);
-			library.NotifyChipSaved(description, false);
+			library.NotifyChipSaved(description);
 			SimChip root = SandwiredEngine.BuildChip(description, library);
 			Random random = new(91011);
 
@@ -326,7 +326,7 @@ namespace DLS.Tests
 			PinAddress output = chip.Output("Q", PinBitCount.Bit8);
 			chip.Wire(new PinAddress(merge, mergeChip.OutputPins[0].ID), output);
 			ChipDescription description = chip.Build();
-			library.NotifyChipSaved(description, false);
+			library.NotifyChipSaved(description);
 
 			CompiledFeedbackProgram program = FeedbackJitCompiler.TryCompileStandalone(
 				SandwiredEngine.BuildChip(description, library), description.Name);
@@ -339,7 +339,7 @@ namespace DLS.Tests
 		{
 			ChipLibrary library = TestLibrary.Create();
 			ChipDescription description = EveryPrimitiveChip(library, true);
-			library.NotifyChipSaved(description, false);
+			library.NotifyChipSaved(description);
 			Assert.IsTrue(CompareExecutors(description, library, new Random(4)));
 		}
 

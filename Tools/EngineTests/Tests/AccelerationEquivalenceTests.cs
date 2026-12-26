@@ -124,7 +124,7 @@ namespace DLS.Tests
 			CombinationalChipCacheManager.NotifyProjectDescriptionsChanged();
 			byte[] changed = CombinationalChipCacheManager.GetLogicFingerprint(harness, library);
 
-			library.NotifyChipSaved(alu, false);
+			library.NotifyChipSaved(alu);
 			CombinationalChipCacheManager.NotifyProjectDescriptionsChanged();
 			byte[] restored = CombinationalChipCacheManager.GetLogicFingerprint(harness, library);
 
@@ -198,8 +198,8 @@ namespace DLS.Tests
 			for (int round = 0; round < 60; round++)
 			{
 				library = TestLibrary.Create();
-				library.NotifyChipSaved(RandomChip("Part", random, null), false);
-				library.NotifyChipSaved(RandomChip("Mixed", random, "Part"), false);
+				library.NotifyChipSaved(RandomChip("Part", random, null));
+				library.NotifyChipSaved(RandomChip("Mixed", random, "Part"));
 				ChipDescription harness = DisconnectingHarness("Mixed");
 				CombinationalChipCacheManager.NotifyProjectDescriptionsChanged();
 

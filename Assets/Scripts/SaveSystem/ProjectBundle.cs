@@ -54,8 +54,7 @@ namespace DLS.SaveSystem
 			ProjectBundle bundle = new()
 			{
 				Project = project,
-				Chips = chips,
-				GlobalChips = UsedGlobalChips(chips)
+				Chips = chips
 			};
 
 			bundle.Tests = bundle.AllChips.Select(chip => ReadTests(projectName, chip.Name)).Where(suite => suite != null).ToArray();
@@ -75,30 +74,6 @@ namespace DLS.SaveSystem
 			}
 		}
 
-		// The global chips these chips use, and those that they use in turn.
-		static ChipDescription[] UsedGlobalChips(ChipDescription[] chips)
-		{
-			HashSet<string> known = new(chips.Select(c => c.Name), ChipDescription.NameComparer);
-			if (!chips.Any(c => c.SubChips.Any(s => !known.Contains(s.Name)))) return Array.Empty<ChipDescription>();
-
-			Dictionary<string, ChipDescription> global = new(ChipDescription.NameComparer);
-			foreach (ChipDescription chip in Loader.LoadAllGlobalChipDescriptions()) global[chip.Name] = chip;
-
-			List<ChipDescription> used = new();
-			Queue<ChipDescription> toLookInto = new(chips);
-			while (toLookInto.Count > 0)
-			{
-				foreach (SubChipDescription part in toLookInto.Dequeue().SubChips)
-				{
-					if (known.Contains(part.Name) || !global.TryGetValue(part.Name, out ChipDescription chip)) continue;
-					known.Add(chip.Name);
-					used.Add(chip);
-					toLookInto.Enqueue(chip);
-				}
-			}
-
-			return used.OrderBy(c => c.Name, StringComparer.Ordinal).ToArray();
-		}
 
 		// Only the files ROMs use: anything else in the folder is the player's own business.
 		static (string, byte[])[] ReadPrograms(string projectName, IEnumerable<ChipDescription> chips)
@@ -429,14 +404,10 @@ namespace DLS.SaveSystem
 			string chipsFolder = Path.Combine(folder, "Chips");
 			Directory.CreateDirectory(chipsFolder);
 
-			// A global chip this computer already has, exactly the same, stays global. Any other
-			// becomes a chip of this project: a project's own chips come before global ones, so no
-			// other project notices.
+			// Chips of a bundle from an older version may include shared (global) chips; they
+			// become ordinary chips of this project.
 			List<ChipDescription> local = new(Chips);
-			foreach (ChipDescription chip in GlobalChips)
-			{
-				if (!IsSameGlobalChip(chip)) local.Add(chip);
-			}
+			local.AddRange(GlobalChips);
 
 			foreach (ChipDescription chip in local) File.WriteAllText(SavePaths.CombineContained(chipsFolder, chip.Name + ".json"), Serializer.SerializeChipDescription(chip));
 
@@ -455,18 +426,6 @@ namespace DLS.SaveSystem
 			return folder;
 		}
 
-		static bool IsSameGlobalChip(ChipDescription chip)
-		{
-			if (!Loader.GlobalChipExists(chip.Name)) return false;
-			try
-			{
-				return Serializer.SerializeChipDescription(Loader.LoadGlobalChipDescription(chip.Name)) == Serializer.SerializeChipDescription(chip);
-			}
-			catch (Exception)
-			{
-				return false;
-			}
-		}
 
 		// ---- Names ----
 

@@ -25,13 +25,11 @@ namespace DLS.SaveSystem
 		// Path to save folder for all projects
 		public static readonly string ProjectsPath = Path.Combine(AllData, "Projects");
 		public static readonly string DeletedProjectsPath = Path.Combine(AllData, "Deleted Projects");
-		public static readonly string GlobalChipsPath = Path.Combine(AllData, "Global Chips");
-		public static readonly string DeletedGlobalChipsPath = Path.Combine(AllData, "Deleted Global Chips");
 		public static readonly string AppSettingsPath = Path.Combine(AllData, "AppSettings.json");
 
 		public static void EnsureDirectoryExists(string directoryPath) => Directory.CreateDirectory(directoryPath);
 
-		static readonly string[] DataDirectories = { "Projects", "Deleted Projects", "Global Chips", "Deleted Global Chips" };
+		static readonly string[] DataDirectories = { "Projects", "Deleted Projects" };
 		static readonly string[] DataFiles = { "AppSettings.json", "AppSettings.json.bak" };
 
 		// Folders where earlier versions kept their data, the most likely first:
@@ -139,7 +137,6 @@ namespace DLS.SaveSystem
 		public static string GetDeletedChipsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Deleted Chips");
 		public static string GetProjectDescriptionPath(string projectName) => Path.Combine(GetProjectPath(projectName), ProjectFileName);
 		public static string GetProjectChipPath(string projectName, string chipName) => CombineContained(GetChipsPath(projectName), chipName + ".json");
-		public static string GetGlobalChipPath(string chipName) => CombineContained(GlobalChipsPath, chipName + ".json");
 		public static string GetExportsPath(string projectName) => Path.Combine(GetProjectPath(projectName), "Exports");
 		public static string GetChipTestsPath(string projectName, string chipName) => CombineContained(Path.Combine(GetProjectPath(projectName), "Chip Tests"), chipName + ".json");
 

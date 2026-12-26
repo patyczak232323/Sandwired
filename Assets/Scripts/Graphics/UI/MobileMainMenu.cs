@@ -22,6 +22,8 @@ namespace DLS.Graphics
 			ProjectActions,
 			ProjectName,
 			DeleteProject,
+			Backups,
+			RestoreBackup,
 			Settings,
 			About,
 			Cloud
@@ -45,6 +47,9 @@ namespace DLS.Graphics
 		static string status = string.Empty;
 		static string[] projectWarnings = Array.Empty<string>();
 		static string[] projectSummaries = Array.Empty<string>();
+		static ProjectBackupInfo[] backupList = Array.Empty<ProjectBackupInfo>();
+		static int backupRestoreIndex = -1;
+		static string backupError = string.Empty;
 
 		static bool HasSelectedProject => selectedProjectIndex >= 0 && selectedProjectIndex < projects.Length;
 		static string SelectedProjectName => HasSelectedProject ? projects[selectedProjectIndex].ProjectName : string.Empty;
@@ -64,13 +69,15 @@ namespace DLS.Graphics
 				case ScreenKind.ProjectActions: DrawProjectActions(safe); break;
 				case ScreenKind.ProjectName: DrawProjectName(safe); break;
 				case ScreenKind.DeleteProject: DrawDeleteProject(safe); break;
+				case ScreenKind.Backups: DrawBackups(safe); break;
+				case ScreenKind.RestoreBackup: DrawRestoreBackup(safe); break;
 				case ScreenKind.Settings: DrawMobileSettings(safe); break;
 				case ScreenKind.About: DrawAbout(safe); break;
 				case ScreenKind.Cloud: DrawCloud(safe); break;
 			}
 		}
 
-		public static bool IsEditingProject => screen is ScreenKind.ProjectActions or ScreenKind.ProjectName or ScreenKind.DeleteProject;
+		public static bool IsEditingProject => screen is ScreenKind.ProjectActions or ScreenKind.ProjectName or ScreenKind.DeleteProject or ScreenKind.Backups or ScreenKind.RestoreBackup;
 
 		public static void ShowCloud()
 		{
@@ -341,13 +348,152 @@ namespace DLS.Graphics
 			}
 			y -= h + gap;
 
-			if (MobileTheme.Button("DELETE", MobileTheme.Danger, new Vector2(x, y), new Vector2(width, h), true, Anchor.TopLeft))
+			float actionWidth = (width - gap) / 2f;
+			if (MobileTheme.Button("BACKUPS", MobileTheme.Neutral, new Vector2(x, y), new Vector2(actionWidth, h), true, Anchor.TopLeft))
+			{
+				OpenBackups();
+				return;
+			}
+			if (MobileTheme.Button("DELETE", MobileTheme.Danger, new Vector2(x + actionWidth + gap, y), new Vector2(actionWidth, h), true, Anchor.TopLeft))
 			{
 				status = string.Empty;
 				screen = ScreenKind.DeleteProject;
 			}
 
 			DrawStatus(safe, theme);
+		}
+
+		static void OpenBackups()
+		{
+			if (!HasSelectedProject) return;
+			backupList = ProjectBackups.List(SelectedProjectName);
+			backupRestoreIndex = -1;
+			backupError = string.Empty;
+			status = string.Empty;
+			screen = ScreenKind.Backups;
+		}
+
+		static void DrawBackups(Rect safe)
+		{
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			float width = Mathf.Min(62f, safe.width - 4f);
+			float x = safe.center.x - width / 2f;
+			float y = safe.yMax - 10f;
+
+			UI.DrawText("BACKUPS", theme.FontBold, theme.FontSizeRegular * 1.15f,
+				new Vector2(x, y + 2f), Anchor.TextCentreLeft, Color.white);
+			UI.DrawText(SelectedProjectName, theme.FontRegular, theme.FontSizeRegular * 0.85f,
+				new Vector2(x, y - 0.6f), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+			y -= 2.6f;
+
+			if (backupList.Length == 0)
+			{
+				UI.DrawText("No backups yet.", theme.FontRegular, theme.FontSizeRegular * 0.85f,
+					new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+				y -= 2.2f;
+				UI.DrawText("They are made automatically while a project is open.", theme.FontRegular, theme.FontSizeRegular * 0.68f,
+					new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+			}
+			else
+			{
+				const float gap = 0.6f;
+				float cellWidth = (width - gap) / 2f;
+				const float cellHeight = 4.8f;
+				for (int i = 0; i < backupList.Length; i++)
+				{
+					int column = i % 2;
+					int row = i / 2;
+					Vector2 pos = new(x + column * (cellWidth + gap), y - row * (cellHeight + 0.5f));
+					if (MobileTheme.Button(backupList[i].DisplayTime, MobileTheme.Neutral, pos, new Vector2(cellWidth, cellHeight), true, Anchor.TopLeft))
+					{
+						backupRestoreIndex = i;
+						backupError = string.Empty;
+						screen = ScreenKind.RestoreBackup;
+						return;
+					}
+				}
+			}
+
+			DrawStatus(safe, theme);
+		}
+
+		static void DrawRestoreBackup(Rect safe)
+		{
+			if (!HasSelectedProject || backupRestoreIndex < 0 || backupRestoreIndex >= backupList.Length)
+			{
+				screen = ScreenKind.Backups;
+				return;
+			}
+
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			float width = Mathf.Min(58f, safe.width - 4f);
+			float x = safe.center.x - width / 2f;
+			float y = safe.center.y + 7f;
+
+			UI.DrawText("RESTORE BACKUP", theme.FontBold, theme.FontSizeRegular * 1.15f,
+				new Vector2(x, y), Anchor.TextCentreLeft, Color.white);
+			y -= 4f;
+			UI.DrawText("Restore the project to this backup?", theme.FontRegular, theme.FontSizeRegular * 0.82f,
+				new Vector2(x, y), Anchor.TextCentreLeft, Color.yellow);
+			y -= 3f;
+			UI.DrawText(SelectedProjectName, theme.FontBold, theme.FontSizeRegular * 0.85f,
+				new Vector2(x, y), Anchor.TextCentreLeft, Color.white);
+			y -= 2.8f;
+			UI.DrawText(backupList[backupRestoreIndex].DisplayTime, theme.FontRegular, theme.FontSizeRegular * 0.82f,
+				new Vector2(x, y), Anchor.TextCentreLeft, Color.white);
+			y -= 3f;
+			UI.DrawText("The current state is saved as a backup first.", theme.FontRegular, theme.FontSizeRegular * 0.68f,
+				new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+			y -= 3.2f;
+			if (!string.IsNullOrEmpty(backupError))
+			{
+				UI.DrawText("Could not restore the backup.", theme.FontRegular, theme.FontSizeRegular * 0.68f,
+					new Vector2(x, y), Anchor.TextCentreLeft, Color.yellow);
+				y -= 2.4f;
+			}
+
+			const float gap = 0.6f;
+			float bw = (width - gap) / 2f;
+			if (MobileTheme.Button("CANCEL", theme.MenuButtonTheme, new Vector2(x, y), new Vector2(bw, 5.4f), true, Anchor.TopLeft))
+			{
+				screen = ScreenKind.Backups;
+				return;
+			}
+			if (MobileTheme.Button("RESTORE", MobileTheme.Primary, new Vector2(x + bw + gap, y), new Vector2(bw, 5.4f), true, Anchor.TopLeft))
+			{
+				TryRestoreBackup();
+				return;
+			}
+
+			DrawStatus(safe, theme);
+		}
+
+		static void TryRestoreBackup()
+		{
+			if (!HasSelectedProject || backupRestoreIndex < 0 || backupRestoreIndex >= backupList.Length) return;
+			string name = SelectedProjectName;
+			ProjectBackupInfo backup = backupList[backupRestoreIndex];
+			try
+			{
+				if (ProjectBackups.Restore(name, backup.Name, out string error))
+				{
+					RefreshProjects();
+					SelectProjectByName(name);
+					backupRestoreIndex = -1;
+					backupError = string.Empty;
+					status = string.Empty;
+					screen = ScreenKind.ProjectActions;
+				}
+				else
+				{
+					backupError = error;
+				}
+			}
+			catch (Exception e)
+			{
+				backupError = e.Message;
+				Debug.LogException(e);
+			}
 		}
 
 		static void DrawProjectName(Rect safe)
@@ -546,7 +692,7 @@ namespace DLS.Graphics
 			if (MobileTheme.Button("CHECK AT START", MobileTheme.Toggle(checkAtStart), new Vector2(x, y), new Vector2(half, h), true, Anchor.TopLeft))
 			{
 				AppSettings settings = Main.ActiveAppSettings;
-				settings.DisableUpdateCheck = checkAtStart;
+				settings.DisableUpdateCheck = !checkAtStart;
 				Main.SaveAppSettings(settings);
 			}
 			string updateLabel = AppUpdater.ActionLabel ?? AppUpdater.StatusText;
@@ -555,6 +701,32 @@ namespace DLS.Graphics
 				AppUpdater.RunAction();
 			}
 
+			y -= h + 2.6f;
+			UI.DrawText("BACKUPS", theme.FontBold, theme.FontSizeRegular * 0.72f,
+				new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
+			y -= 1.6f;
+			bool backupsOn = !Main.ActiveAppSettings.AutoBackupsDisabled;
+			if (MobileTheme.Button("ON", MobileTheme.Toggle(backupsOn), new Vector2(x, y), new Vector2(half, h), true, Anchor.TopLeft) && !backupsOn)
+			{
+				AppSettings settings = Main.ActiveAppSettings;
+				settings.AutoBackupsDisabled = false;
+				Main.SaveAppSettings(settings);
+			}
+			if (MobileTheme.Button("OFF", MobileTheme.Toggle(!backupsOn), new Vector2(x + half + gap, y), new Vector2(half, h), true, Anchor.TopLeft) && backupsOn)
+			{
+				AppSettings settings = Main.ActiveAppSettings;
+				settings.AutoBackupsDisabled = true;
+				Main.SaveAppSettings(settings);
+			}
+			y -= h + 0.55f;
+			int backupMinutes = AppSettings.IsValidBackupInterval(Main.ActiveAppSettings.BackupIntervalMinutes) ? Main.ActiveAppSettings.BackupIntervalMinutes : AppSettings.DefaultBackupIntervalMinutes;
+			if (MobileTheme.Button($"Every {backupMinutes} minutes", MobileTheme.Neutral, new Vector2(x, y), new Vector2(width, h), backupsOn, Anchor.TopLeft))
+			{
+				int choice = Array.IndexOf(AppSettings.BackupIntervalMinutesOptions, backupMinutes);
+				AppSettings settings = Main.ActiveAppSettings;
+				settings.BackupIntervalMinutes = AppSettings.BackupIntervalMinutesOptions[(choice + 1) % AppSettings.BackupIntervalMinutesOptions.Length];
+				Main.SaveAppSettings(settings);
+			}
 			y -= h + 2.6f;
 			UI.DrawText("HINTS", theme.FontBold, theme.FontSizeRegular * 0.72f,
 				new Vector2(x, y), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
@@ -815,7 +987,13 @@ namespace DLS.Graphics
 			status = string.Empty;
 			if (screen == ScreenKind.Cloud && CloudScreens.GoBack()) return;
 
-			if (screen == ScreenKind.DeleteProject ||
+			if (screen == ScreenKind.RestoreBackup)
+			{
+				screen = ScreenKind.Backups;
+				return;
+			}
+
+			if (screen == ScreenKind.DeleteProject || screen == ScreenKind.Backups ||
 			    (screen == ScreenKind.ProjectName && projectNameMode != ProjectNameMode.New))
 			{
 				screen = ScreenKind.ProjectActions;

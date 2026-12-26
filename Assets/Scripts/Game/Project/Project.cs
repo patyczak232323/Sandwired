@@ -200,6 +200,7 @@ namespace DLS.Game
 			inputPins = editModeChip.GetInputPins();
 			mainThreadFrameCount++;
 			Autosave.Update();
+			ProjectBackups.Update(this, Main.ActiveAppSettings);
 
 			if (runSimOnMainThread)
 			{
@@ -312,9 +313,7 @@ namespace DLS.Game
 
 		public void SaveFromDescription(ChipDescription saveChipDescription, SaveMode saveMode = SaveMode.Normal)
 		{
-			bool saveGlobally = ViewedChip.LastSavedDescription != null &&
-			                    chipLibrary.IsGlobalChip(ViewedChip.LastSavedDescription.Name);
-			if (!TrySaveFromDescription(saveChipDescription, saveMode, saveGlobally, out string error))
+			if (!TrySaveFromDescription(saveChipDescription, saveMode, out string error))
 			{
 				Debug.LogWarning("Could not save chip: " + error);
 			}
@@ -323,18 +322,11 @@ namespace DLS.Game
 		public bool TrySaveFromDescription(
 			ChipDescription saveChipDescription,
 			SaveMode saveMode,
-			bool saveGlobally,
 			out string error)
 		{
-			if (!GlobalChipManager.ValidateSave(saveChipDescription, this, saveMode, saveGlobally, out error))
-			{
-				return false;
-			}
-
+			error = string.Empty;
 			ChipDescription previousDescription = ViewedChip.LastSavedDescription;
 			bool updatingExisting = previousDescription != null && saveMode != SaveMode.SaveAs;
-			bool wasGlobal = updatingExisting && chipLibrary.IsGlobalChip(previousDescription.Name);
-			bool scopeChanged = updatingExisting && wasGlobal != saveGlobally;
 			bool renaming = updatingExisting &&
 			                !string.Equals(previousDescription.Name, saveChipDescription.Name, StringComparison.Ordinal);
 
@@ -345,34 +337,25 @@ namespace DLS.Game
 				UpdateAndSaveAffectedChips(previousDescription, saveChipDescription, false);
 			}
 
-			if (saveMode is SaveMode.Rename || scopeChanged)
+			if (saveMode is SaveMode.Rename)
 			{
 				string nameOld = previousDescription.Name;
-				Saver.RenameChip(nameOld, saveChipDescription, description.ProjectName, wasGlobal, saveGlobally);
+				Saver.RenameChip(nameOld, saveChipDescription, description.ProjectName);
 				CombinationalChipCacheManager.DeletePersistentCache(nameOld, description.ProjectName);
 				if (renaming) TryUpdateChipTests(() => Saver.RenameChipTests(nameOld, saveChipDescription.Name, description.ProjectName));
-				chipLibrary.NotifyChipRenamed(saveChipDescription, nameOld, saveGlobally);
+				chipLibrary.NotifyChipRenamed(saveChipDescription, nameOld);
 				if (renaming)
 				{
 					RenameStarred(saveChipDescription.Name, nameOld, false, false);
 					EnsureChipRenamedInCollections(nameOld, saveChipDescription.Name);
 				}
 				UpdateAndSaveProjectDescription();
-
-				if (wasGlobal && saveGlobally && renaming)
-				{
-					GlobalChipManager.PropagateGlobalRename(nameOld, saveChipDescription.Name, description.ProjectName);
-				}
-				else if (wasGlobal && !saveGlobally)
-				{
-					GlobalChipManager.RemoveMenuReferencesAfterDemotion(nameOld, description.ProjectName);
-				}
 			}
 			else
 			{
-				Saver.SaveChip(saveChipDescription, description.ProjectName, saveGlobally);
+				Saver.SaveChip(saveChipDescription, description.ProjectName);
 
-				chipLibrary.NotifyChipSaved(saveChipDescription, saveGlobally);
+				chipLibrary.NotifyChipSaved(saveChipDescription);
 				bool isNewChip = !ChipHasBeenSavedBefore || saveMode is SaveMode.SaveAs;
 
 				// New chips are automatically starred
@@ -406,8 +389,7 @@ namespace DLS.Game
 			while (chipViewStack.Count > 1) ReturnToPreviousViewedChip();
 			if (!ChipHasBeenSavedBefore) return false;
 
-			bool saveGlobally = chipLibrary.IsGlobalChip(EditedChip.LastSavedDescription.Name);
-			return TrySaveFromDescription(DescriptionCreator.CreateChipDescription(EditedChip), SaveMode.Normal, saveGlobally, out _);
+			return TrySaveFromDescription(DescriptionCreator.CreateChipDescription(EditedChip), SaveMode.Normal, out _);
 		}
 
 		// Of the chip being edited, also while looking inside one of its parts.
@@ -635,7 +617,6 @@ namespace DLS.Game
 
 		public void DeleteChip(string chipToDeleteName)
 		{
-			bool deletingGlobalChip = chipLibrary.IsGlobalChip(chipToDeleteName);
 			// If the current chip only contains the deleted chip directly as a subchip, it will be removed from the sim and everything is fine.
 			// However, if it is contained indirectly somewhere within one of the chip's subchips (or their subchips, etc), then it's a bit tricky (and
 			// potentially expensive for large chips) to hunt down all references within the simulation and remove them. So, for now at least, simply
@@ -653,8 +634,7 @@ namespace DLS.Game
 			UpdateAndSaveAffectedChips(chipLibrary.GetChipDescription(chipToDeleteName), null, true);
 
 			// Delete chip save file, remove from library, and update project description
-			if (deletingGlobalChip) Saver.DeleteGlobalChip(chipToDeleteName);
-			else Saver.DeleteChip(chipToDeleteName, description.ProjectName);
+			Saver.DeleteChip(chipToDeleteName, description.ProjectName);
 			CombinationalChipCacheManager.DeletePersistentCache(chipToDeleteName, description.ProjectName);
 			TryUpdateChipTests(() => Saver.DeleteChipTests(chipToDeleteName, description.ProjectName));
 			chipLibrary.RemoveChip(chipToDeleteName);
@@ -662,10 +642,6 @@ namespace DLS.Game
 			SetStarred(chipToDeleteName, false, false, false); // ensure removed from starred list
 			EnsureChipRemovedFromCollections(chipToDeleteName);
 			UpdateAndSaveProjectDescription();
-			if (deletingGlobalChip)
-			{
-				GlobalChipManager.RemoveMenuReferencesAfterDemotion(chipToDeleteName, description.ProjectName);
-			}
 
 
 			// If has deleted the chip that's currently being edited, then open a blank chip
@@ -805,7 +781,7 @@ namespace DLS.Game
 						}
 					}
 
-					Saver.SaveChip(updatedDesc, this.description.ProjectName, chipLibrary.IsGlobalChip(desc.Name));
+					Saver.SaveChip(updatedDesc, this.description.ProjectName);
 					chipLibrary.NotifyChipSaved(updatedDesc);
 				}
 			}
@@ -934,6 +910,7 @@ namespace DLS.Game
 		public void NotifyExit()
 		{
 			Autosave.OnProjectClosed();
+			ProjectBackups.OnProjectClosed();
 			StopRunning();
 		}
 

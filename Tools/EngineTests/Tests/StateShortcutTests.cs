@@ -151,7 +151,7 @@ namespace DLS.Tests
 			chip.Wire(mixed, chip.Output("MIX", PinBitCount.Bit4));
 
 			ChipDescription description = chip.Build();
-			library.NotifyChipSaved(description, false);
+			library.NotifyChipSaved(description);
 			return description;
 		}
 

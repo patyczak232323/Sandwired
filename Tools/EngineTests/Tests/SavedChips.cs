@@ -20,7 +20,7 @@ namespace DLS.Tests
 			ProjectDescription project = Serializer.DeserializeProjectDescription(File.ReadAllText(Path.Combine(folder, "ProjectDescription.json")));
 			ChipLibrary library = TestLibrary.Create();
 			List<ChipDescription> chips = project.AllCustomChipNames.Select(name => Read(Path.Combine(folder, "Chips", name + ".json"))).ToList();
-			foreach (ChipDescription chip in chips) library.NotifyChipSaved(chip, false);
+			foreach (ChipDescription chip in chips) library.NotifyChipSaved(chip);
 			return (library, chips);
 		}
 
@@ -32,7 +32,7 @@ namespace DLS.Tests
 		public static ChipDescription Load(string fileName, ChipLibrary library)
 		{
 			ChipDescription chip = Read(Path.Combine(TestPaths.Chips, fileName + ".json"));
-			library.NotifyChipSaved(chip, false);
+			library.NotifyChipSaved(chip);
 			return chip;
 		}
 

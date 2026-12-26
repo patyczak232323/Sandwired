@@ -15,7 +15,6 @@ namespace DLS.Tests
 	public class ExternalChipTests
 	{
 		readonly List<string> createdProjects = new();
-		readonly List<string> createdGlobalChips = new();
 
 		[TearDown]
 		public void TearDown()
@@ -24,13 +23,6 @@ namespace DLS.Tests
 			{
 				string path = SavePaths.GetProjectPath(name);
 				if (Directory.Exists(path)) Directory.Delete(path, true);
-			}
-			foreach (string name in createdGlobalChips)
-			{
-				foreach (string path in new[] { SavePaths.GetGlobalChipPath(name), SavePaths.GetGlobalChipPath(name) + ".bak" })
-				{
-					if (File.Exists(path)) File.Delete(path);
-				}
 			}
 		}
 
@@ -54,7 +46,7 @@ namespace DLS.Tests
 		}
 
 		static ChipLibrary EmptyLibrary(params ChipDescription[] localChips) =>
-			new(localChips, Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
+			new(localChips, BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
 
 		static ChipDescription[] BuiltinChips => BuiltinChipCreator.CreateAllBuiltinChipDescriptions();
 
@@ -106,24 +98,22 @@ namespace DLS.Tests
 		}
 
 		[Test]
-		public void ExistingLocalAndSharedChipsAreLeftAlone()
+		public void ExistingLocalAndBuiltinChipsAreLeftAlone()
 		{
 			ChipDescription localAdder = ChipWithSubchips("Adder", 2);
-			ChipDescription shared = ChipWithSubchips("Shared", 3);
-			createdGlobalChips.Add(shared.Name);
-			ChipDescription top = ChipWithSubchips("Top", 1, "Adder", "Shared", ChipTypeHelper.GetName(ChipType.Nand));
+			ChipDescription top = ChipWithSubchips("Top", 1, "Adder", ChipTypeHelper.GetName(ChipType.Nand));
 			Dictionary<string, ChipDescription> source = new(ChipDescription.NameComparer) { ["Top"] = top };
 
-			ChipLibrary library = new(new[] { localAdder }, new[] { shared }, BuiltinChips);
+			ChipLibrary library = new(new[] { localAdder }, BuiltinChips);
 			List<string> saved = new();
 			bool imported = ExternalChipImporter.Import(library, name => source[name], "Top", chip => saved.Add(chip.Name));
 
 			Assert.IsTrue(imported);
 			CollectionAssert.AreEqual(new[] { "Top" }, saved);
 			Assert.AreEqual(2, library.GetChipDescription("Adder").InputPins.Length);
-			Assert.AreEqual(3, library.GetChipDescription("Shared").InputPins.Length);
-			Assert.IsTrue(library.IsGlobalChip("Shared"));
-			Assert.IsFalse(library.IsLocalChip("Adder") == false && library.IsBuiltinChip("Adder"));
+			Assert.IsTrue(library.IsBuiltinChip(ChipTypeHelper.GetName(ChipType.Nand)));
+			Assert.IsTrue(library.IsLocalChip("Adder"));
+			Assert.IsTrue(library.IsLocalChip("Top"));
 		}
 
 		[Test]

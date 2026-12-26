@@ -45,12 +45,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # The Verilog export tests simulate the exported designs; without it they are skipped.
       # lavapipe (mesa-vulkan-drivers) is a Vulkan driver that runs on the processor.
-      - name: Install Icarus Verilog and lavapipe
+      - name: Install lavapipe
         run: |
           apt-get update -q
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends iverilog libvulkan1 mesa-vulkan-drivers
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends libvulkan1 mesa-vulkan-drivers
 
       - name: Build
         run: dotnet build Tools/EngineTests -nologo

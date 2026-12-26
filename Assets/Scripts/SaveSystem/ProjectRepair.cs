@@ -28,19 +28,18 @@ namespace DLS.SaveSystem
 
 		// Repairs the chips of a project that is being opened, and their files. The files as they
 		// were are kept with the deleted chips. Returns what was removed (nothing, normally).
-		public static List<Removed> Repair(string projectName, ChipDescription[] localChips, ChipDescription[] globalChips)
+		public static List<Removed> Repair(string projectName, ChipDescription[] localChips)
 		{
-			List<Removed> removed = RemoveCycles(localChips.Concat(globalChips));
+			List<Removed> removed = RemoveCycles(localChips);
 			foreach (string name in removed.Select(r => r.From).Distinct(ChipDescription.NameComparer))
 			{
 				ChipDescription chip = localChips.FirstOrDefault(c => c.NameMatch(name));
-				bool global = chip == null;
-				chip ??= globalChips.First(c => c.NameMatch(name));
+				if (chip == null) continue;
 
 				try
 				{
-					string path = global ? SavePaths.GetGlobalChipPath(chip.Name) : SavePaths.GetProjectChipPath(projectName, chip.Name);
-					string keepIn = global ? SavePaths.DeletedGlobalChipsPath : SavePaths.GetDeletedChipsPath(projectName);
+					string path = SavePaths.GetProjectChipPath(projectName, chip.Name);
+					string keepIn = SavePaths.GetDeletedChipsPath(projectName);
 					if (!File.Exists(path)) path += ".bak";
 					if (File.Exists(path))
 					{
@@ -49,7 +48,7 @@ namespace DLS.SaveSystem
 					}
 
 					chip.DLSVersion = Main.DLSVersion.ToString(); // the loader has brought it up to date
-					Saver.SaveChip(chip, projectName, global);
+					Saver.SaveChip(chip, projectName);
 				}
 				catch (Exception e)
 				{

@@ -37,6 +37,7 @@ namespace DLS.SaveSystem
 			MoveDirectorySupportingCaseOnlyRename(sourcePath, destinationPath);
 			SaveProjectDescription(desc);
 			RecoveryFile.Move(nameOld, nameNew);
+			ProjectBackups.RenameProject(nameOld, nameNew);
 		}
 
 		// Moves a project to a new name without reading it, so a damaged project can be moved too.
@@ -46,6 +47,7 @@ namespace DLS.SaveSystem
 			WebStorage.MarkDirty();
 			MoveDirectorySupportingCaseOnlyRename(SavePaths.GetProjectPath(nameOld), SavePaths.GetProjectPath(nameNew));
 			RecoveryFile.Move(nameOld, nameNew);
+			ProjectBackups.RenameProject(nameOld, nameNew);
 		}
 
 		public static void DuplicateProject(string nameOriginal, string nameDuplicate)
@@ -64,27 +66,12 @@ namespace DLS.SaveSystem
 			WriteToFile(serializedDescription, GetChipFilePath(chipDescription.Name, projectName));
 		}
 
-		public static void SaveGlobalChip(ChipDescription chipDescription)
-		{
-			string serializedDescription = CreateSerializedChipDescription(chipDescription);
-			WriteToFile(serializedDescription, SavePaths.GetGlobalChipPath(chipDescription.Name));
-		}
 
-		public static void SaveChip(ChipDescription chipDescription, string projectName, bool global)
-		{
-			if (global) SaveGlobalChip(chipDescription);
-			else SaveChip(chipDescription, projectName);
-		}
 
 		public static void RenameChip(string oldName, ChipDescription chipDescription, string projectName)
 		{
-			RenameChip(oldName, chipDescription, projectName, false, false);
-		}
-
-		public static void RenameChip(string oldName, ChipDescription chipDescription, string projectName, bool wasGlobal, bool makeGlobal)
-		{
-			string oldPath = wasGlobal ? SavePaths.GetGlobalChipPath(oldName) : GetChipFilePath(oldName, projectName);
-			string newPath = makeGlobal ? SavePaths.GetGlobalChipPath(chipDescription.Name) : GetChipFilePath(chipDescription.Name, projectName);
+			string oldPath = GetChipFilePath(oldName, projectName);
+			string newPath = GetChipFilePath(chipDescription.Name, projectName);
 			string serializedDescription = CreateSerializedChipDescription(chipDescription);
 
 			// A case-only rename maps to the same path on Windows/macOS. First update
@@ -108,14 +95,11 @@ namespace DLS.SaveSystem
 			// destroys the last usable copy.
 			WriteToFile(serializedDescription, newPath);
 			if (File.Exists(oldPath)) File.Delete(oldPath);
-			// Global chips are discovered by enumerating both primaries and backups.
-			// Leaving the old backup behind would resurrect a renamed/demoted chip.
-			if (wasGlobal && File.Exists(oldPath + ".bak")) File.Delete(oldPath + ".bak");
 		}
 
 
 		// Recorded truth-table tests live next to the project, keyed by chip name, so they
-		// never change the chip file format. Global chips keep tests per project.
+		// never change the chip file format.
 		public static void SaveChipTests(ChipTestSuite suite, string projectName)
 		{
 			WriteToFile(Serializer.SerializeChipTestSuite(suite), SavePaths.GetChipTestsPath(projectName, suite.ChipName));
@@ -186,27 +170,6 @@ namespace DLS.SaveSystem
 			if (File.Exists(filePath + ".bak")) File.Delete(filePath + ".bak");
 		}
 
-		public static void DeleteGlobalChip(string chipName, bool backupInDeletedFolder = true)
-		{
-			WebStorage.MarkDirty();
-			string filePath = SavePaths.GetGlobalChipPath(chipName);
-			string backupPath = filePath + ".bak";
-			bool primaryExists = File.Exists(filePath);
-			bool backupExists = File.Exists(backupPath);
-			if (!primaryExists && !backupExists) return;
-
-			if (backupInDeletedFolder)
-			{
-				SavePaths.EnsureDirectoryExists(SavePaths.DeletedGlobalChipsPath);
-				string deletedPath = SaveUtils.EnsureUniqueFileName(Path.Combine(SavePaths.DeletedGlobalChipsPath, chipName + ".json"));
-				File.Move(primaryExists ? filePath : backupPath, deletedPath);
-			}
-			else if (primaryExists) File.Delete(filePath);
-
-			// Unlike project chips, global chips have no manifest. An orphaned backup
-			// would therefore be loaded as if the deleted chip still existed.
-			if (File.Exists(backupPath)) File.Delete(backupPath);
-		}
 
 		public static void DeleteProject(string projectName, bool backupInDeletedFolder = true)
 		{
@@ -214,6 +177,7 @@ namespace DLS.SaveSystem
 			string projectPath = SavePaths.GetProjectPath(projectName);
 			CloudLink.OnProjectDeleted(projectName);
 			RecoveryFile.Delete(projectName);
+			ProjectBackups.DeleteProject(projectName);
 
 			if (backupInDeletedFolder)
 			{

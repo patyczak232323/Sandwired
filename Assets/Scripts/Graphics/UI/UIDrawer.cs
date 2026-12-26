@@ -27,7 +27,6 @@ namespace DLS.Graphics
 			ChipLabelPopup,
 			CollectionNamePopup,
 			TruthTable,
-			Export,
 			Breakpoint,
 			MobileHelp,
 			CommandPalette,
@@ -41,7 +40,6 @@ namespace DLS.Graphics
 		public static void Draw()
 		{
 			NotifyIfActiveMenuChanged();
-			ExportMenu.Update();
 			if (PictureMode.HidesInterface) return;
 
 			// Tab and Enter work in menus; in the editor, and where those keys mean something else, they do not.
@@ -121,7 +119,6 @@ namespace DLS.Graphics
 			else if (menuToDraw == MenuType.PulseEdit) PulseEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.PortEdit) PortEditMenu.DrawMenu();
 			else if (menuToDraw == MenuType.TruthTable) TruthTableMenu.DrawMenu();
-			else if (menuToDraw == MenuType.Export) ExportMenu.DrawMenu();
 			else if (menuToDraw == MenuType.Breakpoint) BreakpointMenu.DrawMenu();
 			else if (menuToDraw == MenuType.CommandPalette) CommandPalette.DrawMenu();
 			else if (menuToDraw == MenuType.ShortcutsHelp) ShortcutsHelpMenu.DrawMenu();
@@ -186,7 +183,6 @@ namespace DLS.Graphics
 				else if (ActiveMenu == MenuType.PulseEdit) PulseEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.PortEdit) PortEditMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.TruthTable) TruthTableMenu.OnMenuOpened();
-				else if (ActiveMenu == MenuType.Export) ExportMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.Breakpoint) BreakpointMenu.OnMenuOpened();
 				else if (ActiveMenu == MenuType.CommandPalette) CommandPalette.OnMenuOpened();
 

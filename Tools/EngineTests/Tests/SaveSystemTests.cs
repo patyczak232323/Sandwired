@@ -12,18 +12,16 @@ using static DLS.Tests.ChipBuilder;
 namespace DLS.Tests
 {
 	// Save data safety: atomic saves with a backup, recovery after an interrupted save,
-	// names that cannot escape their folder, renames, deletes and global chips.
+	// names that cannot escape their folder, renames and deletes.
 	public class SaveSystemTests
 	{
 		string projectName;
-		string globalChipName;
 
 		[SetUp]
 		public void SetUp()
 		{
 			string id = Guid.NewGuid().ToString("N").Substring(0, 12);
 			projectName = "SandwiredSaveTest_" + id;
-			globalChipName = "SandwiredGlobalTest_" + id;
 		}
 
 		[TearDown]
@@ -32,11 +30,6 @@ namespace DLS.Tests
 			string projectPath = SavePaths.GetProjectPath(projectName);
 			if (Directory.Exists(projectPath)) Directory.Delete(projectPath, true);
 
-			foreach (string directory in new[] { SavePaths.GlobalChipsPath, SavePaths.DeletedGlobalChipsPath })
-			{
-				if (!Directory.Exists(directory)) continue;
-				foreach (string file in Directory.GetFiles(directory, globalChipName + "*")) File.Delete(file);
-			}
 		}
 
 		static ChipDescription Chip(string name, int extraInputs = 0)
@@ -166,29 +159,6 @@ namespace DLS.Tests
 			Assert.IsFalse(File.Exists(ChipPath("Gone") + ".bak"), "a stale backup would resurrect the chip");
 			Assert.IsTrue(File.Exists(Path.Combine(SavePaths.GetDeletedChipsPath(projectName), "Gone.json")));
 		}
-
-		[Test]
-		public void GlobalChipRoundTripAndDelete()
-		{
-			Assert.IsFalse(Loader.GlobalChipExists(globalChipName));
-			Saver.SaveGlobalChip(Chip(globalChipName));
-
-			Assert.IsTrue(Loader.GlobalChipExists(globalChipName));
-			Assert.IsTrue(Loader.LoadAllGlobalChipDescriptions().Any(c => c.Name == globalChipName));
-
-			Saver.SaveGlobalChip(Chip(globalChipName, extraInputs: 1));
-			Saver.DeleteGlobalChip(globalChipName);
-
-			Assert.IsFalse(Loader.GlobalChipExists(globalChipName), "neither primary nor backup may remain");
-			Assert.IsFalse(Loader.LoadAllGlobalChipDescriptions().Any(c => c.Name == globalChipName));
-		}
-
-		[Test]
-		public void GlobalChipNameThatIsNotAPathDoesNotExist()
-		{
-			Assert.IsFalse(Loader.GlobalChipExists("../" + globalChipName));
-		}
-
 		// The renames (Rewired, then JANGS): data of an earlier version is found and copied over.
 		static string TempRoot()
 		{

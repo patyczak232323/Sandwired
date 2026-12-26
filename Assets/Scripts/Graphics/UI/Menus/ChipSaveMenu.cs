@@ -20,12 +20,10 @@ namespace DLS.Graphics
 		const int SaveButtonIndex = 2;
 		const int SaveAsButtonIndex = 3;
 		static readonly UIHandle ID_ChipNameField = new("SaveMenu_ChipNameField");
-		static readonly UIHandle ID_ChipScope = new("SaveMenu_ChipScope");
 		static readonly Func<string, bool> chipNameValidator = ValidateChipNameInput;
 		static readonly Random rng = new();
 		static Vector2 sizeBeyondNameMinimum;
 		static string saveErrorMessage = string.Empty;
-		static readonly string[] ChipScopeOptions = { "THIS PROJECT", "ALL PROJECTS" };
 
 		public static SubChipInstance ActiveCustomizeChip;
 		static SubChipInstance CustomizeStateBeforeEnteringCustomizeMenu;
@@ -65,9 +63,6 @@ namespace DLS.Graphics
 			if (startingNewSaveSession)
 			{
 				saveErrorMessage = string.Empty;
-				bool isGlobal = Project.ActiveProject.ChipHasBeenSavedBefore &&
-				                Project.ActiveProject.chipLibrary.IsGlobalChip(Project.ActiveProject.ViewedChip.LastSavedDescription.Name);
-				UI.GetWheelSelectorState(ID_ChipScope).index = isGlobal ? 1 : 0;
 			}
 		}
 
@@ -103,18 +98,6 @@ namespace DLS.Graphics
 				Vector2 headerTopLeft = new(inputCentre.x - inputFieldSize.x / 2f, inputCentre.y + inputFieldSize.y / 2f + 3f);
 				SandwiredUI.DrawSectionHeader("SAVE CHIP", headerTopLeft, inputFieldSize.x, true);
 				inputFieldState = UI.InputField(ID_ChipNameField, inputTheme, inputCentre, inputFieldSize, "Name", Anchor.Centre, inputFieldTextPad, chipNameValidator, true);
-
-				Vector2 scopeLabelPos = UI.PrevBounds.BottomLeft + Vector2.down * 1.35f;
-				UI.DrawText("AVAILABILITY", theme.FontBold, theme.FontSizeRegular * 0.7f,
-					scopeLabelPos, Anchor.TextCentreLeft, new Color(1, 1, 1, 0.72f));
-				Vector2 scopeTopLeft = scopeLabelPos + Vector2.down * 1.25f;
-				UI.WheelSelector(
-					ID_ChipScope,
-					ChipScopeOptions,
-					scopeTopLeft,
-					new Vector2(inputFieldSize.x, DrawSettings.ButtonHeight),
-					theme.OptionsWheel,
-					Anchor.TopLeft);
 
 				Vector2 buttonTopLeft = UI.PrevBounds.BottomLeft + Vector2.down * (DrawSettings.DefaultButtonSpacing * 2);
 				bool renaming = Project.ActiveProject.ChipHasBeenSavedBefore &&
@@ -197,31 +180,8 @@ namespace DLS.Graphics
 			                !string.Equals(newName, Project.ActiveProject.ViewedChip.LastSavedDescription.Name, StringComparison.Ordinal);
 			bool canSave = IsValidSaveName(newName);
 
-			// Where the chip is kept: two buttons, one tap each, instead of a wheel. While the
-			// keyboard is up the label gives way, so SAVE stays above the keyboard.
 			bool keyboard = MobileInputBridge.KeyboardVisible;
-			topLeft = UI.PrevBounds.BottomLeft + Vector2.down * 0.8f;
-			if (!keyboard)
-			{
-				UI.DrawText("AVAILABLE IN", theme.FontBold, theme.FontSizeRegular * 0.68f,
-					topLeft + new Vector2(0.2f, -0.9f), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
-				topLeft.y -= 1.9f;
-			}
-
-			float gap = 0.5f;
-			float half = (width - gap) / 2f;
-			float scopeHeight = keyboard ? 4f : 4.4f;
-			WheelSelectorState scope = UI.GetWheelSelectorState(ID_ChipScope);
-			for (int i = 0; i < ChipScopeOptions.Length; i++)
-			{
-				if (MobileTheme.Button(ChipScopeOptions[i], scope.index == i ? MobileTheme.Primary : MobileTheme.Quiet,
-					    topLeft + Vector2.right * (i * (half + gap)), new Vector2(half, scopeHeight), true, Anchor.TopLeft))
-				{
-					scope.index = i;
-				}
-			}
-
-			topLeft.y -= scopeHeight + (keyboard ? 0.6f : 1.2f);
+			topLeft = UI.PrevBounds.BottomLeft + Vector2.down * (keyboard ? 0.6f : 1.2f);
 			float buttonHeight = keyboard ? 4.8f : 5.5f;
 
 			if (renaming)
@@ -263,9 +223,7 @@ namespace DLS.Graphics
 			topLeft.y -= buttonHeight + gap;
 			if (!keyboard)
 			{
-				string hint = SaveGlobally
-					? "One shared copy will be available in every project."
-					: "This copy is stored only in the current project.";
+						string hint = "This copy is stored only in the current project.";
 				UI.DrawText(hint, theme.FontRegular, theme.FontSizeRegular * 0.76f,
 					topLeft + new Vector2(0.2f, -1.1f), Anchor.TextCentreLeft, SandwiredUI.SecondaryText);
 				if (!string.IsNullOrEmpty(saveErrorMessage))
@@ -362,15 +320,13 @@ namespace DLS.Graphics
 		}
 
 
-		static bool SaveGlobally => UI.GetWheelSelectorState(ID_ChipScope).index == 1;
 
 		static void Save(Project.SaveMode mode)
 		{
 			if (Project.ActiveProject.TrySaveFromDescription(
-				    ActiveCustomizeDescription,
-				    mode,
-				    SaveGlobally,
-				    out string error))
+									ActiveCustomizeDescription,
+									mode,
+									out string error))
 			{
 				Action next = afterSave;
 				CloseMenu();

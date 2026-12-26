@@ -35,6 +35,7 @@ namespace DLS.Graphics
 		static readonly string[] SettingsWheelTextOptions = { "NORMAL", "LARGE" };
 		static Task<string[]> simulationDevices;
 		static readonly string[] SettingsWheelRenderingOptions = { "STANDARD", "GPU (BETA)" };
+		static readonly string[] SettingsWheelBackupIntervalOptions = AppSettings.BackupIntervalMinutesOptions.Select(minutes => minutes + " minutes").ToArray();
 
 		static readonly Func<string, bool> projectNameValidator = ProjectNameValidator;
 		static readonly UI.ScrollViewDrawContentFunc projectListDrawer = DrawProjectList;
@@ -63,6 +64,9 @@ namespace DLS.Graphics
 		static AppSettings? settingsWhenOpened;
 
 		static int selectedProjectIndex;
+		static ProjectBackupInfo[] backupList = Array.Empty<ProjectBackupInfo>();
+		static int backupRestoreIndex = -1;
+		static string backupError = string.Empty;
 
 		static readonly string versionString = $"v{Main.SandwiredVersion}  \u2022  {Main.SandwiredLastUpdatedString}";
 		static string SelectedProjectName => allProjectDescriptions[selectedProjectIndex].ProjectName;
@@ -115,6 +119,9 @@ namespace DLS.Graphics
 				case PopupKind.DeleteConfirmation:
 					DrawDeleteProjectConfirmationPopup();
 					break;
+				case PopupKind.Backups:
+					DrawBackupsPopup();
+					break;
 				case PopupKind.NamePopup_RenameProject:
 					DrawNamePopup();
 					break;
@@ -149,6 +156,8 @@ namespace DLS.Graphics
 			activeMenuScreen = MenuScreen.Main;
 			activePopup = PopupKind.None;
 			selectedProjectIndex = -1;
+			backupRestoreIndex = -1;
+			backupError = string.Empty;
 			RefreshLoadedProjects();
 		}
 
@@ -385,6 +394,7 @@ namespace DLS.Graphics
 
 		static readonly (string label, PopupKind popup)[] projectActions =
 		{
+			("BACKUPS", PopupKind.Backups),
 			("RENAME", PopupKind.NamePopup_RenameProject),
 			("COPY", PopupKind.NamePopup_DuplicateProject),
 			("DELETE", PopupKind.DeleteConfirmation)
@@ -419,7 +429,7 @@ namespace DLS.Graphics
 			{
 				(string label, PopupKind popup) = rowActions[b];
 				Vector2 pos = new(actions.Left + b * (buttonSize.x + gap), row.Centre.y);
-				if (UI.Button(label, theme, pos, buttonSize, compatible || popup == PopupKind.DeleteConfirmation, false, false, Anchor.CentreLeft))
+				if (UI.Button(label, theme, pos, buttonSize, compatible || popup is PopupKind.DeleteConfirmation or PopupKind.Backups, false, false, Anchor.CentreLeft))
 				{
 					if (label == ShareLabel)
 					{
@@ -430,7 +440,13 @@ namespace DLS.Graphics
 
 					selectedProjectIndex = i;
 					activePopup = popup;
-					if (popup is PopupKind.NamePopup_RenameProject or PopupKind.NamePopup_DuplicateProject) StartFromName(allProjectNames[i], popup);
+					if (popup == PopupKind.Backups)
+					{
+						backupList = ProjectBackups.List(allProjectNames[i]);
+						backupRestoreIndex = -1;
+						backupError = string.Empty;
+					}
+					else if (popup is PopupKind.NamePopup_RenameProject or PopupKind.NamePopup_DuplicateProject) StartFromName(allProjectNames[i], popup);
 				}
 			}
 
@@ -535,6 +551,8 @@ namespace DLS.Graphics
 			UI.GetInputFieldState(ID_ProjectNameInput).ClearText();
 			activeMenuScreen = MenuScreen.Main;
 			activePopup = PopupKind.None;
+			backupRestoreIndex = -1;
+			backupError = string.Empty;
 			RefreshLoadedProjects();
 		}
 
@@ -674,6 +692,16 @@ namespace DLS.Graphics
 			control = Row("Check for new versions", "Looks for a newer version when Sandwired starts.");
 			EditedAppSettings.DisableUpdateCheck = UI.WheelSelector(EditedAppSettings.DisableUpdateCheck ? 0 : 1, SettingsWheelVSyncOptions, control, wheelSize, wheel, Anchor.CentreRight) == 0;
 
+			y = Section("BACKUPS", 2, y);
+			control = Row("Automatic backups", "Up to 10 copies per project. Restore them in the project's BACKUPS.");
+			EditedAppSettings.AutoBackupsDisabled = UI.WheelSelector(EditedAppSettings.AutoBackupsDisabled ? 0 : 1, SettingsWheelVSyncOptions, control, wheelSize, wheel, Anchor.CentreRight) == 0;
+
+			int interval = AppSettings.IsValidBackupInterval(EditedAppSettings.BackupIntervalMinutes) ? EditedAppSettings.BackupIntervalMinutes : AppSettings.DefaultBackupIntervalMinutes;
+			int intervalIndex = Array.IndexOf(AppSettings.BackupIntervalMinutesOptions, interval);
+			control = Row("Every", "Copies are kept on this computer.");
+			intervalIndex = UI.WheelSelector(intervalIndex, SettingsWheelBackupIntervalOptions, control, wheelSize, wheel, Anchor.CentreRight, enabled: !EditedAppSettings.AutoBackupsDisabled);
+			if (!EditedAppSettings.AutoBackupsDisabled) EditedAppSettings.BackupIntervalMinutes = AppSettings.BackupIntervalMinutesOptions[intervalIndex];
+
 			float resultsHeight = 2.3f + 2 * RowHeight + 0.6f;
 			if (!string.IsNullOrEmpty(SpeedTest.Report) && y - resultsHeight > bottom)
 			{
@@ -758,7 +786,7 @@ namespace DLS.Graphics
 		static bool SettingsChanged(AppSettings a, AppSettings b) =>
 			a.ResolutionX != b.ResolutionX || a.ResolutionY != b.ResolutionY || a.fullscreenMode != b.fullscreenMode || a.VSyncEnabled != b.VSyncEnabled ||
 			a.GpuRendering != b.GpuRendering || a.GpuSimulationDevice != b.GpuSimulationDevice || a.GpuSimulationMode != b.GpuSimulationMode || a.DisableUpdateCheck != b.DisableUpdateCheck ||
-			a.DisableHints != b.DisableHints;
+			a.DisableHints != b.DisableHints || a.AutoBackupsDisabled != b.AutoBackupsDisabled || a.BackupIntervalMinutes != b.BackupIntervalMinutes;
 
 		static void DrawKeyBindingsScreen()
 		{
@@ -981,6 +1009,117 @@ namespace DLS.Graphics
 			}
 		}
 
+		static void DrawBackupsPopup()
+		{
+			if (backupRestoreIndex >= 0 && backupRestoreIndex < backupList.Length)
+			{
+				DrawRestoreBackupConfirmationPopup();
+				return;
+			}
+
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			UI.StartNewLayer();
+			UI.DrawFullscreenPanel(theme.MenuBackgroundOverlayCol);
+
+			using (UI.BeginBoundsScope(true))
+			{
+				Draw.ID panelID = UI.ReservePanel();
+				const float width = 42f;
+				Vector2 topLeft = UI.Centre + new Vector2(-width / 2f, 15.5f);
+				SandwiredUI.DrawSectionHeader("BACKUPS", topLeft, width, true);
+				Vector2 pos = topLeft + Vector2.down * 3.1f;
+				UI.DrawText(SelectedProjectName, theme.FontRegular, theme.FontSizeRegular * 0.78f, pos + new Vector2(width / 2f, 0), Anchor.Centre, Color.white);
+				pos.y -= 2.6f;
+
+				if (backupList.Length == 0)
+				{
+					UI.DrawText("No backups yet.", theme.FontRegular, theme.FontSizeRegular * 0.78f, pos + new Vector2(width / 2f, 0), Anchor.Centre, SandwiredUI.SecondaryText);
+					pos.y -= 2.2f;
+					UI.DrawText("They are made automatically while a project is open.", theme.FontRegular, theme.FontSizeRegular * 0.66f, pos + new Vector2(width / 2f, 0), Anchor.Centre, SandwiredUI.DimText);
+					pos.y -= 2.2f;
+				}
+				else
+				{
+					Vector2 buttonSize = new(9f, 2.2f);
+					for (int i = 0; i < backupList.Length; i++)
+					{
+						ProjectBackupInfo backup = backupList[i];
+						DesktopTheme.Text(backup.DisplayTime, pos + new Vector2(1.2f, -1.2f), 0.68f, Color.white, Anchor.TextCentreLeft);
+						if (UI.Button("RESTORE", DesktopTheme.Neutral, pos + new Vector2(width - 0.6f, -1.2f), buttonSize, true, false, false, Anchor.CentreRight))
+						{
+							backupRestoreIndex = i;
+							backupError = string.Empty;
+						}
+
+						pos.y -= 2.7f;
+					}
+				}
+
+				Vector2 closeSize = new(11f, 2.6f);
+				if (UI.Button("CLOSE", theme.ButtonTheme, pos + new Vector2(width / 2f - closeSize.x / 2f, -0.4f), closeSize, true, false, false, Anchor.TopLeft) || KeyboardShortcuts.CancelShortcutTriggered)
+				{
+					activePopup = PopupKind.None;
+					selectedProjectIndex = -1;
+				}
+
+				MenuHelper.DrawReservedMenuPanel(panelID, UI.GetCurrentBoundsScope());
+			}
+		}
+
+		static void DrawRestoreBackupConfirmationPopup()
+		{
+			DrawSettings.UIThemeDLS theme = DrawSettings.ActiveUITheme;
+			ProjectBackupInfo backup = backupList[backupRestoreIndex];
+			UI.StartNewLayer();
+			UI.DrawFullscreenPanel(theme.MenuBackgroundOverlayCol);
+
+			using (UI.BeginBoundsScope(true))
+			{
+				Draw.ID panelID = UI.ReservePanel();
+				const float width = 42f;
+				Vector2 topLeft = UI.Centre + new Vector2(-width / 2f, 9.5f);
+				SandwiredUI.DrawSectionHeader("RESTORE BACKUP", topLeft, width, true);
+				Vector2 pos = topLeft + Vector2.down * 3.2f;
+				UI.DrawText("Restore the project to this backup?", theme.FontRegular, theme.FontSizeRegular * 0.78f, pos + new Vector2(width / 2f, 0), Anchor.Centre, Color.yellow);
+				pos.y -= 2.2f;
+				UI.DrawText(SelectedProjectName, theme.FontBold, theme.FontSizeRegular * 0.78f, pos + new Vector2(width / 2f, 0), Anchor.Centre, Color.white);
+				pos.y -= 2f;
+				UI.DrawText(backup.DisplayTime, theme.FontRegular, theme.FontSizeRegular * 0.78f, pos + new Vector2(width / 2f, 0), Anchor.Centre, Color.white);
+				pos.y -= 2.2f;
+				UI.DrawText("The current state is saved as a backup first.", theme.FontRegular, theme.FontSizeRegular * 0.66f, pos + new Vector2(width / 2f, 0), Anchor.Centre, SandwiredUI.SecondaryText);
+				pos.y -= 1.8f;
+				if (!string.IsNullOrEmpty(backupError))
+				{
+					UI.DrawText("Could not restore the backup.", theme.FontRegular, theme.FontSizeRegular * 0.66f, pos + new Vector2(width / 2f, 0), Anchor.Centre, Color.yellow);
+					pos.y -= 1.8f;
+				}
+
+				MenuHelper.CancelConfirmResult result = MenuHelper.DrawCancelConfirmButtons(pos + new Vector2(0, -0.5f), width, true, false, true, true, "RESTORE", true);
+				UI.ModifyPanel(panelID, UI.GetCurrentBoundsScope().Centre, UI.GetCurrentBoundsScope().Size + Vector2.one * 2, SandwiredUI.SurfaceRaised);
+
+				if (result == MenuHelper.CancelConfirmResult.Cancel || KeyboardShortcuts.CancelShortcutTriggered)
+				{
+					backupRestoreIndex = -1;
+					backupError = string.Empty;
+				}
+				else if (result == MenuHelper.CancelConfirmResult.Confirm)
+				{
+					if (ProjectBackups.Restore(SelectedProjectName, backup.Name, out string error))
+					{
+						backupRestoreIndex = -1;
+						backupError = string.Empty;
+						activePopup = PopupKind.None;
+						selectedProjectIndex = -1;
+						RefreshLoadedProjects();
+					}
+					else
+					{
+						backupError = error;
+					}
+				}
+			}
+		}
+
 		static void DrawAboutScreen()
 		{
 			DrawScreenTitle("ABOUT", $"Sandwired {Main.SandwiredVersion}, {Main.SandwiredLastUpdatedString}");
@@ -1026,6 +1165,7 @@ namespace DLS.Graphics
 		{
 			None,
 			DeleteConfirmation,
+			Backups,
 			NamePopup_RenameProject,
 			NamePopup_DuplicateProject,
 			NamePopup_NewProject

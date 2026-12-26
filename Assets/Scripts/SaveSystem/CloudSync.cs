@@ -286,11 +286,11 @@ namespace DLS.SaveSystem
 			return null;
 		}
 
-		// Changes whenever a file of the project, or a global chip, does.
+		// Changes whenever a file of the project does.
 		public static string Stamp(string name)
 		{
 			StringBuilder stamp = new();
-			foreach (string folder in new[] { SavePaths.GetProjectPath(name), SavePaths.GlobalChipsPath })
+			foreach (string folder in new[] { SavePaths.GetProjectPath(name) })
 			{
 				if (!Directory.Exists(folder)) continue;
 				foreach (FileInfo file in new DirectoryInfo(folder).GetFiles("*", SearchOption.AllDirectories).OrderBy(f => f.FullName, StringComparer.Ordinal))

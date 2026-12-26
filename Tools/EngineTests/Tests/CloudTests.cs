@@ -16,7 +16,7 @@ namespace DLS.Tests
 	// Gives every test an empty data folder, and a second one as if on another computer.
 	public abstract class CloudTestBase
 	{
-		static readonly string[] Data = { "Projects", "Deleted Projects", "Global Chips", "Cloud Staging", "Cloud.json" };
+		static readonly string[] Data = { "Projects", "Deleted Projects", "Cloud Staging", "Cloud.json" };
 		string stash;
 		string computer;
 
@@ -105,10 +105,7 @@ namespace DLS.Tests
 			ChipDescription memory = Chip("MEMORY", 1, "ROM 256×16");
 			memory.SubChips[^1].InternalData = new uint[256];
 			memory.SubChips[^1].RomFile = "game.v2.hex";
-			SaveProject(name, Chip("INV"), Chip("TWICE", 2, "INV", "SHARED"), memory);
-			Saver.SaveGlobalChip(Chip("SHARED", 3, "DEEPER"));
-			Saver.SaveGlobalChip(Chip("DEEPER", 4));
-			Saver.SaveGlobalChip(Chip("UNUSED", 5));
+			SaveProject(name, Chip("INV"), Chip("TWICE", 2, "INV", "SHARED"), memory, Chip("SHARED", 3, "DEEPER"), Chip("DEEPER", 4));
 			Directory.CreateDirectory(Path.GetDirectoryName(Program(name, "x")));
 			File.WriteAllText(Program(name, "game.v2.hex"), "1 2 3");
 			File.WriteAllText(Program(name, "private.txt"), "my notes");
@@ -121,8 +118,8 @@ namespace DLS.Tests
 			SaveFullProject("Full");
 			ProjectBundle bundle = ProjectBundle.Parse(ProjectBundle.FromProject("Full").Checked().ToJson());
 
-			Assert.That(bundle.Chips.Select(c => c.Name), Is.EquivalentTo(new[] { "INV", "TWICE", "MEMORY" }));
-			Assert.That(bundle.GlobalChips.Select(c => c.Name), Is.EquivalentTo(new[] { "SHARED", "DEEPER" }));
+			Assert.That(bundle.Chips.Select(c => c.Name), Is.EquivalentTo(new[] { "INV", "TWICE", "MEMORY", "SHARED", "DEEPER" }));
+			Assert.That(bundle.GlobalChips, Is.Empty);
 			Assert.That(bundle.Programs.Select(p => p.name), Is.EqualTo(new[] { "game.v2.hex" }));
 			Assert.That(bundle.Tests.Single().ChipName, Is.EqualTo("INV"));
 			Assert.That(bundle.Fingerprint(), Is.EqualTo(ProjectBundle.FromProject("Full").Fingerprint()));
@@ -130,23 +127,12 @@ namespace DLS.Tests
 			SwitchTo("B");
 			Assert.That(bundle.SaveAsNew("Full"), Is.EqualTo("Full"));
 			ProjectDescription project = Loader.LoadProjectDescription("Full");
-			Assert.That(project.AllCustomChipNames, Is.EquivalentTo(new[] { "INV", "TWICE", "MEMORY", "SHARED", "DEEPER" }), "global chips from elsewhere become the project's own");
+			Assert.That(project.AllCustomChipNames, Is.EquivalentTo(new[] { "INV", "TWICE", "MEMORY", "SHARED", "DEEPER" }));
 			Assert.That(Inverters("Full", "SHARED"), Is.EqualTo(4));
-			Assert.That(Loader.LoadAllGlobalChipDescriptions(), Is.Empty);
 			Assert.That(File.ReadAllText(Program("Full", "game.v2.hex")), Is.EqualTo("1 2 3"));
 			Assert.That(File.Exists(Program("Full", "private.txt")), Is.False);
 			Assert.That(Loader.LoadChipTests("Full", "INV").Outputs[0][0], Is.EqualTo(1u));
 			Assert.That(Directory.GetDirectories(Path.Combine(SavePaths.AllData, "Cloud Staging")), Is.Empty);
-		}
-
-		[Test]
-		public void SameGlobalChipStaysGlobal()
-		{
-			SaveFullProject("Full");
-			ProjectBundle bundle = ProjectBundle.FromProject("Full");
-			string copy = bundle.SaveAsNew("Full");
-			Assert.That(copy, Is.EqualTo("Full (2)"));
-			Assert.That(Loader.LoadProjectDescription(copy).AllCustomChipNames, Has.Length.EqualTo(3));
 		}
 
 		[Test]
@@ -709,25 +695,6 @@ namespace DLS.Tests
 			Sync();
 			Assert.That(Projects(), Is.EqualTo(new[] { "P" }));
 			Assert.That(Inverters("P"), Is.EqualTo(1));
-		}
-
-		[Test]
-		public void GlobalChipsTravelInsideTheProject()
-		{
-			SaveProject("P", Chip("TOP", 1, "SHARED"));
-			Saver.SaveGlobalChip(Chip("SHARED", 2));
-			PutInCloud("P");
-			Sync();
-			SwitchTo("B");
-			Sync();
-			Assert.That(Inverters("P", "SHARED"), Is.EqualTo(2));
-			Sync();
-			SwitchTo("A");
-			Saver.SaveGlobalChip(Chip("SHARED", 3));
-			Sync();
-			SwitchTo("B");
-			Sync();
-			Assert.That(Inverters("P", "SHARED"), Is.EqualTo(3));
 		}
 
 		[Test]

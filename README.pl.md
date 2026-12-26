@@ -37,7 +37,6 @@ W Sandwired zaczynasz od jednej bramki NAND, łączysz bramki we własne układy
 - ☁️ **Pokazuj, co budujesz.** Galeria projektów innych ludzi ze zrzutami i opisami, linki otwierające projekt w przeglądarce i zapis projektów w chmurze na wszystkich twoich urządzeniach. Wszystko dobrowolne, bez e-maila. [Jak to działa](Docs/cloud.pl.md).
 - 🕹️ **Ekran, klawisze i dźwięk.** Kolorowy ekran 64×64, klawiatura i brzęczyk: wystarczy, żeby pisać gry na własnoręcznie zbudowany sprzęt.
 - 🐞 **Narzędzia do szukania błędów.** Tablice prawdy, pułapki na pinach, przebiegi czasowe, powtórki i diagnostyka układów, które się nie stabilizują.
-- 📤 **Eksport** do Veriloga, SVG i PNG.
 - 🇵🇱 **Po polsku i po angielsku.**
 - 📱 **Działa wszędzie.** Windows, Linux, Android (z obsługą dotykiem i klawiszami na ekranie) i każda nowoczesna przeglądarka.
 
@@ -86,7 +85,7 @@ Sandwired zaczął się od [Digital Logic Sim](https://github.com/SebLague/Digit
 | Silnik symulacji | ok. 1 300 linii | ok. 13 800 linii, napisany od nowa |
 | Testy silnika i narzędzia (`Tools/`) | brak | ok. 8 500 linii |
 
-Z 175 plików skryptów Sandwired 71 jest nowych, a tylko 47 zostało bez zmian względem Digital Logic Sim. Nowy jest silnik (zawsze ten sam wynik, dużo szybszy przy dużych układach, sprawdzany testami względem symulacji bramka po bramce), a także kolorowy ekran, narzędzia do debugowania, PORT, eksport do Veriloga, wersje na Androida i do przeglądarki oraz przykładowe komputery. Wygląd edytora i format projektów nadal opierają się na pracy Sebastiana.
+Z 175 plików skryptów Sandwired 71 jest nowych, a tylko 47 zostało bez zmian względem Digital Logic Sim. Nowy jest silnik (zawsze ten sam wynik, dużo szybszy przy dużych układach, sprawdzany testami względem symulacji bramka po bramce), a także kolorowy ekran, narzędzia do debugowania, PORT, wersje na Androida i do przeglądarki oraz przykładowe komputery. Wygląd edytora i format projektów nadal opierają się na pracy Sebastiana.
 
 Wielkie dzięki dla [Sebastiana](https://github.com/SebLague) za Digital Logic Sim, od którego wszystko się zaczęło.
 

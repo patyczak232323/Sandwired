@@ -137,11 +137,6 @@ namespace DLS.SaveSystem
 			return NormalizeChipDescription(LoadWithBackup(path, Serializer.DeserializeChipDescription), path);
 		}
 
-		public static ChipDescription LoadGlobalChipDescription(string chipName)
-		{
-			string path = SavePaths.GetGlobalChipPath(chipName);
-			return NormalizeChipDescription(LoadWithBackup(path, Serializer.DeserializeChipDescription), path);
-		}
 
 		// Returns null when the chip has no recorded tests.
 		public static ChipTestSuite LoadChipTests(string projectName, string chipName)
@@ -151,11 +146,6 @@ namespace DLS.SaveSystem
 			return LoadWithBackup(path, Serializer.DeserializeChipTestSuite);
 		}
 
-		public static bool GlobalChipExists(string chipName)
-		{
-			if (!TryGetPath(() => SavePaths.GetGlobalChipPath(chipName), out string path)) return false;
-			return File.Exists(path) || File.Exists(path + ".bak");
-		}
 
 		// Existence checks also run on names the user is still typing; a name that
 		// cannot form a valid save path simply does not exist yet.
@@ -173,39 +163,6 @@ namespace DLS.SaveSystem
 			}
 		}
 
-		public static ChipDescription[] LoadAllGlobalChipDescriptions()
-		{
-			if (!Directory.Exists(SavePaths.GlobalChipsPath)) return Array.Empty<ChipDescription>();
-
-			List<ChipDescription> chips = new();
-			HashSet<string> names = new(ChipDescription.NameComparer);
-			IEnumerable<string> primaryPaths = Directory.EnumerateFiles(SavePaths.GlobalChipsPath, "*.json");
-			IEnumerable<string> backupPrimaryPaths = Directory.EnumerateFiles(SavePaths.GlobalChipsPath, "*.json.bak")
-				.Select(path => path[..^4]);
-			foreach (string path in primaryPaths.Concat(backupPrimaryPaths).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
-			{
-				try
-				{
-					ChipDescription chip = NormalizeChipDescription(
-						LoadWithBackup(path, Serializer.DeserializeChipDescription),
-						path);
-					if (!names.Add(chip.Name))
-					{
-						Debug.LogWarning("Ignoring duplicate global chip name: " + chip.Name);
-						continue;
-					}
-
-					chips.Add(chip);
-				}
-				catch (Exception e)
-				{
-					// One damaged shared chip must not make every project impossible to open.
-					Debug.LogWarning("Could not load global chip '" + path + "': " + e.Message);
-				}
-			}
-
-			return chips.ToArray();
-		}
 
 		static ChipLibrary LoadChipLibrary(ProjectDescription projectDescription, out List<ProjectRepair.Removed> repairs)
 		{
@@ -227,11 +184,6 @@ namespace DLS.SaveSystem
 				customChipNameHashset.Add(chipDesc.Name);
 			}
 
-			ChipDescription[] globalChips = LoadAllGlobalChipDescriptions()
-				.Where(chip => !customChipNameHashset.Contains(chip.Name))
-				.ToArray();
-			foreach (ChipDescription chip in globalChips) customChipNameHashset.Add(chip.Name);
-
 			// If built-in chip name conflicts with a custom chip, the built-in chip must have been added in a newer version.
 			// In that case, simply exclude the built-in chip. The project menus show the same conflicts (see FindBuiltinNameConflicts).
 			string[] shadowedBuiltins = builtinChips.Where(b => customChipNameHashset.Contains(b.Name)).Select(b => b.Name).ToArray();
@@ -241,9 +193,9 @@ namespace DLS.SaveSystem
 			}
 			builtinChips = builtinChips.Where(b => !customChipNameHashset.Contains(b.Name)).ToArray();
 
-			UpgradeHelper.ApplyVersionChanges(loadedChips.Concat(globalChips).ToArray(), builtinChips);
-			repairs = ProjectRepair.Repair(projectDescription.ProjectName, loadedChips, globalChips);
-			return new ChipLibrary(loadedChips, globalChips, builtinChips);
+			UpgradeHelper.ApplyVersionChanges(loadedChips, builtinChips);
+			repairs = ProjectRepair.Repair(projectDescription.ProjectName, loadedChips);
+			return new ChipLibrary(loadedChips, builtinChips);
 		}
 
 		internal static ChipDescription NormalizeChipDescription(ChipDescription chipDesc, string path)

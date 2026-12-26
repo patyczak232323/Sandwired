@@ -121,6 +121,12 @@ namespace DLS.Description
 		// Sandwired asks GitHub for a newer release when it starts, unless this is set.
 		public bool DisableUpdateCheck;
 
+		// Copies of the open project made in the background. On unless turned off.
+		public bool AutoBackupsDisabled;
+
+		// Minutes between automatic backups (0: not set yet, so the default).
+		public int BackupIntervalMinutes;
+
 		// The clock speed every project runs at unless it has its own (SimulationSpeed).
 		// 0 means not set yet: the default.
 		public double SimClockHz;
@@ -133,6 +139,7 @@ namespace DLS.Description
 				ResolutionY = 1080,
 				fullscreenMode = FullScreenMode.FullScreenWindow,
 				VSyncEnabled = true,
+				BackupIntervalMinutes = DefaultBackupIntervalMinutes,
 				KeyBindings = CreateDefaultKeyBindings()
 			};
 
@@ -189,11 +196,16 @@ namespace DLS.Description
 
 			if (!Enum.IsDefined(typeof(FullScreenMode), settings.fullscreenMode)) settings.fullscreenMode = FullScreenMode.FullScreenWindow;
 			if (settings.Language is < 0 or > 2) settings.Language = 0;
+			if (!IsValidBackupInterval(settings.BackupIntervalMinutes)) settings.BackupIntervalMinutes = DefaultBackupIntervalMinutes;
 			return settings;
 		}
 
 		public const int MinWindowWidth = 640;
 		public const int MinWindowHeight = 360;
+
+		public const int DefaultBackupIntervalMinutes = 15;
+		public static readonly int[] BackupIntervalMinutesOptions = { 5, 10, 15, 30, 60 };
+		public static bool IsValidBackupInterval(int minutes) => Array.IndexOf(BackupIntervalMinutesOptions, minutes) >= 0;
 
 		// A window size that fits on a screen of the given size: a window chosen on a bigger screen,
 		// or bigger than this one, is made smaller, keeping its shape, so its edges can be reached.

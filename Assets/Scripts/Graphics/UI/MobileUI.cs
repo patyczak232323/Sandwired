@@ -326,7 +326,6 @@ namespace DLS.Graphics
 				case UIDrawer.MenuType.PortEdit: PortEditMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.PulseEdit: PulseEditMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.TruthTable: TruthTableMenu.DrawMenu(); break;
-				case UIDrawer.MenuType.Export: ExportMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.Breakpoint: BreakpointMenu.DrawMenu(); break;
 				case UIDrawer.MenuType.MobileHelp: MobileHelpOverlay.Draw(); break;
 			}
@@ -340,7 +339,6 @@ namespace DLS.Graphics
 
 		static bool HidesBoard(UIDrawer.MenuType menu) => menu is UIDrawer.MenuType.ChipSave or UIDrawer.MenuType.ChipLibrary or
 			UIDrawer.MenuType.Preferences or UIDrawer.MenuType.SimulationDiagnostics or
-			UIDrawer.MenuType.RomEdit or UIDrawer.MenuType.Search or UIDrawer.MenuType.TruthTable or UIDrawer.MenuType.Export;
 
 		// A menu may name itself, and put a short status on the right of the header, while it draws.
 		public static void SetScreenHeader(string title, string info = null)
@@ -359,7 +357,6 @@ namespace DLS.Graphics
 			UIDrawer.MenuType.RomEdit => "ROM EDITOR",
 			UIDrawer.MenuType.Search => "FIND A PART",
 			UIDrawer.MenuType.TruthTable => "TRUTH TABLE",
-			UIDrawer.MenuType.Export => "EXPORT",
 			// Small popups name themselves in their own card.
 			_ => string.Empty
 		};
@@ -730,7 +727,6 @@ namespace DLS.Graphics
 					("SAVE CHIP", canEdit, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave)),
 					("CHIP LIBRARY", true, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary)),
 					("TRUTH TABLE", isSavedCustomChip, () => TruthTableMenu.Open(current)),
-					("EXPORT", true, () => ExportMenu.Open(current))
 				}),
 				("TOOLS", new (string, bool, Action)[]
 				{

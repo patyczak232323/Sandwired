@@ -202,7 +202,7 @@ namespace DLS.Tests
 		public void ProjectChipWithSameNameHidesBuiltin()
 		{
 			ChipDescription own = new ChipBuilder(ScreenName).Build();
-			ChipLibrary library = new(Array.Empty<ChipDescription>(), new[] { own }, BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
+			ChipLibrary library = new(new[] { own }, BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
 
 			Assert.AreEqual(ChipType.Custom, library.GetChipDescription(ScreenName).ChipType);
 			Assert.IsFalse(library.IsBuiltinChip(ScreenName));

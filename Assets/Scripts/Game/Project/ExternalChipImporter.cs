@@ -45,7 +45,7 @@ namespace DLS.Game
 
 			visiting.Remove(chipName);
 			saveChip(chip);
-			library.NotifyChipSaved(chip, false);
+			library.NotifyChipSaved(chip);
 			return true;
 		}
 	}

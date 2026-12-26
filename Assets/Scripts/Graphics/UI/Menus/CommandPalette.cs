@@ -239,7 +239,6 @@ namespace DLS.Graphics
 			AddCommand(DesktopLayout.InspectorOpen ? "Hide the details panel" : "Show the details panel", ShortcutAction.ToggleInspector, DesktopLayout.ToggleInspector, true);
 			AddCommand("Chip library", ShortcutAction.ChipLibrary, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipLibrary), canEdit);
 			AddCommandWithDetail("Simulation diagnostics", null, null, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.SimulationDiagnostics), true);
-			AddCommandWithDetail("Export this chip", null, null, () => ExportMenu.Open(project.ActiveDevChipName), true);
 			AddCommand("Settings", ShortcutAction.Preferences, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.Preferences), true);
 			AddCommand("Keyboard shortcuts", ShortcutAction.ShortcutsHelp, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ShortcutsHelp), true);
 			AddCommand("Back to the main menu", ShortcutAction.QuitToMainMenu, BottomBarUI.ExitToMainMenu, true);

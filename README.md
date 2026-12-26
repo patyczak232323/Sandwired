@@ -39,7 +39,6 @@ Sandwired lets you start with a single NAND gate, wire gates into your own chips
 - ☁️ **Share what you build.** A gallery of other people's projects with pictures and descriptions, links that open a project in the browser, and your projects saved in the cloud on every device you use. All optional, no e-mail needed. [How it works](Docs/cloud.md).
 - 🕹️ **Screen, keys and sound.** A 64×64 colour screen, keyboard inputs and a buzzer: enough to write games for hardware you built.
 - 🐞 **Debugging tools.** Truth tables, breakpoints on pins, waveforms, replay and diagnostics for circuits that won't settle.
-- 📤 **Export** to Verilog, SVG and PNG.
 - 🇵🇱 **In English and Polish.**
 - 📱 **Runs everywhere.** Windows, Linux, Android (with a touch UI and on-screen keys) and any modern browser.
 
@@ -108,7 +107,7 @@ Sandwired started from Sebastian Lague's [Digital Logic Sim](https://github.com/
 | Simulation engine | about 1,300 lines | about 13,800 lines, written from scratch |
 | Engine tests and tools (`Tools/`) | none | about 8,500 lines |
 
-Of Sandwired's 175 script files, 71 are new and only 47 are unchanged from Digital Logic Sim. The engine is new: deterministic, much faster on big circuits, and checked by tests against a gate-by-gate reference. So are the colour screen, the debugging tools, PORT, Verilog export, the Android and browser versions, and the example computers. The editor's look and the project format are still based on Sebastian's work.
+Of Sandwired's 175 script files, 71 are new and only 47 are unchanged from Digital Logic Sim. The engine is new: deterministic, much faster on big circuits, and checked by tests against a gate-by-gate reference. So are the colour screen, the debugging tools, PORT, the Android and browser versions, and the example computers. The editor's look and the project format are still based on Sebastian's work.
 
 Most DLS projects open fine. A circuit that relied on evaluation order or races may behave differently: one predictable answer beats whatever order the original happened to visit gates in. If a circuit clearly behaves wrong, [open an issue](https://github.com/patyczak232323/Sandwired/issues/new/choose) and attach the project.
 

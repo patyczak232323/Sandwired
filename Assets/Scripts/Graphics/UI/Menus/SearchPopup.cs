@@ -413,7 +413,7 @@ namespace DLS.Graphics
 			bool canOpen = !project.chipLibrary.IsBuiltinChip(chipName);
 			float nameWidth = width - actionWidth * 2 - gap * 2;
 
-			string displayName = project.chipLibrary.IsGlobalChip(chipName) ? chipName + "  [ALL PROJECTS]" : chipName;
+			string displayName = chipName;
 			bool canPlace = project.ViewedChip.CanAddSubchip(chipName);
 
 			// Tapping the name places the chip, the same as PLACE.
@@ -484,8 +484,7 @@ namespace DLS.Graphics
 
 				// Draw chip name (drawn as non-interactive button)
 				ButtonTheme nameTheme = ActiveUITheme.ChipLibraryChipToggleOff;
-				string displayName = Project.ActiveProject.chipLibrary.IsGlobalChip(chipName) ? chipName + "  [GLOBAL]" : chipName;
-				UI.Button(displayName, nameTheme, topLeft, new Vector2(nameWidth, ButtonHeight), true, false, false, Anchor.TopLeft, true, 1, true);
+				UI.Button(chipName, nameTheme, topLeft, new Vector2(nameWidth, ButtonHeight), true, false, false, Anchor.TopLeft, true, 1, true);
 
 				// Draw buttons
 				Vector2 buttonsTopLeft = topLeft + Vector2.right * (nameWidth + DefaultButtonSpacing);

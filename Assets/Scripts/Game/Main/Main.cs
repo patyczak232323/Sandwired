@@ -32,6 +32,7 @@ namespace DLS.Game
 			SavePaths.EnsureDirectoryExists(SavePaths.ProjectsPath);
 			SaveAndApplyAppSettings(Loader.LoadAppSettings());
 			InstallBundledProjects();
+			LegacyGlobalChipMigration.MigrateAll();
 			Cloud.Init();
 			if (!ActiveAppSettings.DisableUpdateCheck) AppUpdater.Check();
 			Main.audioState = audioState;

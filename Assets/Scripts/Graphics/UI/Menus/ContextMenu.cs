@@ -35,7 +35,6 @@ namespace DLS.Graphics
 		static readonly MenuEntry openChipEntry = new(Format("OPEN"), OpenChip, CanOpenChip);
 		static readonly MenuEntry labelChipEntry = new(Format("LABEL"), OpenChipLabelPopup, CanLabelChip);
 		static readonly MenuEntry truthTableEntry = new(Format("TRUTH TABLE"), OpenTruthTable, IsCustomChip);
-		static readonly MenuEntry exportEntry = new(Format("EXPORT"), OpenExport, IsCustomChip);
 		static readonly MenuEntry toggleProbeEntry = new(Format("TOGGLE PROBE"), ToggleProbe, CanProbePin);
 		static readonly MenuEntry breakpointEntry = new(Format("BREAKPOINT"), OpenBreakpoint, () => interactionContext is PinInstance);
 		static readonly MenuEntry mirrorHorizontalEntry = new(Format("MIRROR H"), MirrorHorizontal, CanMirrorChip);
@@ -46,7 +45,6 @@ namespace DLS.Graphics
 			new(Format("VIEW"), EnterViewMode, CanEnterViewMode),
 			openChipEntry,
 			truthTableEntry,
-			exportEntry,
 			labelChipEntry,
 			mirrorHorizontalEntry,
 			mirrorVerticalEntry,
@@ -137,7 +135,6 @@ namespace DLS.Graphics
 		{
 			openChipEntry,
 			truthTableEntry,
-			exportEntry,
 			new(Format("UN-STAR"), UnstarBottomBarEntry, () => true)
 		};
 
@@ -145,7 +142,6 @@ namespace DLS.Graphics
 		{
 			openChipEntry,
 			truthTableEntry,
-			exportEntry
 		};
 
 		static readonly MenuEntry newCollectionEntry = new(Format("NEW COLLECTION"), OpenNewCollectionPopup, () => true);
@@ -648,7 +644,6 @@ namespace DLS.Graphics
 		static bool CanOpenChip() => IsCustomChip() && CanEditCurrentChip();
 
 		static void OpenTruthTable() => TruthTableMenu.Open(interactionContextName);
-		static void OpenExport() => ExportMenu.Open(interactionContextName);
 		static void OpenBreakpoint() => BreakpointMenu.Open(interactionContext as PinInstance);
 
 		public static void Reset()
