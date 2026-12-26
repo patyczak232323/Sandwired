@@ -338,7 +338,7 @@ namespace DLS.Graphics
 		public static Color ScreenCol => SandwiredUI.Screen;
 
 		static bool HidesBoard(UIDrawer.MenuType menu) => menu is UIDrawer.MenuType.ChipSave or UIDrawer.MenuType.ChipLibrary or
-			UIDrawer.MenuType.Preferences or UIDrawer.MenuType.SimulationDiagnostics or
+			UIDrawer.MenuType.Preferences or UIDrawer.MenuType.SimulationDiagnostics or UIDrawer.MenuType.TruthTable;
 
 		// A menu may name itself, and put a short status on the right of the header, while it draws.
 		public static void SetScreenHeader(string title, string info = null)

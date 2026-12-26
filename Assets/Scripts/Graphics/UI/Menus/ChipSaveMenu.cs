@@ -183,6 +183,8 @@ namespace DLS.Graphics
 			bool keyboard = MobileInputBridge.KeyboardVisible;
 			topLeft = UI.PrevBounds.BottomLeft + Vector2.down * (keyboard ? 0.6f : 1.2f);
 			float buttonHeight = keyboard ? 4.8f : 5.5f;
+			float gap = 0.5f;
+			float half = (width - gap) / 2f;
 
 			if (renaming)
 			{

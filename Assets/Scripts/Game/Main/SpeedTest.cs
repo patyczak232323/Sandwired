@@ -97,7 +97,7 @@ namespace DLS.Game
 						if (rom.InternalData?.Length > 11 && rom.InternalData[11] == 0xD80B) rom.InternalData[11] = 0xD800;
 					}
 
-					ChipLibrary library = new(descriptions, Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
+					ChipLibrary library = new(descriptions, BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
 
 					report = lines + $"{names[i]}...";
 					string cpu = Measure(root, library, string.Empty);
