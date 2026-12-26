@@ -1152,9 +1152,6 @@ namespace DLS.Game
 
 		public void StartPlacing(ChipDescription chipDescription)
 		{
-			// A chip that only exists in another project is silently imported (with its
-			// dependencies) the first time the player uses it.
-			project.ImportExternalChip(chipDescription.Name);
 			StartPlacing(chipDescription, InputHelper.MousePosWorld, false);
 		}
 

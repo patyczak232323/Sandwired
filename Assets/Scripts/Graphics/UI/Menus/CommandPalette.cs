@@ -213,6 +213,7 @@ namespace DLS.Graphics
 
 			// Commands
 			AddCommand("Add a part: find a chip by name", ShortcutAction.Search, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.Search), canEdit);
+			AddCommandWithDetail("Import a chip from another project", null, null, SearchPopup.OpenOtherProjects, canEdit);
 			AddCommand("New chip", ShortcutAction.CreateNewChip, BottomBarUI.CreateNewChip, canEdit);
 			AddCommand("Save chip", ShortcutAction.Save, () => UIDrawer.SetActiveMenu(UIDrawer.MenuType.ChipSave), canEdit);
 			AddCommand(project.simPaused ? "Run the simulation" : "Pause the simulation", ShortcutAction.SimulationPause, () =>

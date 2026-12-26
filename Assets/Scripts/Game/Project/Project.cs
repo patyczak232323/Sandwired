@@ -500,8 +500,6 @@ namespace DLS.Game
 
 		public void LoadDevChipOrCreateNewIfDoesntExist(string chipName)
 		{
-			// Opening a chip of another project brings it (and what it uses) into this one.
-			ImportExternalChip(chipName);
 			if (chipLibrary.TryGetChipDescription(chipName, out ChipDescription description))
 			{
 				controller = new ChipInteractionController(this);
@@ -637,9 +635,6 @@ namespace DLS.Game
 
 		public void DeleteChip(string chipToDeleteName)
 		{
-			// A chip of another project is not in this project; delete it in its own project.
-			if (chipLibrary.IsExternalChip(chipToDeleteName)) return;
-
 			bool deletingGlobalChip = chipLibrary.IsGlobalChip(chipToDeleteName);
 			// If the current chip only contains the deleted chip directly as a subchip, it will be removed from the sim and everything is fine.
 			// However, if it is contained indirectly somewhere within one of the chip's subchips (or their subchips, etc), then it's a bit tricky (and
@@ -1202,14 +1197,17 @@ namespace DLS.Game
 		}
 
 		// Copies a chip of another project (and everything it uses) into this project, so it
-		// can be placed and edited here. Built-in and shared chips are left untouched. Called
-		// when the player uses a chip that only exists in another project.
-		public void ImportExternalChip(string chipName)
+		// can be placed and edited here. Built-in, shared and already owned chips are left alone.
+		public bool ImportChipFromProject(string sourceProject, string chipName)
 		{
-			if (ExternalChipImporter.Import(chipLibrary, chipName, chip => Saver.SaveChip(chip, description.ProjectName)))
-			{
-				UpdateAndSaveProjectDescription();
-			}
+			if (ChipDescription.NameMatch(sourceProject, description.ProjectName)) return false;
+			bool imported = ExternalChipImporter.Import(
+				chipLibrary,
+				name => Loader.LoadProjectChipDescription(sourceProject, name),
+				chipName,
+				chip => Saver.SaveChip(chip, description.ProjectName));
+			if (imported) UpdateAndSaveProjectDescription();
+			return imported;
 		}
 
 		public void SaveCurrentProjectDescription()

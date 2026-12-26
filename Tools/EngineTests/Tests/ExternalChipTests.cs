@@ -10,8 +10,8 @@ using static DLS.Tests.ChipBuilder;
 
 namespace DLS.Tests
 {
-	// Chips of other projects are offered in every project and copied over (with what they
-	// need) only when used, never proving more than the player asked for.
+	// Projects keep their chips to themselves. A chip of another project is copied into this
+	// project (with what it needs) only when the player picks it in the other project's list.
 	public class ExternalChipTests
 	{
 		readonly List<string> createdProjects = new();
@@ -25,7 +25,6 @@ namespace DLS.Tests
 				string path = SavePaths.GetProjectPath(name);
 				if (Directory.Exists(path)) Directory.Delete(path, true);
 			}
-
 			foreach (string name in createdGlobalChips)
 			{
 				foreach (string path in new[] { SavePaths.GetGlobalChipPath(name), SavePaths.GetGlobalChipPath(name) + ".bak" })
@@ -54,144 +53,148 @@ namespace DLS.Tests
 			return name;
 		}
 
+		static ChipLibrary EmptyLibrary(params ChipDescription[] localChips) =>
+			new(localChips, Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions());
+
+		static ChipDescription[] BuiltinChips => BuiltinChipCreator.CreateAllBuiltinChipDescriptions();
+
 		[Test]
-		public void OtherProjectsChipsAreOfferedAndStayExternal()
+		public void OtherProjectsChipsAreNotShownInThisProject()
 		{
 			string mine = NewProject("mine", ChipWithSubchips("MineChip", 1));
 			NewProject("other", ChipWithSubchips("Helper", 1), ChipWithSubchips("Top", 1, "Helper"));
 
 			Project project = Loader.LoadProject(mine);
 
-			Assert.IsTrue(project.chipLibrary.HasChip("Top"));
-			Assert.IsTrue(project.chipLibrary.IsExternalChip("Top"));
-			Assert.IsFalse(project.chipLibrary.IsLocalChip("Top"));
-			Assert.IsTrue(project.chipLibrary.IsExternalChip("Helper"));
-			Assert.IsTrue(project.chipLibrary.IsLocalChip("MineChip"));
-			Assert.IsFalse(project.chipLibrary.IsExternalChip("MineChip"));
+			Assert.IsTrue(project.chipLibrary.HasChip("MineChip"));
+			Assert.IsFalse(project.chipLibrary.HasChip("Top"));
+			Assert.IsFalse(project.chipLibrary.HasChip("Helper"));
 			CollectionAssert.AreEqual(new[] { "MineChip" }, project.chipLibrary.GetAllCustomChipNames());
 		}
 
 		[Test]
-		public void OwnAndSharedChipsHideChipsOfTheSameNameFromOtherProjects()
+		public void ImportingAChipCopiesItAndItsDependenciesOnly()
 		{
-			ChipDescription localAdder = ChipWithSubchips("Adder", 2);
-			string mine = NewProject("mine", localAdder);
-			NewProject("other", ChipWithSubchips("Adder", 5), ChipWithSubchips("Shared", 5));
-
-			ChipDescription shared = ChipWithSubchips("Shared", 3);
-			createdGlobalChips.Add(shared.Name);
-			Saver.SaveGlobalChip(shared);
-
-			Project project = Loader.LoadProject(mine);
-
-			Assert.IsTrue(project.chipLibrary.IsLocalChip("Adder"));
-			Assert.IsFalse(project.chipLibrary.IsExternalChip("Adder"));
-			Assert.AreEqual(2, project.chipLibrary.GetChipDescription("Adder").InputPins.Length);
-			Assert.IsTrue(project.chipLibrary.IsGlobalChip("Shared"));
-			Assert.IsFalse(project.chipLibrary.IsExternalChip("Shared"));
-			Assert.AreEqual(3, project.chipLibrary.GetChipDescription("Shared").InputPins.Length);
-		}
-
-		[Test]
-		public void DamagedChipOfAnotherProjectDoesNotStopLoading()
-		{
-			string other = NewProject("other", ChipWithSubchips("Good", 1));
-			Saver.SaveProjectDescription(new ProjectDescription { ProjectName = other, AllCustomChipNames = new[] { "Good", "Broken" } });
-			File.WriteAllText(SavePaths.GetProjectChipPath(other, "Broken"), "{ broken");
 			string mine = NewProject("mine", ChipWithSubchips("MineChip", 1));
-
+			string other = NewProject("other",
+				ChipWithSubchips("Helper", 1),
+				ChipWithSubchips("Top", 1, "Helper"),
+				ChipWithSubchips("Unrelated", 1));
 			Project project = Loader.LoadProject(mine);
-
-			Assert.IsTrue(project.chipLibrary.IsExternalChip("Good"));
-			Assert.IsFalse(project.chipLibrary.HasChip("Broken"));
-			Assert.IsTrue(project.chipLibrary.IsLocalChip("MineChip"));
-		}
-
-		[Test]
-		public void ImportCopiesDependenciesFirstAndMakesThemLocal()
-		{
-			ChipDescription low = ChipWithSubchips("Low", 1);
-			ChipDescription mid = ChipWithSubchips("Mid", 1, "Low", ChipTypeHelper.GetName(ChipType.Nand));
-			ChipDescription top = ChipWithSubchips("Top", 1, "Mid", "MineChip", "Shared");
-			ChipDescription mine = ChipWithSubchips("MineChip", 1);
-			ChipDescription shared = ChipWithSubchips("Shared", 1);
-			ChipLibrary library = new(new[] { mine }, new[] { shared }, BuiltinChipCreator.CreateAllBuiltinChipDescriptions(), new[] { low, mid, top });
 
 			List<string> saved = new();
-			bool imported = ExternalChipImporter.Import(library, "Top", chip => saved.Add(chip.Name));
+			bool imported = ExternalChipImporter.Import(
+				project.chipLibrary,
+				name => Loader.LoadProjectChipDescription(other, name),
+				"Top",
+				chip => { saved.Add(chip.Name); Saver.SaveChip(chip, mine); });
 
 			Assert.IsTrue(imported);
-			CollectionAssert.AreEqual(new[] { "Low", "Mid", "Top" }, saved);
-			foreach (string name in saved)
+			CollectionAssert.AreEqual(new[] { "Helper", "Top" }, saved);
+			Assert.IsTrue(project.chipLibrary.IsLocalChip("Helper"));
+			Assert.IsTrue(project.chipLibrary.IsLocalChip("Top"));
+			Assert.IsFalse(project.chipLibrary.HasChip("Unrelated"));
+			CollectionAssert.AreEquivalent(new[] { "MineChip", "Helper", "Top" }, project.chipLibrary.GetAllCustomChipNames());
+
+			ProjectDescription description = Loader.LoadProjectDescription(mine);
+			description.AllCustomChipNames = project.chipLibrary.GetAllCustomChipNames();
+			Saver.SaveProjectDescription(description);
+			Project reloaded = Loader.LoadProject(mine);
+			Assert.IsTrue(reloaded.chipLibrary.IsLocalChip("Helper"));
+			Assert.IsTrue(reloaded.chipLibrary.IsLocalChip("Top"));
+			Assert.IsFalse(reloaded.chipLibrary.HasChip("Unrelated"));
+		}
+
+		[Test]
+		public void ExistingLocalAndSharedChipsAreLeftAlone()
+		{
+			ChipDescription localAdder = ChipWithSubchips("Adder", 2);
+			ChipDescription shared = ChipWithSubchips("Shared", 3);
+			createdGlobalChips.Add(shared.Name);
+			ChipDescription top = ChipWithSubchips("Top", 1, "Adder", "Shared", ChipTypeHelper.GetName(ChipType.Nand));
+			Dictionary<string, ChipDescription> source = new(ChipDescription.NameComparer) { ["Top"] = top };
+
+			ChipLibrary library = new(new[] { localAdder }, new[] { shared }, BuiltinChips);
+			List<string> saved = new();
+			bool imported = ExternalChipImporter.Import(library, name => source[name], "Top", chip => saved.Add(chip.Name));
+
+			Assert.IsTrue(imported);
+			CollectionAssert.AreEqual(new[] { "Top" }, saved);
+			Assert.AreEqual(2, library.GetChipDescription("Adder").InputPins.Length);
+			Assert.AreEqual(3, library.GetChipDescription("Shared").InputPins.Length);
+			Assert.IsTrue(library.IsGlobalChip("Shared"));
+			Assert.IsFalse(library.IsLocalChip("Adder") == false && library.IsBuiltinChip("Adder"));
+		}
+
+		[Test]
+		public void MissingOrDamagedDependencyDoesNotStopTheImport()
+		{
+			ChipDescription top = ChipWithSubchips("Top", 1, "Missing", "Broken");
+			ChipLibrary library = EmptyLibrary();
+			List<string> saved = new();
+
+			ChipDescription Load(string name)
 			{
-				Assert.IsTrue(library.IsLocalChip(name), name);
-				Assert.IsFalse(library.IsExternalChip(name), name);
+				if (name == "Top") return top;
+				if (name == "Broken") throw new InvalidDataException("broken");
+				throw new FileNotFoundException(name);
 			}
 
-			CollectionAssert.AreEquivalent(new[] { "MineChip", "Low", "Mid", "Top" }, library.GetAllCustomChipNames());
+			bool imported = ExternalChipImporter.Import(library, Load, "Top", chip => saved.Add(chip.Name));
+
+			Assert.IsTrue(imported);
+			CollectionAssert.AreEqual(new[] { "Top" }, saved);
+			Assert.IsTrue(library.IsLocalChip("Top"));
 		}
 
 		[Test]
-		public void ChipsOfOtherProjectsAreNotParentsInThisProject()
+		public void DamagedOrMissingChipIsNotImported()
 		{
-			ChipDescription mine = ChipWithSubchips("MineChip", 1);
-			ChipDescription top = ChipWithSubchips("Top", 1, "MineChip");
-			ChipLibrary library = new(new[] { mine }, Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions(), new[] { top });
-
-			Assert.IsEmpty(library.GetDirectParentChips("MineChip"));
-			CollectionAssert.AreEqual(new[] { "Top" }, library.GetDirectParentChips("MineChip", includeExternal: true).Select(c => c.Name));
-		}
-
-		[Test]
-		public void ImportingACommonChipSavesNothing()
-		{
-			ChipLibrary library = new(
-				new[] { ChipWithSubchips("MineChip", 1) },
-				Array.Empty<ChipDescription>(),
-				BuiltinChipCreator.CreateAllBuiltinChipDescriptions(),
-				new[] { ChipWithSubchips("Top", 1, "MineChip") });
-
+			ChipLibrary library = EmptyLibrary();
 			List<string> saved = new();
-			Assert.IsFalse(ExternalChipImporter.Import(library, "MineChip", chip => saved.Add(chip.Name)));
-			Assert.IsFalse(ExternalChipImporter.Import(library, ChipTypeHelper.GetName(ChipType.Nand), chip => saved.Add(chip.Name)));
+
+			Assert.IsFalse(ExternalChipImporter.Import(library, _ => throw new FileNotFoundException(), "Missing", chip => saved.Add(chip.Name)));
+			Assert.IsFalse(ExternalChipImporter.Import(library, _ => throw new InvalidDataException("broken"), "Broken", chip => saved.Add(chip.Name)));
 			Assert.IsEmpty(saved);
-			Assert.IsTrue(library.IsExternalChip("Top"));
+			Assert.IsEmpty(library.GetAllCustomChipNames());
 		}
 
 		[Test]
 		public void DependenciesInACycleAreImportedOnce()
 		{
-			ChipDescription a = ChipWithSubchips("A", 1, "B");
-			ChipDescription b = ChipWithSubchips("B", 1, "A");
-			ChipLibrary library = new(Array.Empty<ChipDescription>(), Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions(), new[] { a, b });
-
+			Dictionary<string, ChipDescription> source = new(ChipDescription.NameComparer)
+			{
+				["A"] = ChipWithSubchips("A", 1, "B"),
+				["B"] = ChipWithSubchips("B", 1, "A")
+			};
+			ChipLibrary library = EmptyLibrary();
 			List<string> saved = new();
-			Assert.IsTrue(ExternalChipImporter.Import(library, "A", chip => saved.Add(chip.Name)));
 
+			bool imported = ExternalChipImporter.Import(library, name => source[name], "A", chip => saved.Add(chip.Name));
+
+			Assert.IsTrue(imported);
 			CollectionAssert.AreEquivalent(new[] { "A", "B" }, saved);
 			Assert.IsTrue(library.IsLocalChip("A"));
 			Assert.IsTrue(library.IsLocalChip("B"));
 		}
 
 		[Test]
-		public void AUsedChipAndARenamedOneAreNoLongerExternal()
+		public void ACommonChipIsNotImported()
 		{
-			ChipDescription helper = ChipWithSubchips("Helper", 1);
-			ChipDescription used = ChipWithSubchips("Used", 1);
-			ChipDescription renamed = ChipWithSubchips("HelperNew", 1);
-			ChipLibrary library = new(Array.Empty<ChipDescription>(), Array.Empty<ChipDescription>(), BuiltinChipCreator.CreateAllBuiltinChipDescriptions(), new[] { helper, used });
+			ChipDescription mine = ChipWithSubchips("MineChip", 1);
+			Dictionary<string, ChipDescription> source = new(ChipDescription.NameComparer)
+			{
+				["MineChip"] = ChipWithSubchips("MineChip", 5),
+				["Top"] = ChipWithSubchips("Top", 1, "MineChip")
+			};
+			ChipLibrary library = EmptyLibrary(mine);
+			List<string> saved = new();
 
-			library.NotifyChipSaved(used, false);
-			library.NotifyChipRenamed(renamed, "Helper", false);
-
-			Assert.IsTrue(library.IsLocalChip("Used"));
-			Assert.IsFalse(library.IsExternalChip("Used"));
-
-			Assert.IsFalse(library.HasChip("Helper"));
-			Assert.IsFalse(library.IsExternalChip("Helper"));
-			Assert.IsTrue(library.IsLocalChip("HelperNew"));
-			Assert.IsFalse(library.IsExternalChip("HelperNew"));
-			CollectionAssert.AreEquivalent(new[] { "HelperNew", "Used" }, library.GetAllCustomChipNames());
+			Assert.IsFalse(ExternalChipImporter.Import(library, name => source[name], "MineChip", chip => saved.Add(chip.Name)));
+			Assert.IsFalse(ExternalChipImporter.Import(library, name => source[name], ChipTypeHelper.GetName(ChipType.Nand), chip => saved.Add(chip.Name)));
+			Assert.IsEmpty(saved);
+			Assert.IsFalse(library.HasChip("Top"));
+			Assert.AreEqual(1, library.GetChipDescription("MineChip").InputPins.Length);
 		}
 	}
 }

@@ -552,7 +552,7 @@ namespace DLS.Game
 
 			void RecursivelyAddParents(string name)
 			{
-				ChipDescription[] directParents = library.GetDirectParentChips(name, includeExternal: true);
+				ChipDescription[] directParents = library.GetDirectParentChips(name);
 				foreach (ChipDescription parent in directParents)
 				{
 					if (hashset.Add(parent.Name))
